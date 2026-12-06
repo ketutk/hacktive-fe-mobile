@@ -1,27 +1,41 @@
+import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { authApi, CustomerProfile, RegisterRequest } from '../api/auth.api';
 import { setOnSessionExpiredHandler } from '../api/client';
-import { biometricService } from '../services/biometric.service';
+import type { CustomerProfile } from '../api/auth.api';
+import { repos } from '../data';
+import { biometricGate } from '../services/biometric-gate';
 import { tokenStorage } from '../services/token-storage';
 
 interface AuthContextValue {
   user: CustomerProfile | null;
+  /** true selama sesi tersimpan sedang dipulihkan saat aplikasi dibuka */
   isLoading: boolean;
+  /** Sesi tersimpan menunggu unlock biometrik lokal (Q1). Layar M-01 menampilkan tombol Login biometrik. */
   isLocked: boolean;
+  appLockEnabled: boolean;
+  /** Setelah login email pertama: tawarkan unlock biometrik & enroll kunci (M01-5/6). */
+  needsBiometricOnboarding: boolean;
   login: (email: string, password: string) => Promise<void>;
-  registerAndLogin: (body: RegisterRequest) => Promise<void>;
   unlockWithBiometrics: () => Promise<boolean>;
   unlockFallbackToPassword: () => Promise<void>;
+  setAppLock: (enabled: boolean) => Promise<void>;
+  completeBiometricOnboarding: () => Promise<void>;
+  /** Keluar tapi sesi tetap tersimpan; masuk lagi cukup dengan biometrik (dipakai bila unlock biometrik aktif). */
+  lock: () => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const onboardedKey = (userId: number) => `bio_onboarded_${userId}`;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const qc = useQueryClient();
   const [user, setUser] = useState<CustomerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLocked, setIsLocked] = useState(false);
+  const [appLockEnabled, setAppLockEnabled] = useState(false);
+  const [needsBiometricOnboarding, setNeedsOnboarding] = useState(false);
 
   const handleSessionExpired = useCallback(() => {
     setUser(null);
@@ -32,26 +46,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnSessionExpiredHandler(handleSessionExpired);
   }, [handleSessionExpired]);
 
+  // Pulihkan sesi tersimpan. Mode mock juga: token mock menyimpan userId (state mock sendiri direset).
   useEffect(() => {
     let active = true;
     (async () => {
       try {
+        const lock = await tokenStorage.getAppLockEnabled();
+        if (active) setAppLockEnabled(lock);
         const refreshToken = await tokenStorage.getRefreshToken();
         if (!refreshToken) return;
-
-        const appLockEnabled = await tokenStorage.getAppLockEnabled();
-        if (appLockEnabled) {
-          const avail = await biometricService.checkLocalAuthAvailability();
-          if (avail.hasHardware && avail.isEnrolled) {
-            if (active) setIsLocked(true);
-            return;
-          }
+        if (lock && (await biometricGate.canUnlock())) {
+          if (active) setIsLocked(true);
+          return;
         }
-
-        const me = await authApi.getMe();
-        if (active) {
-          setUser(me.user);
-        }
+        const me = await repos.auth.getMe();
+        if (active) setUser(me.user);
       } catch {
         await tokenStorage.clearSession();
         if (active) {
@@ -62,43 +71,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (active) setIsLoading(false);
       }
     })();
-
     return () => {
       active = false;
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await authApi.login({
-      email: email.trim().toLowerCase(),
-      password,
-      deviceInfo: tokenStorage.getDeviceInfoLabel(),
-    });
-    await tokenStorage.setTokens(res.accessToken, res.refreshToken);
-    setIsLocked(false);
-    setUser(res.user);
-  }, []);
-
-  const registerAndLogin = useCallback(
-    async (body: RegisterRequest) => {
-      await authApi.register({
-        ...body,
-        cifNumber: body.cifNumber.trim(),
-        email: body.email.trim().toLowerCase(),
-        fullName: body.fullName.trim(),
-        phoneNumber: body.phoneNumber.trim(),
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const res = await repos.auth.login({
+        email: email.trim().toLowerCase(),
+        password,
+        deviceInfo: tokenStorage.getDeviceInfoLabel(),
       });
-      await login(body.email, body.password);
+      await tokenStorage.setTokens(res.accessToken, res.refreshToken);
+      qc.clear();
+      const onboarded = await tokenStorage.getPref(onboardedKey(res.user.userId));
+      setNeedsOnboarding(!onboarded);
+      setIsLocked(false);
+      setUser(res.user);
     },
-    [login]
+    [qc]
   );
 
   const unlockWithBiometrics = useCallback(async (): Promise<boolean> => {
-    const ok = await biometricService.promptLocalAppUnlock('Unlock wondr SubSync Lite');
+    const ok = await biometricGate.unlockApp();
     if (!ok) return false;
-
     try {
-      const me = await authApi.getMe();
+      const me = await repos.auth.getMe();
+      qc.clear();
       setUser(me.user);
       setIsLocked(false);
       return true;
@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsLocked(false);
       return false;
     }
-  }, []);
+  }, [qc]);
 
   const unlockFallbackToPassword = useCallback(async () => {
     await tokenStorage.clearSession();
@@ -116,21 +116,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLocked(false);
   }, []);
 
+  const setAppLock = useCallback(async (enabled: boolean) => {
+    await tokenStorage.setAppLockEnabled(enabled);
+    setAppLockEnabled(enabled);
+  }, []);
+
+  const completeBiometricOnboarding = useCallback(async () => {
+    if (user) await tokenStorage.setPref(onboardedKey(user.userId), '1');
+    setNeedsOnboarding(false);
+  }, [user]);
+
+  const lock = useCallback(() => {
+    qc.clear();
+    setUser(null);
+    setIsLocked(true);
+  }, [qc]);
+
   const logout = useCallback(async () => {
     try {
       const refreshToken = await tokenStorage.getRefreshToken();
-      if (refreshToken) {
-        await authApi.logout(refreshToken).catch(() => {});
-      }
+      await repos.auth.logout(refreshToken ?? '').catch(() => {});
     } finally {
       await tokenStorage.clearSession();
+      qc.clear();
       setUser(null);
       setIsLocked(false);
+      setNeedsOnboarding(false);
     }
-  }, []);
+  }, [qc]);
 
   const refreshUser = useCallback(async () => {
-    const me = await authApi.getMe();
+    const me = await repos.auth.getMe();
     setUser(me.user);
   }, []);
 
@@ -140,10 +156,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         isLocked,
+        appLockEnabled,
+        needsBiometricOnboarding,
         login,
-        registerAndLogin,
         unlockWithBiometrics,
         unlockFallbackToPassword,
+        setAppLock,
+        completeBiometricOnboarding,
+        lock,
         logout,
         refreshUser,
       }}
@@ -155,8 +175,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used inside AuthProvider');
-  }
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
 }

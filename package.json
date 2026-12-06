@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@tanstack/react-query": "^5.108.4",
     "axios": "^1.22.0",
@@ -13,19 +14,25 @@
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.22",
     "expo-device": "~58.0.5",
+    "expo-font": "~58.0.12",
+    "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-local-authentication": "~58.0.3",
     "expo-router": "~58.0.34",
     "expo-secure-store": "~58.0.3",
+    "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
+    "lucide-react-native": "^1.88.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-biometrics": "^3.0.1",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.30.1"
+    "react-native-screens": "~4.30.1",
+    "react-native-svg": "15.16.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "esbuild": "^0.25.12",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -35,7 +42,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "prebuild": "expo prebuild",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "smoke:mock": "esbuild scripts/smoke-mock.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/smoke-mock.js --log-level=error --alias:expo-secure-store=./scripts/stubs/securestore.js --alias:expo-crypto=./scripts/stubs/crypto.js --alias:expo-device=./scripts/stubs/device.js --alias:react-native=./scripts/stubs/rn.js && node node_modules/.cache/smoke-mock.js"
   },
   "private": true
 }

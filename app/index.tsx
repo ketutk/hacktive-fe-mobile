@@ -1,36 +1,11 @@
-import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { COLORS } from '../src/theme/colors';
+import { ActivityIndicator, View } from 'react-native';
+import { palette } from '../src/theme';
 
-export default function SplashScreen() {
+/** Layar transisi singkat; AuthNavigationGuard di _layout mengarahkan ke login/home. */
+export default function Index() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.brand}>wondr SubSync Lite</Text>
-      <Text style={styles.sub}>Smart Recurring & Subscription Hub</Text>
-      <ActivityIndicator color="#FFFFFF" size="large" style={styles.spinner} />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.white }}>
+      <ActivityIndicator color={palette.teal700} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  brand: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  sub: {
-    fontSize: 14,
-    color: '#CFE8EB',
-    marginTop: 6,
-  },
-  spinner: {
-    marginTop: 28,
-  },
-});

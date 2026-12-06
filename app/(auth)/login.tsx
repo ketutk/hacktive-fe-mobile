@@ -1,186 +1,156 @@
-import { Link } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { checkBackendHealth, RAW_BASE_URL } from '../../src/api/client';
-import { ApiError } from '../../src/api/errors';
-import { Badge, Card, ErrorBanner, FormInput, PrimaryButton } from '../../src/components/ui';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
-import { COLORS } from '../../src/theme/colors';
+import { useDevMenu } from '../../src/dev/DevMenu';
+import { biometricGate } from '../../src/services/biometric-gate';
+import { SCREEN_PADDING, motion, palette } from '../../src/theme';
+import { BiometricPrompt, BottomSheet, Button, DateChip, IconButton, Text, Tile, WondrLogo, useToast, type BiometricPromptState } from '../../src/ui';
+import { getNow } from '../../src/utils/clock';
+import { MONTHS_ID_SHORT, daysInMonth, toWib } from '../../src/utils/date';
 
+const APP_VERSION = '1.6.1';
+const QUICK_ACTIONS = [
+  { icon: 'wallet', label: 'E-Wallet', color: palette.teal500 },
+  { icon: 'scan', label: 'QRIS', color: palette.yellow400 },
+  { icon: 'tapcash', label: 'TapCash', color: palette.orange400 },
+  { icon: 'phone', label: 'Mobile Tunai', color: palette.teal500 },
+] as const;
+
+function periodLabel(): string {
+  const { year, month } = toWib(getNow());
+  const m = MONTHS_ID_SHORT[month - 1];
+  return `1 ${m} – ${daysInMonth(year, month)} ${m}`;
+}
+
+/** M-01 Login wondr · Figma 16-5595 (M01-1, M01-2, M01-3, M01-7). */
 export default function LoginScreen() {
-  const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [health, setHealth] = useState<'checking' | 'ok' | 'down'>('checking');
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const devMenu = useDevMenu();
+  const { isLocked, unlockWithBiometrics, unlockFallbackToPassword } = useAuth();
+  const [prompt, setPrompt] = useState<BiometricPromptState>('idle');
+  const [failSheet, setFailSheet] = useState(false);
+  const bioLabel = biometricGate.label();
 
-  const verifyHealth = async () => {
-    setHealth('checking');
-    try {
-      const res = await checkBackendHealth();
-      setHealth(res.status === 'ok' ? 'ok' : 'down');
-    } catch {
-      setHealth('down');
-    }
-  };
-
-  useEffect(() => {
-    void verifyHealth();
-  }, []);
-
-  const fieldError = (field: string) =>
-    error instanceof ApiError ? error.getFieldError(field) : undefined;
-
-  const handleLogin = async () => {
-    setError(null);
-    if (!email.trim() || !password) {
-      setError(new Error('Please enter both email and password.'));
+  async function onLogin() {
+    if (!isLocked) {
+      router.push('/(auth)/login-form');
       return;
     }
-    setSubmitting(true);
-    try {
-      await login(email, password);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setSubmitting(false);
+    const simulated = biometricGate.unlockSimulated();
+    if (simulated) setPrompt('scanning');
+    const ok = await unlockWithBiometrics();
+    if (ok) {
+      setPrompt('idle');
+      return;
     }
-  };
+    if (simulated) {
+      setPrompt('failed');
+      await new Promise((r) => setTimeout(r, motion.biometricScan));
+      setPrompt('idle');
+    }
+    setFailSheet(true);
+  }
 
-  const fillSandbox = (sampleEmail: string) => {
-    setEmail(sampleEmail);
-    setPassword('Password123!');
-    setError(null);
-  };
+  async function useEmail() {
+    setFailSheet(false);
+    await unlockFallbackToPassword();
+    router.push('/(auth)/login-form');
+  }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
+    <View style={styles.screen}>
+      <View style={[styles.blob, styles.blobLime]} pointerEvents="none" />
+      <View style={[styles.blob, styles.blobPink]} pointerEvents="none" />
+
+      <View style={[styles.hero, { paddingTop: insets.top + 40 }]}>
+        <View style={styles.heroCircle} pointerEvents="none" />
+        <DateChip label={periodLabel()} />
+        <Text variant="h1" style={styles.title}>
+          {'Semua Tagihan\nRutin, Satu Kendali'}
+        </Text>
+        <Text variant="bodySm" style={{ marginTop: 10 }}>
+          Kenalan sama Wondr SubSync
+        </Text>
+      </View>
+
+      <View style={styles.dots} accessibilityLabel="Banner 1 dari 5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={[styles.dot, i === 0 && styles.dotActive]} />
+        ))}
+      </View>
+
+      <View style={styles.helpRow}>
+        <IconButton icon="headset" label="Bantuan" onPress={() => toast.show('Butuh bantuan? Hubungi BNI Call 1500046', 'info')} />
+      </View>
+
+      <Pressable
+        style={styles.logo}
+        onLongPress={devMenu.open}
+        delayLongPress={600}
+        accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)"
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <Text style={styles.kicker}>wondr by BNI • MVP Lite</Text>
-            <Text style={styles.title}>SubSync</Text>
-            <Text style={styles.subtitle}>
-              Sign in with your customer account to manage funding accounts, biometrics, and
-              auto-debit mandates.
-            </Text>
-          </View>
+        <WondrLogo size="lg" />
+      </Pressable>
 
-          <TouchableOpacity onPress={verifyHealth} activeOpacity={0.7} style={styles.healthRow}>
-            <Badge
-              label={
-                health === 'ok'
-                  ? `API Online (${RAW_BASE_URL})`
-                  : health === 'checking'
-                    ? 'Checking backend...'
-                    : `API Unreachable (${RAW_BASE_URL})`
-              }
-              tone={health === 'ok' ? 'success' : health === 'checking' ? 'neutral' : 'danger'}
-            />
-          </TouchableOpacity>
+      <View style={styles.tiles}>
+        {QUICK_ACTIONS.map((a) => (
+          <Tile key={a.label} icon={a.icon} label={a.label} color={a.color} size={60} onPress={() => toast.show(`${a.label} tersedia setelah kamu masuk`, 'info')} />
+        ))}
+      </View>
 
-          <Card>
-            <ErrorBanner error={error} />
+      <View style={[styles.bottom, { paddingBottom: insets.bottom + 20 }]}>
+        <Button label="Login" icon="faceId" onPress={() => void onLogin()} disabled={prompt !== 'idle'} testID="login-button" />
+        <Text variant="caption" color={palette.gray500} align="center" style={{ marginTop: 16 }}>
+          {APP_VERSION}
+        </Text>
+      </View>
 
-            <FormInput
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="dimas.aditya@gmail.com"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-              error={fieldError('email')}
-            />
+      <BiometricPrompt state={prompt} label={bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} />
 
-            <FormInput
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Minimum 8 characters"
-              secureTextEntry
-              autoCapitalize="none"
-              error={fieldError('password')}
-            />
-
-            <PrimaryButton title="Sign In" onPress={handleLogin} loading={submitting} />
-
-            <View style={styles.registerLinkRow}>
-              <Text style={styles.muted}>New customer? </Text>
-              <Link href="/(auth)/register" asChild>
-                <TouchableOpacity>
-                  <Text style={styles.link}>Create Customer Account</Text>
-                </TouchableOpacity>
-              </Link>
-            </View>
-          </Card>
-
-          <Card style={styles.sandboxCard}>
-            <Text style={styles.sandboxTitle}>Sandbox Seeded Logins (Password123!)</Text>
-            <Text style={styles.sandboxNote}>
-              Seeded users already have funded BNI accounts ready for mandate testing:
-            </Text>
-            <View style={styles.sandboxBtns}>
-              <TouchableOpacity
-                style={styles.chipBtn}
-                onPress={() => fillSandbox('dimas.aditya@gmail.com')}
-              >
-                <Text style={styles.chipText}>Fill Dimas Aditya</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.chipBtn}
-                onPress={() => fillSandbox('ratna.sari@gmail.com')}
-              >
-                <Text style={styles.chipText}>Fill Ratna Sari</Text>
-              </TouchableOpacity>
-            </View>
-          </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <BottomSheet visible={failSheet} onClose={() => setFailSheet(false)} title={`${bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} tidak dikenali`}>
+        <Text variant="body" color={palette.gray600}>
+          Coba pindai lagi, atau masuk dengan email dan password yang terdaftar.
+        </Text>
+        <View style={{ gap: 12, marginTop: 24 }}>
+          <Button
+            label="Coba lagi"
+            icon="faceId"
+            onPress={() => {
+              setFailSheet(false);
+              void onLogin();
+            }}
+          />
+          <Button label="Masuk dengan email" variant="outline" onPress={() => void useEmail()} />
+        </View>
+      </BottomSheet>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.bg },
-  flex: { flex: 1 },
-  scroll: { padding: 20, paddingBottom: 40 },
-  header: { marginBottom: 16, marginTop: 8 },
-  kicker: { fontSize: 12, fontWeight: '700', color: COLORS.accent, textTransform: 'uppercase' },
-  title: { fontSize: 32, fontWeight: '800', color: COLORS.primary, marginTop: 2 },
-  subtitle: { fontSize: 14, color: COLORS.textMuted, marginTop: 6, lineHeight: 20 },
-  healthRow: { marginBottom: 14 },
-  registerLinkRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 16,
+  screen: { flex: 1, backgroundColor: palette.white, overflow: 'hidden' },
+  hero: {
+    backgroundColor: palette.lime100,
+    paddingHorizontal: SCREEN_PADDING,
+    paddingBottom: 56,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    overflow: 'hidden',
   },
-  muted: { fontSize: 14, color: COLORS.textMuted },
-  link: { fontSize: 14, color: COLORS.primary, fontWeight: '700' },
-  sandboxCard: { marginTop: 16, backgroundColor: COLORS.primarySoft, borderColor: '#C5E4E7' },
-  sandboxTitle: { fontSize: 13, fontWeight: '700', color: COLORS.primaryDark },
-  sandboxNote: { fontSize: 12, color: COLORS.textMuted, marginTop: 4, marginBottom: 10 },
-  sandboxBtns: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  chipBtn: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  chipText: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
+  heroCircle: { position: 'absolute', width: 300, height: 300, borderRadius: 150, right: -80, top: -30, backgroundColor: palette.lime300 },
+  title: { marginTop: 18, fontSize: 24, lineHeight: 31 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 16 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: palette.gray300 },
+  dotActive: { backgroundColor: palette.gray900 },
+  helpRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING, marginTop: 4 },
+  logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 120 },
+  tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SCREEN_PADDING + 4 },
+  bottom: { paddingHorizontal: SCREEN_PADDING, marginTop: 28 },
+  blob: { position: 'absolute', borderRadius: 999 },
+  blobLime: { width: 220, height: 220, left: -110, bottom: -120, backgroundColor: palette.lime400 },
+  blobPink: { width: 200, height: 200, right: -90, bottom: -130, backgroundColor: palette.pink300 },
 });

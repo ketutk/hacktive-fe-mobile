@@ -115,4 +115,17 @@ export const tokenStorage = {
   async setAppLockEnabled(enabled: boolean): Promise<void> {
     await setItem(KEYS.APP_LOCK_ENABLED, enabled ? 'true' : 'false');
   },
+
+  /** Preferensi kecil non-rahasia (mis. onboarding biometrik sudah ditawarkan). Nama: [A-Za-z0-9_]. */
+  async getPref(name: string): Promise<string | null> {
+    return getItem(`subsync_pref_${name}`);
+  },
+
+  async setPref(name: string, value: string | null): Promise<void> {
+    if (value === null) {
+      await deleteItem(`subsync_pref_${name}`);
+      return;
+    }
+    await setItem(`subsync_pref_${name}`, value);
+  },
 };
