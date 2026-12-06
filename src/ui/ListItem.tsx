@@ -13,6 +13,7 @@ export function ListItem({
   rightSub,
   chevron,
   divider = true,
+  subtitleLines = 1,
   onPress,
 }: {
   left?: ReactNode;
@@ -22,6 +23,7 @@ export function ListItem({
   rightSub?: ReactNode;
   chevron?: boolean;
   divider?: boolean;
+  subtitleLines?: number;
   onPress?: () => void;
 }) {
   const content = (
@@ -32,7 +34,7 @@ export function ListItem({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="bodySm" color={palette.gray600} numberOfLines={1}>
+          <Text variant="bodySm" color={palette.gray600} numberOfLines={subtitleLines}>
             {subtitle}
           </Text>
         ) : null}

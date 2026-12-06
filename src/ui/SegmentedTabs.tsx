@@ -33,7 +33,7 @@ export function SegmentedTabs<T extends string>({
         onPress={() => onChange(o.value)}
         style={[
           styles.item,
-          size === 'lg' ? { flex: 1 } : { paddingHorizontal: 14 },
+          size === 'lg' ? { flex: 1 } : { paddingHorizontal: 12 },
           { height: h - 8, backgroundColor: active ? palette.lime200 : 'transparent' },
         ]}
       >

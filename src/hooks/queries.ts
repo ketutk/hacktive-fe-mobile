@@ -60,8 +60,8 @@ export const useMandates = (p?: { status?: MandateStatus; category?: BillerCateg
 export const useMandateDetail = (id: number) =>
   useQuery({ queryKey: qk.mandate(id), queryFn: () => repos.subscriptions.getDetail(id), enabled: Number.isFinite(id) });
 
-export const useCalendar = (month?: string) =>
-  useQuery({ queryKey: qk.calendar(month), queryFn: () => repos.subscriptions.getCalendar(month) });
+export const useCalendar = (month?: string, opts?: { enabled?: boolean }) =>
+  useQuery({ queryKey: qk.calendar(month), queryFn: () => repos.subscriptions.getCalendar(month), enabled: opts?.enabled ?? true });
 
 export function useRegisterMandate() {
   const qc = useQueryClient();

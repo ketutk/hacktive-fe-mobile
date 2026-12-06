@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { View } from 'react-native';
 import { palette, sizes, typography } from '../../../src/theme';
 import { Icon, type IconName } from '../../../src/ui';
 
@@ -16,8 +17,8 @@ export default function SubsyncTabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gray900,
-        tabBarInactiveTintColor: palette.gray500,
         tabBarLabelStyle: { ...typography.caption, fontSize: 11 },
+        tabBarInactiveTintColor: palette.gray500,
         tabBarStyle: { height: sizes.tabBar + 8, borderTopColor: palette.gray200, backgroundColor: palette.white },
         sceneStyle: { backgroundColor: palette.white },
       }}
@@ -28,7 +29,11 @@ export default function SubsyncTabsLayout() {
           name={t.name}
           options={{
             title: t.title,
-            tabBarIcon: ({ focused }) => <Icon name={t.icon} size={22} color={focused ? palette.teal700 : palette.gray500} />,
+            tabBarIcon: ({ focused }) => (
+              <View style={{ width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? palette.lime200 : 'transparent' }}>
+                <Icon name={t.icon} size={22} color={focused ? palette.gray900 : palette.gray500} />
+              </View>
+            ),
           }}
         />
       ))}
