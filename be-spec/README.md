@@ -1,0 +1,79 @@
+# be-spec — Spesifikasi Gap Backend untuk wondr SubSync Mobile
+
+| Item | Nilai |
+|---|---|
+| Untuk | Backend developer `hacktive-be-core` |
+| Dari | Tim FE mobile (`hacktive-fe-mobile-sample`, branch `feat/subsync-ui`) |
+| Versi | 6 Des 2026 · Fase 2 backlog |
+| Acuan kode BE | `hacktive-be-core@main` (`72dfe24`), dibaca tanpa diubah |
+| Ringkasan lama | `../BE-HANDOFF.md` di folder capstone (versi ringkas; folder ini versi terperinci) |
+
+FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah ini. Di mode API, field yang belum ada diganti fallback dan ditandai `TODO(BE-xx)` di kode FE. Bentuk JSON di setiap tiket **sama persis dengan yang dipakai mock FE** (`src/mocks/`) dan tipe FE (`src/api/*.api.ts`, `src/data/types.ts`). Kalau BE mengubah nama atau bentuk field, kabari tim FE supaya mock dan tipe ikut diubah.
+
+## Indeks tiket
+
+| ID | Prioritas | Judul | Layar | Bergantung pada | Cek FE |
+|---|---|---|---|---|---|
+| [BE-01](BE-01.md) | High | Bootstrap Oracle (user `SUBSYNC`, tablespace `USERS`) | Semua (setup lokal) | — | `infra` |
+| [BE-08](BE-08.md) | High | Ringkasan bulan & status bayar di kalender | M-02, M-03, M-04 | — | `BE-08` |
+| [BE-04](BE-04.md) | Medium | Toggle global "jarang dipakai" & "e-receipt" | M-10 | — | `BE-04` |
+| [BE-05](BE-05.md) | Medium | Deteksi langganan jarang dipakai per mandat | M-03, M-04, M-09 | BE-04 (notifikasi) | `BE-05` |
+| [BE-06](BE-06.md) | Medium | Price hike tersimpan + "Tetap Lanjutkan" | M-03, M-09, M-11 | — | `BE-06` |
+| [BE-07](BE-07.md) | Low | Riwayat nominal 6 bulan per mandat | M-09 | — | `BE-07` |
+| [BE-09](BE-09.md) | Low | Validasi `daysBefore` sesuai pilihan PRD | M-10 | — | `BE-09` |
+| [BE-10](BE-10.md) | Low | Nomor mandat, nomor referensi, kode alasan gagal | M-08, M-09, M-12 | — | `BE-10` |
+| [BE-12](BE-12.md) | Low | Tanggal tagih pada hasil inquiry | M-06, M-07 | — | `BE-12` |
+| [BE-13](BE-13.md) | Low | Pengingat manual saat biller tidak merespons | M-17 | BE-09 | `BE-13` |
+| [BE-11](BE-11.md) | Medium | Postman, dokumen integrasi, tes | — | semua di atas | — |
+| [SEED](SEED.md) | Medium | Data seed demo agar mode API setara mock | Semua | BE-04…BE-13 | `seed` |
+| [KNOWN-ISSUES](KNOWN-ISSUES.md) | — | Temuan BE di luar gap fitur | — | — | — |
+
+BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal, pengingat hanya global).
+
+**Urutan kerja yang disarankan:** BE-01 → BE-08 → BE-04 → BE-05 → BE-06 → BE-07, BE-09, BE-10, BE-12 → BE-13 → SEED → BE-11. BE-11 sebaiknya dicicil di tiap tiket karena aturan sinkronisasi Postman (lihat di bawah).
+
+## Konvensi BE yang wajib diikuti (dari kode yang ada)
+
+- **Struktur modul:** `src/<module>/{route,controller,model,service}.ts`. Entity TypeORM, skema Zod, dan interface DTO ada di `*.model.ts`. Mapper DTO berupa fungsi privat di service (contoh: `toMandateDTO` di `src/subscriptions/subscriptions.service.ts:43`).
+- **Skema DB:** `synchronize: false` (`db/data-source.ts:16`). Perubahan skema **hanya lewat migrasi** di `db/migrations/` (`.requirements/CODING_RULES.md:17`). Migrasi baru wajib didaftarkan di array `migrations` pada `db/data-source.ts`. Lalu samakan juga `docker/oracle/init/01_schema.sql` (bootstrap Docker) dan `.requirements/DATABASE_SCHEMA.md`.
+- **Gaya DDL migrasi:** idempoten dengan PL/SQL. Cek dulu `user_tab_cols` / `user_constraints` / `user_indexes`, lalu `EXECUTE IMMEDIATE` hanya bila belum ada. Pola ini sama seperti `db/migrations/1733300000000-RemoveZombieInactivityTracking.ts`. `down()` harus membalik semuanya.
+- **Boolean Oracle:** `CHAR(1)` `'Y'/'N'` dengan `CHECK` dan `oracleBooleanTransformer` (`lib/oracle-transformers.ts`).
+- **Uang:** `NUMBER(15,2)` di DB, dikirim sebagai **string 2 desimal** di JSON (`"186000.00"`), dihitung dengan `lib/money.ts` (decimal.js). Jangan pakai `number` untuk uang.
+- **Waktu:** semua perhitungan tanggal tagih dan bulan memakai **WIB (Asia/Jakarta)**. Timestamp dikirim ISO-8601 UTC.
+- **Respons:** `sendSuccess` → `{ success, message, data }`, `sendPaginated` menambah `meta` (`lib/response.ts`). Error: `throw new XxxError(code, message)` dari `lib/errors.ts` → `{ success:false, error:{ code, message, details?, requestId? } }`.
+- **Kode error:** FE bercabang berdasarkan `error.code`. Kode yang sudah dipakai FE dan **jangan diganti**: `MANDATE_ALREADY_EXISTS`, `PARTNER_TIMEOUT`, `BILLER_IN_MAINTENANCE`, `INVALID_BIOMETRIC_*`, `MANDATE_NOT_FOUND`, `INVALID_CREDENTIALS`, `ACCOUNT_SUSPENDED`. Kode baru di spek ini ditulis di tiap tiket.
+- **Field baru di respons bersifat aditif.** Jangan menghapus atau mengganti nama field lama. Klien lama harus tetap berjalan.
+
+## Definition of Done umum (berlaku untuk setiap tiket)
+
+- [ ] Migrasi `up` dan `down` jalan di Oracle Free lokal (`npm run migration:run` lalu `npm run migration:revert`).
+- [ ] `01_schema.sql` dan `.requirements/DATABASE_SCHEMA.md` sudah disamakan dengan migrasi.
+- [ ] Tes unit (service) dan integrasi (supertest + DataSource in-memory di `test/helpers/*-test-helpers.ts`) ditambah. `npm test` dan `npm run typecheck` hijau.
+- [ ] Postman collection + environment diperbarui (`postman/wondr-subsync.postman_*.json`, aturan `CODING_RULES.md §10.1`).
+- [ ] `.requirements/<MODUL>.md` dan `.integrations/mobile/MOBILE_0x_*.md` terkait diperbarui.
+- [ ] `npm run contract:check` di repo FE menunjukkan baris tiket tersebut ✅ (lihat di bawah).
+
+## Cara FE memeriksa BE (`npm run contract:check`)
+
+Repo FE punya skrip yang login sebagai persona seed lalu memanggil endpoint terkait dan melaporkan status tiap tiket:
+
+```bash
+API_URL=http://localhost:3000/api/v1 npm run contract:check
+```
+
+```text
+BE-04  preferences.alertOnInactivity/sendEReceipt     ⬜ belum
+BE-08  calendar.totalPaid … fundingSummary            ✅
+...
+```
+
+`--strict` mengembalikan exit code 1 bila ada yang belum ✅. Ini dipakai sebagai gerbang sebelum Fase 3 (integrasi FE ↔ BE). Setiap tiket punya bagian **"Cara cek dari FE"** yang menjelaskan apa yang diperiksa.
+
+## Format setiap tiket
+
+1. **Masalah & dampak di app**
+2. **Kontrak API** (request/response + aturan field + kode error)
+3. **Perubahan DB** (DDL migrasi + `01_schema.sql`)
+4. **Logika** (lokasi di BE + pseudo-code)
+5. **Kriteria terima**
+6. **Cara cek dari FE**
