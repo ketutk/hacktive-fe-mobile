@@ -14,7 +14,7 @@ import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
 import { AppBar, Banner, BillerLogo, Button, Card, Checkbox, Icon, RadioCard, Skeleton, StatusChip, Text, TextInput, useToast } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
 import { formatTime } from '../../../src/utils/date';
-import { errorCode, errorMessage, errorRequestId } from '../../../src/utils/errors';
+import { errorCode, errorDetail, errorMessage, errorRequestId } from '../../../src/utils/errors';
 import { formatAccountType } from '../../../src/utils/format';
 import { formatRp } from '../../../src/utils/money';
 import { DEFAULT_REMINDER, reminderLabel, toReminderChoice } from '../../../src/utils/reminder';
@@ -145,7 +145,7 @@ export default function ActivateScreen() {
             <Skeleton height={52} rounded={radius.input} />
           </View>
         ) : biller.isError || !b || !input ? (
-          <Banner tone="danger" title="Layanan tidak ditemukan" message={biller.isError ? `${errorMessage(biller.error)}${errorRequestId(biller.error) ? ` (ID: ${errorRequestId(biller.error)})` : ''}` : 'Layanan ini tidak tersedia.'} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
+          <Banner tone="danger" title="Layanan tidak ditemukan" message={biller.isError ? errorDetail(biller.error) : 'Layanan ini tidak tersedia.'} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
         ) : b.status !== 'ACTIVE' ? (
           <Banner tone="warning" title={`${b.displayName} sedang perbaikan`} message="Layanan sedang dalam perbaikan. Coba lagi nanti." actionLabel="Kembali ke katalog" onAction={() => router.back()} />
         ) : (

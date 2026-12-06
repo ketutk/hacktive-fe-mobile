@@ -7,8 +7,7 @@ import { billerSubtitle } from '../../src/features/subsync/activation';
 import { CATEGORY_FILTERS } from '../../src/features/subsync/derive';
 import { useBillers, useMandates } from '../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius } from '../../src/theme';
-import { AppBar, Banner, BillerLogo, Card, EmptyState, FilterChips, Icon, ListItem, Skeleton, StatusChip, Text, TextInput, useToast } from '../../src/ui';
-import { errorMessage, errorRequestId } from '../../src/utils/errors';
+import { AppBar, BillerLogo, Card, EmptyState, ErrorBanner, FilterChips, Icon, ListItem, Skeleton, StatusChip, Text, TextInput, useToast } from '../../src/ui';
 
 type Filter = (typeof CATEGORY_FILTERS)[number]['value'];
 
@@ -57,7 +56,7 @@ export default function CatalogScreen() {
 
         <View style={{ paddingHorizontal: SCREEN_PADDING, marginTop: 16, gap: 12 }}>
           {failed ? (
-            <Banner tone="danger" title="Katalog belum bisa dimuat" message={`${errorMessage(failed)}${errorRequestId(failed) ? ` (ID: ${errorRequestId(failed)})` : ''}`} actionLabel="Coba lagi" onAction={() => void active.refetch()} />
+            <ErrorBanner title="Katalog belum bisa dimuat" error={failed} onRetry={() => void active.refetch()} />
           ) : loading ? (
             <Card style={{ padding: 16, gap: 16 }}>
               {[0, 1, 2].map((i) => (

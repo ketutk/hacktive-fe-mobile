@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { tokenStorage } from '../services/token-storage';
 import { ApiError, ApiErrorResponse, ApiSuccessResponse } from './errors';
+import { notifySessionExpired } from './session';
 
 const CONFIG_BASE_URL: string =
   (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ??
@@ -12,11 +13,8 @@ const CONFIG_BASE_URL: string =
 export const RAW_BASE_URL = CONFIG_BASE_URL.replace(/\/+$/, '');
 export const API_V1_BASE_URL = `${RAW_BASE_URL}/api/v1`;
 
-// Callback registered by AuthContext to navigate back to Login when session is dead
-let onSessionExpired: (() => void) | null = null;
-export function setOnSessionExpiredHandler(fn: () => void): void {
-  onSessionExpired = fn;
-}
+// Callback registered by AuthContext (via ./session) to show the "Sesi berakhir" sheet when session is dead
+export { setOnSessionExpiredHandler } from './session';
 
 export const apiClient = axios.create({
   baseURL: API_V1_BASE_URL,
@@ -131,7 +129,7 @@ apiClient.interceptors.response.use(
         return apiClient(originalConfig);
       } catch (refreshErr) {
         await tokenStorage.clearSession();
-        onSessionExpired?.();
+        notifySessionExpired();
         throw toApiError(refreshErr);
       }
     }
@@ -142,7 +140,7 @@ apiClient.interceptors.response.use(
       (status === 401 && (payload?.code === 'INVALID_TOKEN' || payload?.code === 'UNAUTHORIZED'))
     ) {
       await tokenStorage.clearSession();
-      onSessionExpired?.();
+      notifySessionExpired();
     }
 
     throw new ApiError(

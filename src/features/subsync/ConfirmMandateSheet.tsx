@@ -6,7 +6,6 @@ import { useAuth } from '../../context/AuthContext';
 import { BiometricError, biometricGate } from '../../services/biometric-gate';
 import { motion, palette, radius } from '../../theme';
 import { BottomSheet, Button, Banner, Icon, PinPad, Text } from '../../ui';
-import { errorMessage } from '../../utils/errors';
 
 export interface MandateSummary {
   billerName: string;
@@ -197,7 +196,7 @@ export function ConfirmMandateSheet({
             6 digit PIN untuk mengonfirmasi autodebet {summary.billerName}.
           </Text>
           <PinPad onComplete={verifyPin} error={pinError} resetKey={pinKey} />
-          <Text variant="caption" color={palette.gray500} align="center" style={{ marginTop: 12 }}>
+          <Text variant="caption" color={palette.gray600} align="center" style={{ marginTop: 12 }}>
             Mode demo: PIN apa pun diterima, kecuali 000000.
           </Text>
           <Button label={`Kembali ke ${label}`} variant="textLink" onPress={() => setPhase('confirm')} style={{ marginTop: 8 }} />

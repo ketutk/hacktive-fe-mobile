@@ -33,7 +33,7 @@ export function Tile({
         <Icon name={icon} size={size >= 96 ? 40 : 28} />
         {badge ? (
           <View style={styles.badge}>
-            <Text variant="overline" color={palette.white}>
+            <Text variant="overline" color={palette.gray900}>
               {badge}
             </Text>
           </View>

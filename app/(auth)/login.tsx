@@ -104,7 +104,7 @@ export default function LoginScreen() {
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 20 }]}>
         <Button label="Login" icon="faceId" onPress={() => void onLogin()} disabled={prompt !== 'idle'} testID="login-button" />
-        <Text variant="caption" color={palette.gray500} align="center" style={{ marginTop: 16 }}>
+        <Text variant="caption" color={palette.gray600} align="center" style={{ marginTop: 16 }}>
           {APP_VERSION}
         </Text>
       </View>

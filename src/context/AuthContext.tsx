@@ -15,6 +15,9 @@ interface AuthContextValue {
   appLockEnabled: boolean;
   /** Setelah login email pertama: tawarkan unlock biometrik & enroll kunci (M01-5/6). */
   needsBiometricOnboarding: boolean;
+  /** Token mati di tengah sesi (MX-1): UI menampilkan sheet "Sesi berakhir"; pengguna dipindah ke login setelah menekan "Masuk Lagi". */
+  sessionExpired: boolean;
+  acknowledgeSessionExpired: () => void;
   login: (email: string, password: string) => Promise<void>;
   unlockWithBiometrics: () => Promise<boolean>;
   unlockFallbackToPassword: () => Promise<void>;
@@ -37,10 +40,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [appLockEnabled, setAppLockEnabled] = useState(false);
   const [needsBiometricOnboarding, setNeedsOnboarding] = useState(false);
 
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Tampilkan sheet di layar yang sedang dibuka; pindah ke login baru setelah pengguna mengonfirmasi.
   const handleSessionExpired = useCallback(() => {
-    setUser(null);
-    setIsLocked(false);
+    setSessionExpired(true);
   }, []);
+
+  const acknowledgeSessionExpired = useCallback(() => {
+    qc.clear();
+    setSessionExpired(false);
+    setNeedsOnboarding(false);
+    setIsLocked(false);
+    setUser(null);
+  }, [qc]);
 
   useEffect(() => {
     setOnSessionExpiredHandler(handleSessionExpired);
@@ -87,6 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       qc.clear();
       const onboarded = await tokenStorage.getPref(onboardedKey(res.user.userId));
       setNeedsOnboarding(!onboarded);
+      setSessionExpired(false);
       setIsLocked(false);
       setUser(res.user);
     },
@@ -158,6 +172,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLocked,
         appLockEnabled,
         needsBiometricOnboarding,
+        sessionExpired,
+        acknowledgeSessionExpired,
         login,
         unlockWithBiometrics,
         unlockFallbackToPassword,

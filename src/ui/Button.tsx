@@ -60,6 +60,7 @@ export function Button({
       accessibilityLabel={label}
       disabled={inactive}
       onPress={onPress}
+      hitSlop={size === 'S' ? { top: 6, bottom: 6, left: 4, right: 4 } : undefined}
       style={({ pressed }) => [
         styles.base,
         {
@@ -106,13 +107,13 @@ export function IconButton({
   color?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const size = variant === 'filled' ? 48 : 40;
+  const size = variant === 'filled' ? 48 : sizes.minTap;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={variant === 'ghost' ? 4 : 0}
+      hitSlop={4}
       style={({ pressed }) => [
         {
           width: size,

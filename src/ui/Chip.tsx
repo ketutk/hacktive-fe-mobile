@@ -58,6 +58,7 @@ export function FilterChips<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={[styles.filter, active && styles.filterActive]}
           >
             <Text variant="bodySm" color={active ? palette.white : palette.gray900} style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}>

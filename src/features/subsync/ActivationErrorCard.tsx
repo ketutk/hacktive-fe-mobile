@@ -23,7 +23,7 @@ export function ActivationErrorCard({ kind, time, title, message }: { kind: Acti
             {s.pill}
           </Text>
         </View>
-        <Text variant="caption" color={palette.gray500}>
+        <Text variant="caption" color={palette.gray600}>
           {time}
         </Text>
       </View>

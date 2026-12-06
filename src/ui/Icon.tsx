@@ -153,5 +153,6 @@ export function Icon({
   strokeWidth?: number;
 }) {
   const Cmp = ICONS[name];
-  return <Cmp size={size} color={color} strokeWidth={strokeWidth} />;
+  // Ikon dekoratif: makna disampaikan label induk/teks di sebelahnya, jadi disembunyikan dari pembaca layar.
+  return <Cmp size={size} color={color} strokeWidth={strokeWidth} aria-hidden focusable={false} />;
 }

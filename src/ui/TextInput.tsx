@@ -45,7 +45,7 @@ export function TextInput({ label, helper, error, valid, secure, pill, leftIcon,
           {...rest}
           secureTextEntry={secure ? hidden : rest.secureTextEntry}
           accessibilityLabel={label ?? rest.placeholder}
-          placeholderTextColor={palette.gray500}
+          placeholderTextColor={palette.gray600}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);

@@ -31,6 +31,7 @@ export function SegmentedTabs<T extends string>({
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
         onPress={() => onChange(o.value)}
+        hitSlop={size === 'sm' ? { top: 8, bottom: 8 } : undefined}
         style={[
           styles.item,
           size === 'lg' ? { flex: 1 } : { paddingHorizontal: 8, flexGrow: 1 },

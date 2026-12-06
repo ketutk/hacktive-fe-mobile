@@ -7,9 +7,8 @@ import { maskAccount } from '../../src/features/subsync/derive';
 import { groupTxByMonth, txChip } from '../../src/features/subsync/history';
 import { useTransactions } from '../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius } from '../../src/theme';
-import { AppBar, Banner, BillerLogo, Card, EmptyState, FilterChips, ListItem, Skeleton, StatusChip, Text } from '../../src/ui';
+import { AppBar, BillerLogo, Card, EmptyState, ErrorBanner, FilterChips, ListItem, Skeleton, StatusChip, Text } from '../../src/ui';
 import { formatDate } from '../../src/utils/date';
-import { errorMessage, errorRequestId } from '../../src/utils/errors';
 import { formatRp } from '../../src/utils/money';
 
 type Filter = 'ALL' | TransactionStatus;
@@ -35,7 +34,7 @@ export default function HistoryScreen() {
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 16 }}>
         {q.isError ? (
-          <Banner tone="danger" title="Riwayat belum bisa dimuat" message={`${errorMessage(q.error)}${errorRequestId(q.error) ? ` (ID: ${errorRequestId(q.error)})` : ''}`} actionLabel="Coba lagi" onAction={() => void q.refetch()} />
+          <ErrorBanner title="Riwayat belum bisa dimuat" error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isLoading ? (
           <Card style={{ padding: 16, gap: 16 }}>
             {[0, 1, 2, 3].map((i) => (

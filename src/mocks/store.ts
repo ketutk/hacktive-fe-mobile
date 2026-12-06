@@ -8,6 +8,7 @@ import type { CustomerAccount } from '../api/accounts.api';
 import type { CustomerProfile } from '../api/auth.api';
 import type { CustomerBiller } from '../api/billers.api';
 import { ApiError } from '../api/errors';
+import { notifySessionExpired } from '../api/session';
 import type { NotificationDTO, NotificationPreferenceDTO } from '../api/notifications.api';
 import type { MandateStatus } from '../api/subscriptions.api';
 import type { TransactionDTO } from '../api/transactions.api';
@@ -52,7 +53,9 @@ export type ScenarioKey =
   | 'hideMandates'
   | 'billerTimeout'
   | 'duplicate'
-  | 'biometricFail';
+  | 'biometricFail'
+  | 'offline'
+  | 'sessionExpired';
 
 export const SCENARIO_LABELS: Record<ScenarioKey, { label: string; hint: string }> = {
   priceHike: { label: 'Tarif naik', hint: 'Netflix naik 21,0% (Rp186.000 → Rp225.000)' },
@@ -66,6 +69,8 @@ export const SCENARIO_LABELS: Record<ScenarioKey, { label: string; hint: string 
   billerTimeout: { label: 'Biller timeout', hint: 'Inquiry & registrasi gagal PARTNER_TIMEOUT' },
   duplicate: { label: 'Langganan duplikat', hint: 'Registrasi gagal MANDATE_ALREADY_EXISTS' },
   biometricFail: { label: 'Biometrik gagal', hint: 'Face ID simulasi tidak dikenali (unlock, daftar kunci, verifikasi mandat)' },
+  offline: { label: 'Koneksi putus', hint: 'Semua permintaan gagal NETWORK_ERROR' },
+  sessionExpired: { label: 'Sesi berakhir', hint: 'Permintaan berikutnya ditolak 401 → sheet "Sesi berakhir" (sekali pakai)' },
 };
 
 export interface MockState {
@@ -253,6 +258,8 @@ const defaultScenarios = (): Record<ScenarioKey, boolean> => ({
   billerTimeout: false,
   duplicate: false,
   biometricFail: false,
+  offline: false,
+  sessionExpired: false,
 });
 
 export const store = {
@@ -293,9 +300,13 @@ export function resetMock(): void {
   emit();
 }
 
-export function delay(ms: number): Promise<void> {
+export async function delay(ms: number): Promise<void> {
+  if (store.scenarios.offline) {
+    await new Promise((resolve) => setTimeout(resolve, 400 * store.latencyScale));
+    throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach wondr SubSync server.');
+  }
   const t = ms * store.latencyScale;
-  return t <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, t));
+  if (t > 0) await new Promise((resolve) => setTimeout(resolve, t));
 }
 
 /** Format token mock: `mock-access-<userId>`; dipakai untuk memulihkan sesi setelah restart. */
@@ -305,11 +316,21 @@ export function mockTokens(userId: number): { accessToken: string; refreshToken:
 
 /** Pengguna aktif (persona dev menu / hasil login / dipulihkan dari token tersimpan). */
 export async function requireUser(): Promise<MockUser> {
+  if (store.scenarios.offline) throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach wondr SubSync server.');
   let id = store.activeUserId;
   if (id === null) {
     const token = (await tokenStorage.getAccessToken()) ?? '';
     const m = /^mock-access-(\d+)$/.exec(token);
     if (m) id = Number(m[1]);
+  }
+  if (store.scenarios.sessionExpired) {
+    // Sekali pakai: meniru access & refresh token yang sudah mati.
+    store.scenarios.sessionExpired = false;
+    store.activeUserId = null;
+    await tokenStorage.clearSession();
+    emit();
+    notifySessionExpired();
+    throw new ApiError(401, 'UNAUTHORIZED', 'Sesi tidak ditemukan. Silakan masuk lagi.');
   }
   const user = store.state.users.find((u) => u.userId === id);
   if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Sesi tidak ditemukan. Silakan masuk lagi.');

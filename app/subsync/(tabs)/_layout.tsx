@@ -32,7 +32,7 @@ export default function SubsyncTabsLayout() {
           options={{
             title: t.title,
             tabBarBadge: t.name === 'notifications' && unread > 0 ? unread : undefined,
-            tabBarBadgeStyle: { backgroundColor: palette.orange400, color: palette.white },
+            tabBarBadgeStyle: { backgroundColor: palette.orange400, color: palette.gray900 },
             tabBarIcon: ({ focused }) => (
               <View style={{ width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? palette.lime200 : 'transparent' }}>
                 <Icon name={t.icon} size={22} color={focused ? palette.gray900 : palette.gray500} />

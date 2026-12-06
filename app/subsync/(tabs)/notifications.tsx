@@ -8,10 +8,10 @@ import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subs
 import { NOTIF_FILTERS, matchesNotifFilter, notifKind, notifTime, type NotifFilter, type NotifKind } from '../../../src/features/subsync/history';
 import { useMandates, useMarkAllRead, useMarkRead, useNotifications } from '../../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius, statusTones } from '../../../src/theme';
-import { AppBar, Banner, Button, Card, EmptyState, FilterChips, Icon, Skeleton, Text, useToast, type IconName } from '../../../src/ui';
+import { AppBar, Button, Card, EmptyState, ErrorBanner, FilterChips, Icon, Skeleton, Text, useToast, type IconName } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
 import { nextDueDate } from '../../../src/utils/date';
-import { errorMessage, errorRequestId } from '../../../src/utils/errors';
+import { errorMessage } from '../../../src/utils/errors';
 
 const KIND: Record<NotifKind, { icon: IconName; bg: string; fg: string }> = {
   reminder: { icon: 'bell', bg: palette.infoBg, fg: palette.info },
@@ -79,7 +79,7 @@ export default function NotificationsScreen() {
       <FilterChips options={NOTIF_FILTERS} value={filter} onChange={setFilter} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: 24 }}>
         {list.isError ? (
-          <Banner tone="danger" title="Notifikasi belum bisa dimuat" message={`${errorMessage(list.error)}${errorRequestId(list.error) ? ` (ID: ${errorRequestId(list.error)})` : ''}`} actionLabel="Coba lagi" onAction={() => void list.refetch()} />
+          <ErrorBanner title="Notifikasi belum bisa dimuat" error={list.error} onRetry={() => void list.refetch()} />
         ) : list.isLoading ? (
           <Card style={{ padding: 16, gap: 18 }}>
             {[0, 1, 2].map((i) => (
@@ -112,7 +112,7 @@ export default function NotificationsScreen() {
                         <Text variant="title" style={{ flex: 1 }} numberOfLines={2}>
                           {n.title}
                         </Text>
-                        <Text variant="caption" color={palette.gray500}>
+                        <Text variant="caption" color={palette.gray600}>
                           {notifTime(n.createdAt, now)}
                         </Text>
                         {!n.isRead ? <View style={styles.dot} accessibilityLabel="Belum dibaca" /> : null}
@@ -135,7 +135,7 @@ export default function NotificationsScreen() {
                     </View>
                   ) : null}
                   {kind === 'success' || kind === 'failed' ? (
-                    <Pressable accessibilityRole="link" onPress={() => openReceipt(n)} hitSlop={8} style={styles.actions}>
+                    <Pressable accessibilityRole="link" onPress={() => openReceipt(n)} hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }} style={styles.actions}>
                       <Text variant="label" color={statusTones.warning.fg}>
                         Lihat struk
                       </Text>

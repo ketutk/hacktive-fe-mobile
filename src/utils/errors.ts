@@ -35,3 +35,20 @@ export function errorMessage(e: unknown, fallback = 'Terjadi kesalahan. Coba lag
 export function errorRequestId(e: unknown): string | undefined {
   return e instanceof ApiError ? e.requestId : undefined;
 }
+
+/** Gangguan koneksi (tidak ada respons dari server). */
+export function isNetworkError(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 0;
+}
+
+/** Kode yang ditangani sheet "Sesi berakhir"; tidak perlu toast/banner tambahan. */
+export function isSessionError(e: unknown): boolean {
+  const c = errorCode(e);
+  return c === 'UNAUTHORIZED' || c === 'INVALID_TOKEN' || c === 'TOKEN_NOT_FOUND' || c === 'TOKEN_EXPIRED' || c === 'ACCOUNT_SUSPENDED';
+}
+
+/** Pesan + ID permintaan untuk banner error, contoh: "Biller belum merespons. (ID: abc123)". */
+export function errorDetail(e: unknown, fallback?: string): string {
+  const rid = errorRequestId(e);
+  return `${errorMessage(e, fallback)}${rid ? ` (ID: ${rid})` : ''}`;
+}

@@ -18,23 +18,9 @@ import { MandateRow } from '../../../src/features/subsync/MandateRow';
 import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
 import { SummaryCard } from '../../../src/features/subsync/SummaryCard';
 import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
-import {
-  AlertCard,
-  AppBar,
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  FilterChips,
-  Icon,
-  SectionHeader,
-  Skeleton,
-  StatusChip,
-  Text,
-} from '../../../src/ui';
+import { AlertCard, AppBar, Button, Card, EmptyState, ErrorBanner, FilterChips, Icon, SectionHeader, Skeleton, StatusChip, Text } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
 import { formatDate, shiftMonth, toWib, monthKey } from '../../../src/utils/date';
-import { errorMessage, errorRequestId } from '../../../src/utils/errors';
 import { formatRp } from '../../../src/utils/money';
 
 /** M-03 Dashboard SubSync · Figma 2-266, empty state 10-82 (M03-1…M03-6, M14-1). */
@@ -88,7 +74,7 @@ export default function SubsyncDashboard() {
         <SummaryCard data={cal.data} loading={cal.isLoading} />
 
         {failed ? (
-          <Banner tone="danger" title="Data SubSync gagal dimuat" message={`${errorMessage(error)}${errorRequestId(error) ? ` (ID: ${errorRequestId(error)})` : ''}`} actionLabel="Coba lagi" onAction={refetchAll} />
+          <ErrorBanner title="Data SubSync gagal dimuat" error={error} onRetry={refetchAll} />
         ) : null}
 
         {noMandates && cal.isSuccess ? (

@@ -6,8 +6,8 @@ import { useAuth } from '../../../src/context/AuthContext';
 import { usePreferences, useUpdatePreferences } from '../../../src/hooks/queries';
 import { tokenStorage } from '../../../src/services/token-storage';
 import { SCREEN_PADDING, palette, radius } from '../../../src/theme';
-import { AppBar, Banner, Button, Card, ReminderPicker, Skeleton, Text, Toggle, useToast } from '../../../src/ui';
-import { errorMessage, errorRequestId } from '../../../src/utils/errors';
+import { AppBar, Button, Card, ErrorBanner, ReminderPicker, Skeleton, Text, Toggle, useToast } from '../../../src/ui';
+import { errorMessage } from '../../../src/utils/errors';
 import { fromReminderChoice, toReminderChoice, type ReminderChoice } from '../../../src/utils/reminder';
 
 /** TODO(BE-04): toggle "jarang dipakai" & "e-receipt" belum ada di BE; disimpan lokal per pengguna. */
@@ -66,7 +66,7 @@ export default function SettingsScreen() {
       <AppBar title="Pengaturan Notifikasi" back={() => router.replace('/home')} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 24, gap: 16 }}>
         {prefs.isError ? (
-          <Banner tone="danger" title="Pengaturan belum bisa dimuat" message={`${errorMessage(prefs.error)}${errorRequestId(prefs.error) ? ` (ID: ${errorRequestId(prefs.error)})` : ''}`} actionLabel="Coba lagi" onAction={() => void prefs.refetch()} />
+          <ErrorBanner title="Pengaturan belum bisa dimuat" error={prefs.error} onRetry={() => void prefs.refetch()} />
         ) : prefs.isLoading ? (
           <>
             <Skeleton height={140} rounded={radius.card} />

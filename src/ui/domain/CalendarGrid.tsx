@@ -44,7 +44,7 @@ export function CalendarGrid({
       <View style={styles.row}>
         {WEEKDAYS.map((d) => (
           <View key={d} style={styles.cell}>
-            <Text variant="caption" color={palette.gray500}>
+            <Text variant="caption" color={palette.gray600}>
               {d}
             </Text>
           </View>

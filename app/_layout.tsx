@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
+import { GlobalErrorBridge, globalQueryCache } from '../src/features/app/GlobalErrorBridge';
+import { SessionExpiredSheet } from '../src/features/app/SessionExpiredSheet';
 import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';
@@ -14,6 +16,7 @@ import { PushProvider, ToastProvider } from '../src/ui';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const queryClient = new QueryClient({
+  queryCache: globalQueryCache,
   defaultOptions: { queries: { retry: 1, staleTime: 15_000 } },
 });
 
@@ -64,7 +67,9 @@ export default function RootLayout() {
               <DevMenuProvider>
                 <StatusBar style="dark" />
                 <PushDevActions />
+                <GlobalErrorBridge />
                 <AuthNavigationGuard />
+                <SessionExpiredSheet />
               </DevMenuProvider>
             </PushProvider>
           </AuthProvider>

@@ -7,8 +7,8 @@ import { failureLabel, receiptHeadline, receiptNumber, shortKey, txDateTime } fr
 import { useMandateDetail, useReceipt } from '../../../src/hooks/queries';
 import { ShareUnsupportedError, copyReceipt, downloadPdf, saveReceiptImage, shareToWhatsApp, type ReceiptContent } from '../../../src/services/receipt-share';
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../../src/theme';
-import { AppBar, Banner, BottomSheet, Button, Icon, ListItem, Skeleton, Text, WondrLogo, useToast } from '../../../src/ui';
-import { errorMessage, errorRequestId } from '../../../src/utils/errors';
+import { AppBar, BottomSheet, Button, ErrorBanner, Icon, ListItem, Skeleton, Text, useToast, WondrLogo } from '../../../src/ui';
+import { errorMessage } from '../../../src/utils/errors';
 import { formatAccountType } from '../../../src/utils/format';
 import { formatRp } from '../../../src/utils/money';
 
@@ -64,7 +64,7 @@ export default function ReceiptScreen() {
       <AppBar title="Bukti Transaksi" back />
       <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: insets.bottom + 24, gap: 16 }}>
         {q.isError ? (
-          <Banner tone="danger" title="Struk belum bisa dimuat" message={`${errorMessage(q.error)}${errorRequestId(q.error) ? ` (ID: ${errorRequestId(q.error)})` : ''}`} actionLabel="Coba lagi" onAction={() => void q.refetch()} />
+          <ErrorBanner title="Struk belum bisa dimuat" error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isLoading || !r || !content ? (
           <Skeleton height={460} rounded={radius.card} />
         ) : (
@@ -106,7 +106,7 @@ export default function ReceiptScreen() {
                   );
                 })}
               </View>
-              <Text variant="caption" color={palette.gray500} style={{ marginTop: 4 }}>
+              <Text variant="caption" color={palette.gray600} style={{ marginTop: 4 }}>
                 {content.footer}
               </Text>
             </View>

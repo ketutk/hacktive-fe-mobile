@@ -7,10 +7,9 @@ import { groupByWeek, longDateLabel, mandateChip, monthGrid, shortDateLabel, tod
 import { MandateRow } from '../../../src/features/subsync/MandateRow';
 import { useCalendar, useMandates, usePreferences } from '../../../src/hooks/queries';
 import { SCREEN_PADDING, categoryColors, categoryLabels, palette, radius, shadow, type CategoryKey } from '../../../src/theme';
-import { AppBar, Banner, Button, Card, CalendarGrid, EmptyState, Icon, MoneyText, SegmentedTabs, Skeleton, Text, type CalendarDot } from '../../../src/ui';
+import { AppBar, Button, CalendarGrid, Card, EmptyState, ErrorBanner, Icon, MoneyText, SegmentedTabs, Skeleton, Text, type CalendarDot } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
 import { diffDays, formatDate, formatMonth, monthKey, parseMonthKey, shiftMonth, toWib } from '../../../src/utils/date';
-import { errorMessage, errorRequestId } from '../../../src/utils/errors';
 
 type View_ = 'month' | 'list';
 
@@ -129,7 +128,7 @@ export default function CalendarScreen() {
         </View>
 
         {cal.isError ? (
-          <Banner tone="danger" title="Kalender gagal dimuat" message={`${errorMessage(cal.error)}${errorRequestId(cal.error) ? ` (ID: ${errorRequestId(cal.error)})` : ''}`} actionLabel="Coba lagi" onAction={() => void cal.refetch()} />
+          <ErrorBanner title="Kalender gagal dimuat" error={cal.error} onRetry={() => void cal.refetch()} />
         ) : null}
 
         {view === 'month' ? (
@@ -257,7 +256,7 @@ function shiftDateKey(dateKey: string, deltaDays: number): string {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.gray25 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 0 },
-  arrow: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   strip: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, backgroundColor: palette.white, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', gap: 2, ...shadow.xs },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },

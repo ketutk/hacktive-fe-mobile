@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CancelMandateSheet, type CancelTarget } from '../../src/features/subsync/CancelMandateSheet';
 import { PauseMandateDialog, type PauseTarget } from '../../src/features/subsync/PauseMandateDialog';
 import { maskAccount } from '../../src/features/subsync/derive';
-import { isInsufficient, receiptNumber, txChip, txDateTime } from '../../src/features/subsync/history';
+import { isInsufficient, txChip, txDateTime } from '../../src/features/subsync/history';
 import { useAcknowledgePriceHike, useAccounts, useMandateDetail, usePreferences, useUpdateMandateStatus } from '../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../src/theme';
-import { AppBar, Banner, BillerLogo, BottomSheet, Button, Card, Icon, ListItem, Skeleton, StatusChip, Text, useToast, type IconName } from '../../src/ui';
+import { AppBar, BillerLogo, BottomSheet, Button, Card, ErrorBanner, Icon, ListItem, Skeleton, StatusChip, Text, useToast, type IconName } from '../../src/ui';
 import { getNow } from '../../src/utils/clock';
-import { MONTHS_ID_SHORT, formatDate, nextDueDate, parseMonthKey, toWib } from '../../src/utils/date';
-import { errorMessage, errorRequestId } from '../../src/utils/errors';
+import { MONTHS_ID_SHORT, formatDate, nextDueDate, parseMonthKey } from '../../src/utils/date';
+import { errorMessage } from '../../src/utils/errors';
 import { formatAccountType } from '../../src/utils/format';
 import { formatPercentChange, formatRp } from '../../src/utils/money';
 import { reminderLabel, toReminderChoice } from '../../src/utils/reminder';
@@ -63,7 +63,7 @@ export default function MandateDetailScreen() {
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <AppBar title="Detail Langganan" back />
         <View style={{ padding: SCREEN_PADDING }}>
-          <Banner tone="danger" title="Detail belum bisa dimuat" message={`${errorMessage(detail.error)}${errorRequestId(detail.error) ? ` (ID: ${errorRequestId(detail.error)})` : ''}`} actionLabel="Coba lagi" onAction={() => void detail.refetch()} />
+          <ErrorBanner title="Detail belum bisa dimuat" error={detail.error} onRetry={() => void detail.refetch()} />
         </View>
       </View>
     );
@@ -248,7 +248,7 @@ export default function MandateDetailScreen() {
           <View style={styles.rowBetween}>
             <Text variant="title">{failing ? 'Status pendebetan' : 'Riwayat pembayaran'}</Text>
             {m.recentTransactions.length > 0 ? (
-              <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/subsync/history', params: { mandateId: String(m.mandateId) } })}>
+              <Pressable accessibilityRole="button" hitSlop={14} onPress={() => router.push({ pathname: '/subsync/history', params: { mandateId: String(m.mandateId) } })}>
                 <Text variant="label" color={statusTones.warning.fg}>
                   Lihat semua
                 </Text>

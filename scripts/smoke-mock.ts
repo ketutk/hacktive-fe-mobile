@@ -1,6 +1,7 @@
 // Smoke test lapisan mock (Fase 0/1): jalankan `npm run smoke:mock`. Modul native di-stub lewat scripts/stubs.
 import { mockRepos as r } from '../src/mocks/repos.mock';
 import { store, setScenario, resetMock } from '../src/mocks/store';
+import { setOnSessionExpiredHandler } from '../src/api/session';
 import { setNowOverride } from '../src/utils/clock';
 import { formatRp, formatPercentChange } from '../src/utils/money';
 import { formatDate, clampBillingDay, nextDueDate, relativeTime } from '../src/utils/date';
@@ -108,6 +109,21 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('pref saved', [up.daysBefore, up.isEnabled], [7, false]);
   setScenario('history', true);
   eq('history count', (await r.transactions.list({ limit: 50 })).meta.total, 1 + 0);
+
+  // MX-1 / MX-2: koneksi putus & sesi berakhir
+  resetMock(); store.latencyScale = 0;
+  await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
+  setScenario('offline', true);
+  await throwsCode('offline accounts', () => r.accounts.list(), 'NETWORK_ERROR');
+  await throwsCode('offline mandates', () => r.subscriptions.list(), 'NETWORK_ERROR');
+  setScenario('offline', false);
+  eq('online again', (await r.accounts.list()).length > 0, true);
+  let expiredCalls = 0;
+  setOnSessionExpiredHandler(() => { expiredCalls++; });
+  setScenario('sessionExpired', true);
+  await throwsCode('session expired', () => r.subscriptions.list(), 'UNAUTHORIZED');
+  eq('expired handler fired once', expiredCalls, 1);
+  eq('expired scenario is one-shot', store.scenarios.sessionExpired, false);
 
   console.log(fails === 0 ? '\nALL PASS' : '\n' + fails + ' FAILED');
   process.exit(fails ? 1 : 0);
