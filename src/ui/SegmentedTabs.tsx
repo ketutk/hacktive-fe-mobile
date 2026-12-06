@@ -33,7 +33,7 @@ export function SegmentedTabs<T extends string>({
         onPress={() => onChange(o.value)}
         style={[
           styles.item,
-          size === 'lg' ? { flex: 1 } : { paddingHorizontal: 12 },
+          size === 'lg' ? { flex: 1 } : { paddingHorizontal: 8, flexGrow: 1 },
           { height: h - 8, backgroundColor: active ? palette.lime200 : 'transparent' },
         ]}
       >
@@ -50,7 +50,7 @@ export function SegmentedTabs<T extends string>({
 
   if (size === 'sm') {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.wrap, { height: h }]} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.wrap, { height: h, flexGrow: 1 }]} accessibilityRole="tablist">
         {items}
       </ScrollView>
     );

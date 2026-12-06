@@ -59,6 +59,11 @@ import {
   Lock,
   Tv,
   Delete,
+  CalendarX2,
+  EllipsisVertical,
+  MessageCircle,
+  Copy,
+  Image as ImageIcon,
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { palette } from '../theme';
@@ -127,6 +132,11 @@ const ICONS = {
   lock: Lock,
   tv: Tv,
   backspace: Delete,
+  calendarX: CalendarX2,
+  more: EllipsisVertical,
+  chat: MessageCircle,
+  copy: Copy,
+  image: ImageIcon,
 } satisfies Record<string, LucideLike>;
 
 export type IconName = keyof typeof ICONS;

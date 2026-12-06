@@ -34,6 +34,12 @@ export function paginate<T>(items: T[], page = 1, limit = 20) {
 export function accountsOf(userId: number): CustomerAccount[] {
   const own = store.state.accounts.filter((a) => a.userId === userId).map((a) => ({ ...a }));
   if (store.scenarios.secondAccount && userId === 1) own.push({ ...SECOND_ACCOUNT });
+  if (store.scenarios.failedDebit && userId === 1 && own[0]) {
+    // Selaras Figma M-16: debet gagal karena saldo kurang Rp1.900 dari tagihan pertama.
+    const m = store.state.mandates.find((x) => x.userId === userId);
+    const b = m && store.state.billers.find((x) => x.billerId === m.billerId);
+    if (m && b) own[0].balance = money(new Decimal(m.lastDetectedAmount).plus(b.bniFee).minus(1900));
+  }
   if (store.scenarios.lowBalance && own[0]) own[0].balance = LOW_BALANCE;
   return own.map(({ ...a }) => {
     const { userId: _u, ...rest } = a as CustomerAccount & { userId?: number };

@@ -1,0 +1,96 @@
+/**
+ * Berbagi & unduh E-Receipt (M12-4). Semua fungsi mengembalikan hasil yang bisa ditampilkan sebagai toast,
+ * dan melempar `ShareUnsupportedError` bila fitur belum tersedia di platform (mis. simpan gambar di web).
+ */
+import * as Clipboard from 'expo-clipboard';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { Linking, Platform, Share } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+
+export class ShareUnsupportedError extends Error {}
+
+export interface ReceiptLine {
+  label: string;
+  value: string;
+  strong?: boolean;
+}
+
+export interface ReceiptContent {
+  title: string;
+  ok: boolean;
+  headline: string;
+  amount?: string;
+  subtitle: string;
+  lines: ReceiptLine[];
+  footer: string;
+}
+
+/** Ringkasan teks untuk WhatsApp / salin. */
+export function receiptText(c: ReceiptContent): string {
+  const head = [`wondr by BNI · ${c.title}`, c.headline.replace(/\n/g, ' '), c.amount ? c.amount : null, c.subtitle].filter(Boolean);
+  return [...head, '', ...c.lines.map((l) => `${l.label}: ${l.value}`), '', c.footer].join('\n');
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** HTML sederhana untuk PDF. */
+export function receiptHtml(c: ReceiptContent): string {
+  const color = c.ok ? '#137A47' : '#B42318';
+  const rows = c.lines
+    .map((l) => `<tr><td style="color:#767676;padding:6px 0">${esc(l.label)}</td><td style="text-align:right;padding:6px 0;font-weight:${l.strong ? 800 : 600}">${esc(l.value)}</td></tr>`)
+    .join('');
+  return `<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
+<body style="font-family:Helvetica,Arial,sans-serif;padding:32px;max-width:420px;margin:0 auto">
+<div style="font-size:28px;font-weight:800;color:#FF8701;text-align:center">wondr</div>
+<div style="text-align:center;margin-top:16px;font-weight:700;color:${color};white-space:pre-line">${esc(c.headline)}</div>
+${c.amount ? `<div style="text-align:center;font-size:32px;font-weight:800;margin-top:8px">${esc(c.amount)}</div>` : ''}
+<div style="text-align:center;color:#767676;margin-top:4px">${esc(c.subtitle)}</div>
+<hr style="border:none;border-top:1px dashed #C6C6C6;margin:20px 0" />
+<table style="width:100%;font-size:14px;border-collapse:collapse">${rows}</table>
+<p style="color:#9E9E9E;font-size:11px;margin-top:20px">${esc(c.footer)}</p>
+</body></html>`;
+}
+
+export async function copyReceipt(c: ReceiptContent): Promise<void> {
+  await Clipboard.setStringAsync(receiptText(c));
+}
+
+/** Buka WhatsApp dengan teks; bila tidak ada aplikasinya, jatuh ke sheet berbagi sistem. */
+export async function shareToWhatsApp(c: ReceiptContent): Promise<void> {
+  const text = receiptText(c);
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  try {
+    if (Platform.OS === 'web') {
+      await Linking.openURL(url);
+      return;
+    }
+    if (await Linking.canOpenURL('whatsapp://send')) {
+      await Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`);
+      return;
+    }
+  } catch {
+    // jatuh ke Share
+  }
+  await Share.share({ message: text });
+}
+
+/** Buat PDF: native → file lalu sheet berbagi; web → dialog cetak browser. */
+export async function downloadPdf(c: ReceiptContent): Promise<void> {
+  const html = receiptHtml(c);
+  if (Platform.OS === 'web') {
+    await Print.printAsync({ html });
+    return;
+  }
+  const { uri } = await Print.printToFileAsync({ html });
+  if (!(await Sharing.isAvailableAsync())) throw new ShareUnsupportedError('Berbagi file tidak tersedia di perangkat ini.');
+  await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: c.title });
+}
+
+/** Simpan/berbagi tangkapan layar struk (hanya native). */
+export async function saveReceiptImage(viewRef: unknown): Promise<void> {
+  if (Platform.OS === 'web') throw new ShareUnsupportedError('Simpan gambar tersedia di aplikasi mobile.');
+  const uri = await captureRef(viewRef as never, { format: 'png', quality: 1, result: 'tmpfile' });
+  if (!(await Sharing.isAvailableAsync())) throw new ShareUnsupportedError('Berbagi file tidak tersedia di perangkat ini.');
+  await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+}

@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { palette, sizes, typography } from '../../../src/theme';
+import { useNotifications } from '../../../src/hooks/queries';
 import { Icon, type IconName } from '../../../src/ui';
 
 const TABS: Array<{ name: string; title: string; icon: IconName }> = [
@@ -12,6 +13,7 @@ const TABS: Array<{ name: string; title: string; icon: IconName }> = [
 
 /** Tab bar SubSync (PRD §5.1): Ringkasan · Kalender · Notifikasi · Pengaturan. */
 export default function SubsyncTabsLayout() {
+  const unread = useNotifications().data?.unreadCount ?? 0;
   return (
     <Tabs
       screenOptions={{
@@ -29,6 +31,8 @@ export default function SubsyncTabsLayout() {
           name={t.name}
           options={{
             title: t.title,
+            tabBarBadge: t.name === 'notifications' && unread > 0 ? unread : undefined,
+            tabBarBadgeStyle: { backgroundColor: palette.orange400, color: palette.white },
             tabBarIcon: ({ focused }) => (
               <View style={{ width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? palette.lime200 : 'transparent' }}>
                 <Icon name={t.icon} size={22} color={focused ? palette.gray900 : palette.gray500} />

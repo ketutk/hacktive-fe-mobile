@@ -6,9 +6,10 @@ import React, { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { DevMenuProvider } from '../src/dev/DevMenu';
+import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';
 import { palette, useAppFonts } from '../src/theme';
-import { ToastProvider } from '../src/ui';
+import { PushProvider, ToastProvider } from '../src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -59,10 +60,13 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <AuthProvider>
-            <DevMenuProvider>
-              <StatusBar style="dark" />
-              <AuthNavigationGuard />
-            </DevMenuProvider>
+            <PushProvider>
+              <DevMenuProvider>
+                <StatusBar style="dark" />
+                <PushDevActions />
+                <AuthNavigationGuard />
+              </DevMenuProvider>
+            </PushProvider>
           </AuthProvider>
         </ToastProvider>
       </QueryClientProvider>
