@@ -117,6 +117,9 @@ function biller(
   };
 }
 
+/** Tanda tangan palsu untuk jalur "Pakai PIN wondr" di mode mock (BE-HANDOFF §B1: BE asli tidak mendukung PIN). */
+export const MOCK_PIN_SIGNATURE = 'mock-pin';
+
 const EMAIL_REGEX = '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$';
 
 /** Biller tambahan untuk skenario `maintenanceBiller` (tidak ada di seed BE). */

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput as RNTextInput, View, type TextInputProps as RNTextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput as RNTextInput, View, type TextInputProps as RNTextInputProps } from 'react-native';
 import { fontFamily, palette, radius, sizes } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -92,6 +92,7 @@ const styles = StyleSheet.create({
   },
   focus: { backgroundColor: palette.white, borderColor: palette.teal700 },
   error: { borderColor: palette.danger, backgroundColor: palette.white },
-  input: { flex: 1, fontFamily: fontFamily.medium, fontSize: 15, color: palette.gray900, paddingVertical: 12 },
+  // Web: hilangkan outline bawaan browser; fokus sudah ditandai border kotak.
+  input: { flex: 1, fontFamily: fontFamily.medium, fontSize: 15, color: palette.gray900, paddingVertical: 12, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   msg: { marginTop: 6 },
 });

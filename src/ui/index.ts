@@ -21,3 +21,4 @@ export * from './domain/WondrLogo';
 export * from './domain/BiometricPrompt';
 export * from './SectionHeader';
 export * from './domain/CalendarGrid';
+export * from './domain/PinPad';

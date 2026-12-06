@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Decimal } from 'decimal.js';
@@ -25,6 +25,15 @@ export default function CalendarScreen() {
   const [month, setMonth] = useState(monthKey(t.year, t.month));
   const [view, setView] = useState<View_>('month');
   const [picked, setPicked] = useState<number | null>(null);
+  // Fokus tanggal dari layar lain (mis. "Lihat di Kalender" di M-08): `?focus=YYYY-MM-DD`.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  useEffect(() => {
+    if (focus && /^\d{4}-\d{2}-\d{2}$/.test(focus)) {
+      setMonth(focus.slice(0, 7));
+      setPicked(Number(focus.slice(8)));
+      setView('month');
+    }
+  }, [focus]);
 
   const cal = useCalendar(month);
   const mandates = useMandates();

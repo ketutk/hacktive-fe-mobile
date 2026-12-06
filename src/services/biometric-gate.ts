@@ -8,7 +8,7 @@
 import { Platform } from 'react-native';
 import type { BiometricAuthPayload } from '../api/biometrics.api';
 import { isMock } from '../data/config';
-import { store } from '../mocks/store';
+import { MOCK_PIN_SIGNATURE, store } from '../mocks/store';
 import { motion } from '../theme/tokens';
 import { biometricService, isNativeBiometricsSupported } from './biometric.service';
 import { tokenStorage } from './token-storage';
@@ -100,5 +100,16 @@ export const biometricGate = {
       const msg = e instanceof Error ? e.message : '';
       throw new BiometricError(/cancel/i.test(msg) ? 'cancelled' : 'failed', msg || 'Verifikasi biometrik gagal');
     }
+  },
+
+  /** PIN dipakai sebagai pengganti biometrik? Hanya disimulasikan di mode mock (BE-HANDOFF §B1). */
+  pinSupported(): boolean {
+    return isMock('subscriptions');
+  },
+
+  /** Payload "tanda tangan" untuk jalur PIN simulasi. Hanya mode mock. */
+  async pinMandatePayload(): Promise<BiometricAuthPayload> {
+    await wait(motion.biometricScan / 2);
+    return { deviceId: await tokenStorage.getOrCreateDeviceId(), challenge: `mock-pin-${Date.now()}`, signature: MOCK_PIN_SIGNATURE };
   },
 };

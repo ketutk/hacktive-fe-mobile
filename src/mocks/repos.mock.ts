@@ -31,7 +31,7 @@ import {
   transactionsOf,
   viewMandate,
 } from './selectors';
-import { delay, mockTokens, requireUser, setActiveUser, store, type StoredMandate } from './store';
+import { MOCK_PIN_SIGNATURE, delay, mockTokens, requireUser, setActiveUser, store, type StoredMandate } from './store';
 
 const DYNAMIC_AMOUNT: Record<string, string> = { PLN_POST: '1850000.00', TELKOM_INDI: '425000.00' };
 const HIKE_CURRENT = '225000.00';
@@ -158,7 +158,7 @@ const subscriptions: SubscriptionsRepo = {
     if (!b) throw new ApiError(404, 'BILLER_NOT_FOUND', 'Biller tidak ditemukan');
     if (b.status === 'MAINTENANCE') throw new ApiError(503, 'BILLER_IN_MAINTENANCE', 'Layanan sedang dalam perbaikan. Coba lagi nanti.');
     if (store.scenarios.billerTimeout) throw new ApiError(503, 'PARTNER_TIMEOUT', 'Mitra tidak merespons. Coba lagi sebentar.');
-    if (store.scenarios.biometricFail) throw new ApiError(401, 'INVALID_BIOMETRIC_SIGNATURE', 'Verifikasi biometrik gagal');
+    if (store.scenarios.biometricFail && body.biometricAuth.signature !== MOCK_PIN_SIGNATURE) throw new ApiError(401, 'INVALID_BIOMETRIC_SIGNATURE', 'Verifikasi biometrik gagal');
     const account = accountsOf(user.userId).find((a) => a.accountId === body.accountId && a.status === 'ACTIVE');
     if (!account) throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'Rekening tidak ditemukan atau tidak aktif');
     const ref = body.customerRefNumber.trim();

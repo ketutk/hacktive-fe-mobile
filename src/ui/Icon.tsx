@@ -52,6 +52,13 @@ import {
   Headset,
   Nfc,
   ScanLine,
+  RefreshCw,
+  WifiOff,
+  BellPlus,
+  KeyRound,
+  Lock,
+  Tv,
+  Delete,
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { palette } from '../theme';
@@ -113,6 +120,13 @@ const ICONS = {
   file: FileText,
   grid: LayoutGrid,
   home: House,
+  refresh: RefreshCw,
+  wifiOff: WifiOff,
+  bellPlus: BellPlus,
+  key: KeyRound,
+  lock: Lock,
+  tv: Tv,
+  backspace: Delete,
 } satisfies Record<string, LucideLike>;
 
 export type IconName = keyof typeof ICONS;
