@@ -20,7 +20,7 @@ export function PauseMandateDialog({ target, onClose, onDone }: { target: PauseT
   const update = useUpdateMandateStatus();
 
   async function confirm() {
-    if (!target) return;
+    if (!target || update.isPending) return;
     try {
       await update.mutateAsync({ mandateId: target.mandateId, status: 'PAUSED' });
       toast.show(`${target.name} dijeda. Kamu hemat ${formatRp(new Decimal(target.amount))}/bulan.`, 'success');

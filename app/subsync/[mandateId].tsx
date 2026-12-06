@@ -11,13 +11,13 @@ import { useAcknowledgePriceHike, useAccounts, useMandateDetail, usePreferences,
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../src/theme';
 import { AppBar, BillerLogo, BottomSheet, Button, Card, ErrorBanner, Icon, ListItem, Skeleton, StatusChip, Text, useToast, type IconName } from '../../src/ui';
 import { getNow } from '../../src/utils/clock';
-import { MONTHS_ID_SHORT, formatDate, nextDueDate, parseMonthKey } from '../../src/utils/date';
+import { MONTHS_ID_SHORT, diffDays, formatDate, nextDueDate, parseMonthKey, toDateKey, toWib } from '../../src/utils/date';
 import { errorMessage } from '../../src/utils/errors';
 import { formatAccountType } from '../../src/utils/format';
 import { formatPercentChange, formatRp } from '../../src/utils/money';
 import { reminderLabel, toReminderChoice } from '../../src/utils/reminder';
 
-const STATUS_CHIP = { ACTIVE: { label: 'Aktif', tone: 'success' }, PAUSED: { label: 'Dijeda', tone: 'neutral' }, TERMINATED: { label: 'Dibatalkan', tone: 'danger' } } as const;
+const STATUS_CHIP = { ACTIVE: { label: 'Aktif', tone: 'success' }, PAUSED: { label: 'Dijeda', tone: 'neutral' }, TERMINATED: { label: 'Dihentikan', tone: 'danger' } } as const;
 
 /** "1,79jt" / "350rb" */
 function compactRp(amount: string): string {
@@ -79,11 +79,17 @@ export default function MandateDetailScreen() {
 
   // M-16: transaksi terakhir gagal / menunggu percobaan ulang.
   const last = m.recentTransactions[0];
-  const failing = active && !!last && (last.status === 'FAILED' || last.status === 'RETRY_QUEUE');
+  // Hanya kegagalan pada siklus berjalan: belum ada tanggal tagih baru sejak transaksi gagal itu.
+  const failing =
+    active &&
+    !!last &&
+    (last.status === 'FAILED' || last.status === 'RETRY_QUEUE') &&
+    diffDays(toDateKey(toWib(now)), nextDueDate(m.billingCycleDay, new Date(new Date(last.executedAt).getTime() + 86_400_000))) > 0;
   const balance = accounts.data?.find((a) => a.accountId === m.accountId)?.balance;
   const shortfall = failing && balance !== undefined ? Decimal.max(0, total.minus(balance)) : new Decimal(0);
   const lowFunds = failing && last && isInsufficient(last) && shortfall.gt(0);
   const retryAt = failing && last ? new Date(new Date(last.executedAt).getTime() + 86_400_000) : null;
+  const retryPassed = !!retryAt && retryAt.getTime() <= now.getTime();
 
   const reminder = prefs.data ? toReminderChoice(prefs.data.daysBefore, prefs.data.isEnabled) : null;
   const history = m.amountHistory ?? [];
@@ -159,8 +165,9 @@ export default function MandateDetailScreen() {
           <>
             {retryAt ? (
               <Notice tone="warning" icon="clock" title={lowFunds ? 'Menunggu Top-Up' : 'Menunggu percobaan ulang'}>
-                Percobaan ulang otomatis {formatDate(retryAt) === formatDate(new Date(now.getTime() + 86_400_000)) ? 'besok, ' : ''}
-                {formatDate(retryAt)} pukul 05.05 WIB.
+                {retryPassed
+                  ? 'Percobaan ulang otomatis sedang diproses. Hasilnya kami kabari lewat notifikasi.'
+                  : `Percobaan ulang otomatis ${formatDate(retryAt) === formatDate(new Date(now.getTime() + 86_400_000)) ? 'besok, ' : ''}${formatDate(retryAt)} pukul 05.05 WIB.`}
               </Notice>
             ) : null}
             <Notice tone="danger" icon="alertCircle" title={lowFunds ? 'Saldo tidak mencukupi' : 'Pembayaran tertunda'}>

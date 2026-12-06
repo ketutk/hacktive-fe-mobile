@@ -7,6 +7,7 @@ import { useDevMenu } from '../../src/dev/DevMenu';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { SCREEN_PADDING, motion, palette } from '../../src/theme';
 import { BiometricPrompt, BottomSheet, Button, DateChip, IconButton, Text, Tile, WondrLogo, useToast, type BiometricPromptState } from '../../src/ui';
+import { errorMessage } from '../../src/utils/errors';
 import { getNow } from '../../src/utils/clock';
 import { MONTHS_ID_SHORT, daysInMonth, toWib } from '../../src/utils/date';
 
@@ -42,7 +43,14 @@ export default function LoginScreen() {
     }
     const simulated = biometricGate.unlockSimulated();
     if (simulated) setPrompt('scanning');
-    const ok = await unlockWithBiometrics();
+    let ok: boolean;
+    try {
+      ok = await unlockWithBiometrics();
+    } catch (e) {
+      setPrompt('idle');
+      toast.show(errorMessage(e), 'error');
+      return;
+    }
     if (ok) {
       setPrompt('idle');
       return;

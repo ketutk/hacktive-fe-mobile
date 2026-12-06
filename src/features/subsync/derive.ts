@@ -50,7 +50,7 @@ export interface ChipSpec {
 /** Chip status pada baris langganan (Design System §4.7), urut prioritas. */
 export function mandateChip(item: Pick<CalendarItem, 'status' | 'isInactive' | 'priceHike'> & { paymentStatus?: CalendarItem['paymentStatus'] }): ChipSpec {
   if (item.status === 'PAUSED') return { label: 'Dijeda', tone: 'neutral' };
-  if (item.status === 'TERMINATED') return { label: 'Dibatalkan', tone: 'danger' };
+  if (item.status === 'TERMINATED') return { label: 'Dihentikan', tone: 'danger' };
   if (item.paymentStatus === 'FAILED') return { label: 'Gagal bayar', tone: 'danger' };
   if (item.paymentStatus === 'RETRY_QUEUE') return { label: 'Dicoba ulang', tone: 'warning' };
   if (item.priceHike?.detected) return { label: 'Tarif naik', tone: 'warning' };

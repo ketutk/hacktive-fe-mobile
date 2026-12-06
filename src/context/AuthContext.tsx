@@ -5,6 +5,7 @@ import type { CustomerProfile } from '../api/auth.api';
 import { repos } from '../data';
 import { biometricGate } from '../services/biometric-gate';
 import { tokenStorage } from '../services/token-storage';
+import { isNetworkError } from '../utils/errors';
 
 interface AuthContextValue {
   user: CustomerProfile | null;
@@ -74,7 +75,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         const me = await repos.auth.getMe();
         if (active) setUser(me.user);
-      } catch {
+      } catch (e) {
+        if (isNetworkError(e)) {
+          // Offline saat membuka aplikasi: sesi tetap disimpan; tombol Login mencoba memulihkannya lagi.
+          if (active) setIsLocked(true);
+          return;
+        }
         await tokenStorage.clearSession();
         if (active) {
           setUser(null);
@@ -108,21 +114,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const unlockWithBiometrics = useCallback(async (): Promise<boolean> => {
-    const ok = await biometricGate.unlockApp();
-    if (!ok) return false;
+    // Sesi bisa "terkunci" karena offline saat start walau unlock biometrik tidak diaktifkan: langsung pulihkan.
+    if (appLockEnabled) {
+      const ok = await biometricGate.unlockApp();
+      if (!ok) return false;
+    }
     try {
       const me = await repos.auth.getMe();
       qc.clear();
       setUser(me.user);
       setIsLocked(false);
       return true;
-    } catch {
+    } catch (e) {
+      // Gangguan koneksi bukan alasan menghapus sesi; biarkan layar menampilkan pesannya.
+      if (isNetworkError(e)) throw e;
       await tokenStorage.clearSession();
       setUser(null);
       setIsLocked(false);
       return false;
     }
-  }, [qc]);
+  }, [qc, appLockEnabled]);
 
   const unlockFallbackToPassword = useCallback(async () => {
     await tokenStorage.clearSession();

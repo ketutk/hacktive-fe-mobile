@@ -42,13 +42,19 @@ export default function NotificationsScreen() {
   const mandateOf = (n: NotificationDTO) => (n.referenceType === 'MANDATE' ? (mandates.data ?? []).find((m) => String(m.mandateId) === n.referenceId) : undefined);
   const pauseOf = (n: NotificationDTO): PauseTarget | null => {
     const m = mandateOf(n);
-    if (!m) return null;
+    if (!m || m.status !== 'ACTIVE') return null;
     return { mandateId: m.mandateId, name: m.billerName, amount: m.priceHike?.detected ? m.priceHike.currentAmount : m.lastDetectedAmount, nextDue: nextDueDate(m.billingCycleDay, now) };
   };
   const cancelOf = (n: NotificationDTO): CancelTarget | null => {
-    const p = pauseOf(n);
     const m = mandateOf(n);
-    return p && m ? { ...p, brand: m.billerName.split(' ')[0] } : null;
+    if (!m || m.status === 'TERMINATED') return null;
+    return {
+      mandateId: m.mandateId,
+      name: m.billerName,
+      brand: m.billerName.split(' ')[0],
+      amount: m.priceHike?.detected ? m.priceHike.currentAmount : m.lastDetectedAmount,
+      nextDue: nextDueDate(m.billingCycleDay, now),
+    };
   };
 
   const read = (n: NotificationDTO) => {

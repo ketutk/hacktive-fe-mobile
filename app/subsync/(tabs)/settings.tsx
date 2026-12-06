@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../../src/context/AuthContext';
@@ -40,8 +40,11 @@ export default function SettingsScreen() {
     })();
   }, [user]);
 
+  // Isi form dari server sekali saja (dan setelah simpan); refetch latar tidak boleh menimpa perubahan yang belum disimpan.
+  const hydrated = useRef(false);
   useEffect(() => {
-    if (server) {
+    if (server && !hydrated.current) {
+      hydrated.current = true;
       setReminder(server.reminder);
       setHike(server.hike);
     }

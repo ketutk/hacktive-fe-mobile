@@ -14,6 +14,7 @@ import {
   windowSpansNextMonth,
   type CalendarItem,
 } from '../../../src/features/subsync/derive';
+import { CancelMandateSheet, type CancelTarget } from '../../../src/features/subsync/CancelMandateSheet';
 import { MandateRow } from '../../../src/features/subsync/MandateRow';
 import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
 import { SummaryCard } from '../../../src/features/subsync/SummaryCard';
@@ -38,6 +39,7 @@ export default function SubsyncDashboard() {
   const mandates = useMandates();
   const [filter, setFilter] = useState<(typeof CATEGORY_FILTERS)[number]['value']>('ALL');
   const [pause, setPause] = useState<PauseTarget | null>(null);
+  const [cancel, setCancel] = useState<CancelTarget | null>(null);
 
   const items = cal.data?.items ?? [];
   const attention = items.filter(needsAttention);
@@ -125,7 +127,7 @@ export default function SubsyncDashboard() {
                           subtitle={`Hemat ${formatRp(i.estimatedAmount)}/bln jika dijeda`}
                           actions={[
                             { label: 'Jeda', primary: true, onPress: () => setPause(pauseOf(i)) },
-                            { label: 'Batalkan', onPress: () => openDetail(i.mandateId) },
+                            { label: 'Batalkan', onPress: () => setCancel({ ...pauseOf(i), brand: i.displayName.split(' ')[0] }) },
                           ]}
                         />
                       );
@@ -227,6 +229,7 @@ export default function SubsyncDashboard() {
       </View>
 
       <PauseMandateDialog target={pause} onClose={() => setPause(null)} />
+      <CancelMandateSheet target={cancel} onClose={() => setCancel(null)} />
     </View>
   );
 }

@@ -16,6 +16,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       NSFaceIDUsageDescription:
         'wondr SubSync Lite uses Face ID to authorize auto-debit mandates and unlock your session.',
+      // Bagikan struk ke WhatsApp (M12-4): skema harus didaftarkan agar iOS mengizinkan membukanya.
+      LSApplicationQueriesSchemes: ['whatsapp'],
     },
   },
   android: {

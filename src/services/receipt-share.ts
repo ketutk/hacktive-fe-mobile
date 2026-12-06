@@ -65,10 +65,9 @@ export async function shareToWhatsApp(c: ReceiptContent): Promise<void> {
       await Linking.openURL(url);
       return;
     }
-    if (await Linking.canOpenURL('whatsapp://send')) {
-      await Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`);
-      return;
-    }
+    // Tanpa canOpenURL: di Android 11+ hasilnya selalu false tanpa deklarasi <queries>. openURL menolak bila WhatsApp tidak ada.
+    await Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`);
+    return;
   } catch {
     // jatuh ke Share
   }
