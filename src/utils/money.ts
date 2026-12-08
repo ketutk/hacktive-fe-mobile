@@ -31,3 +31,23 @@ export function sumMoney(amounts: string[]): string {
     .reduce((acc, val) => acc.plus(new Decimal(val || '0')), new Decimal(0))
     .toFixed(2);
 }
+
+/**
+ * Format rupiah sesuai Design System §2.3: `Rp` menempel, titik ribuan, tanpa desimal.
+ * Contoh: "1623990.00" -> "Rp1.623.990". Tidak memakai Intl agar hasilnya sama di semua runtime.
+ */
+export function formatRp(amount: string | Decimal | number, opts?: { sign?: boolean }): string {
+  const dec = amount instanceof Decimal ? amount : new Decimal(amount || 0);
+  const rounded = dec.abs().toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0);
+  const grouped = rounded.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const sign = dec.isNegative() ? '-' : opts?.sign && dec.gt(0) ? '+' : '';
+  return `${sign}Rp${grouped}`;
+}
+
+/** Persentase kenaikan dari `from` ke `to`, 1 desimal, koma desimal Indonesia. "59000.00"->"71000.00" = "20,3%". */
+export function formatPercentChange(from: string, to: string): string {
+  const base = new Decimal(from || 0);
+  if (base.isZero()) return '0%';
+  const pct = new Decimal(to || 0).minus(base).div(base).times(100).toDecimalPlaces(1);
+  return `${pct.toFixed(1).replace('.', ',')}%`;
+}

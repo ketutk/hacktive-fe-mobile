@@ -1,84 +1,79 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
-import { COLORS } from '../src/theme/colors';
+import { GlobalErrorBridge, globalQueryCache } from '../src/features/app/GlobalErrorBridge';
+import { SessionExpiredSheet } from '../src/features/app/SessionExpiredSheet';
+import { DevMenuProvider } from '../src/dev/DevMenu';
+import { PushDevActions } from '../src/dev/PushDevActions';
+import { useMockQuerySync } from '../src/hooks/queries';
+import { palette, useAppFonts } from '../src/theme';
+import { PushProvider, ToastProvider } from '../src/ui';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 15_000,
-    },
-  },
+  queryCache: globalQueryCache,
+  defaultOptions: { queries: { retry: 1, staleTime: 15_000 } },
 });
 
+/** Penjaga rute: belum login / terkunci → (auth)/login (M-01); sudah login → keluar dari (auth). */
 function AuthNavigationGuard() {
   const { user, isLoading, isLocked } = useAuth();
-  const segments = useSegments();
+  useMockQuerySync();
+  const segments = useSegments() as string[];
   const router = useRouter();
 
   useEffect(() => {
     if (isLoading) return;
+    const [first] = segments;
+    const inAuth = first === '(auth)';
 
-    const segs = segments as string[];
-    const firstSegment = segs[0];
-    const secondSegment = segs[1];
-    const inAuthGroup = firstSegment === '(auth)';
-
-    if (isLocked) {
-      if (firstSegment !== '(auth)' || secondSegment !== 'unlock') {
-        router.replace('/(auth)/unlock');
-      }
+    if (!user || isLocked) {
+      if (!inAuth) router.replace('/(auth)/login');
       return;
     }
-
-    if (!user) {
-      if (!inAuthGroup || secondSegment === 'unlock') {
-        router.replace('/(auth)/login');
-      }
-      return;
-    }
-
-    if (inAuthGroup || !firstSegment) {
-      router.replace('/(tabs)');
-    }
+    if (inAuth || !first) router.replace('/home');
   }, [isLoading, isLocked, user, segments, router]);
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: COLORS.primary },
-        headerTintColor: '#FFFFFF',
-        headerTitleStyle: { fontWeight: '700' },
-        contentStyle: { backgroundColor: COLORS.bg },
-      }}
-    >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="subscriptions/new"
-        options={{ title: 'New Subscription Mandate', presentation: 'card' }}
-      />
-      <Stack.Screen
-        name="subscriptions/[id]"
-        options={{ title: 'Mandate Detail', presentation: 'card' }}
-      />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.white }, animation: 'slide_from_right' }}>
+      <Stack.Screen name="index" options={{ animation: 'none' }} />
+      <Stack.Screen name="(auth)" options={{ animation: 'none' }} />
+      <Stack.Screen name="home" options={{ animation: 'fade' }} />
+      <Stack.Screen name="subsync" />
     </Stack>
   );
 }
 
 export default function RootLayout() {
+  const fontsReady = useAppFonts();
+
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady]);
+
+  if (!fontsReady) return null;
+
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <StatusBar style="light" />
-          <AuthNavigationGuard />
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <PushProvider>
+              <DevMenuProvider>
+                <StatusBar style="dark" />
+                <PushDevActions />
+                <GlobalErrorBridge />
+                <AuthNavigationGuard />
+                <SessionExpiredSheet />
+              </DevMenuProvider>
+            </PushProvider>
+          </AuthProvider>
+        </ToastProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

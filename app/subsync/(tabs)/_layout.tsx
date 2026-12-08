@@ -1,0 +1,46 @@
+import { Tabs } from 'expo-router';
+import { View } from 'react-native';
+import { palette, sizes, typography } from '../../../src/theme';
+import { useNotifications } from '../../../src/hooks/queries';
+import { Icon, type IconName } from '../../../src/ui';
+
+const TABS: Array<{ name: string; title: string; icon: IconName }> = [
+  { name: 'index', title: 'Ringkasan', icon: 'wallet' },
+  { name: 'calendar', title: 'Kalender', icon: 'calendar' },
+  { name: 'notifications', title: 'Notifikasi', icon: 'bell' },
+  { name: 'settings', title: 'Pengaturan', icon: 'settings' },
+];
+
+/** Tab bar SubSync (PRD §5.1): Ringkasan · Kalender · Notifikasi · Pengaturan. */
+export default function SubsyncTabsLayout() {
+  const unread = useNotifications().data?.unreadCount ?? 0;
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: palette.gray900,
+        tabBarLabelStyle: { ...typography.caption, fontSize: 11 },
+        tabBarInactiveTintColor: palette.gray500,
+        tabBarStyle: { height: sizes.tabBar + 8, borderTopColor: palette.gray200, backgroundColor: palette.white },
+        sceneStyle: { backgroundColor: palette.white },
+      }}
+    >
+      {TABS.map((t) => (
+        <Tabs.Screen
+          key={t.name}
+          name={t.name}
+          options={{
+            title: t.title,
+            tabBarBadge: t.name === 'notifications' && unread > 0 ? unread : undefined,
+            tabBarBadgeStyle: { backgroundColor: palette.orange400, color: palette.gray900 },
+            tabBarIcon: ({ focused }) => (
+              <View style={{ width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? palette.lime200 : 'transparent' }}>
+                <Icon name={t.icon} size={22} color={focused ? palette.gray900 : palette.gray500} />
+              </View>
+            ),
+          }}
+        />
+      ))}
+    </Tabs>
+  );
+}
