@@ -5,7 +5,7 @@
 | Untuk | Backend developer `hacktive-be-core` |
 | Dari | Tim FE mobile (`hacktive-fe-mobile-sample`, branch `feat/subsync-ui`) |
 | Versi | 6 Des 2026 · Fase 2 backlog |
-| Acuan kode BE | `hacktive-be-core@main` (`72dfe24`), dibaca tanpa diubah |
+| Acuan kode BE | `hacktive-be-core@main` (`2a21556`, 8 Des 2026), dibaca tanpa diubah. Setup DB kini lewat `npm run db:setup`; Docker dan `01_schema.sql` sudah dihapus BE dev |
 | Ringkasan lama | `../BE-HANDOFF.md` di folder capstone (versi ringkas; folder ini versi terperinci) |
 
 FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah ini. Di mode API, field yang belum ada diganti fallback dan ditandai `TODO(BE-xx)` di kode FE. Bentuk JSON di setiap tiket **sama persis dengan yang dipakai mock FE** (`src/mocks/`) dan tipe FE (`src/api/*.api.ts`, `src/data/types.ts`). Kalau BE mengubah nama atau bentuk field, kabari tim FE supaya mock dan tipe ikut diubah.
@@ -14,7 +14,7 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 
 | ID | Prioritas | Judul | Layar | Bergantung pada | Cek FE |
 |---|---|---|---|---|---|
-| [BE-01](BE-01.md) | High | Bootstrap Oracle (user `SUBSYNC`, tablespace `USERS`) | Semua (setup lokal) | — | `infra` |
+| [BE-01](BE-01.md) | High | `db:init` gagal di DB kosong: tablespace `USERS` tidak dibuat (sebagian selesai) | Semua (setup lokal) | — | `infra` |
 | [BE-08](BE-08.md) | High | Ringkasan bulan & status bayar di kalender | M-02, M-03, M-04 | — | `BE-08` |
 | [BE-04](BE-04.md) | Medium | Toggle global "jarang dipakai" & "e-receipt" | M-10 | — | `BE-04` |
 | [BE-05](BE-05.md) | Medium | Deteksi langganan jarang dipakai per mandat | M-03, M-04, M-09 | BE-04 (notifikasi) | `BE-05` |
@@ -35,8 +35,8 @@ BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal
 ## Konvensi BE yang wajib diikuti (dari kode yang ada)
 
 - **Struktur modul:** `src/<module>/{route,controller,model,service}.ts`. Entity TypeORM, skema Zod, dan interface DTO ada di `*.model.ts`. Mapper DTO berupa fungsi privat di service (contoh: `toMandateDTO` di `src/subscriptions/subscriptions.service.ts:43`).
-- **Skema DB:** `synchronize: false` (`db/data-source.ts:16`). Perubahan skema **hanya lewat migrasi** di `db/migrations/` (`.requirements/CODING_RULES.md:17`). Migrasi baru wajib didaftarkan di array `migrations` pada `db/data-source.ts`. Lalu samakan juga `docker/oracle/init/01_schema.sql` (bootstrap Docker) dan `.requirements/DATABASE_SCHEMA.md`.
-- **Gaya DDL migrasi:** idempoten dengan PL/SQL. Cek dulu `user_tab_cols` / `user_constraints` / `user_indexes`, lalu `EXECUTE IMMEDIATE` hanya bila belum ada. Pola ini sama seperti `db/migrations/1733300000000-RemoveZombieInactivityTracking.ts`. `down()` harus membalik semuanya.
+- **Skema DB:** `synchronize: false` (`db/data-source.ts:16`). Perubahan skema **hanya lewat migrasi** di `db/migrations/` (`.requirements/CODING_RULES.md:17`). Migrasi baru wajib didaftarkan di array `migrations` pada `db/data-source.ts`, lalu samakan `.requirements/DATABASE_SCHEMA.md`. Sejak `2a21556` migrasi adalah **satu-satunya** sumber skema (`01_schema.sql` sudah dihapus); `npm run db:setup` menjalankannya untuk developer baru.
+- **Gaya DDL migrasi:** idempoten. Untuk tabel dan index pakai `CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS` (didukung Oracle 23, pola `1733100000000-InitialSchema.ts`). Untuk `ALTER TABLE … ADD`/`DROP` kolom atau constraint, cek dulu `user_tab_cols` / `user_constraints` lalu `EXECUTE IMMEDIATE` hanya bila perlu (pola `1733300000000-RemoveZombieInactivityTracking.ts`). `down()` harus membalik semuanya.
 - **Boolean Oracle:** `CHAR(1)` `'Y'/'N'` dengan `CHECK` dan `oracleBooleanTransformer` (`lib/oracle-transformers.ts`).
 - **Uang:** `NUMBER(15,2)` di DB, dikirim sebagai **string 2 desimal** di JSON (`"186000.00"`), dihitung dengan `lib/money.ts` (decimal.js). Jangan pakai `number` untuk uang.
 - **Waktu:** semua perhitungan tanggal tagih dan bulan memakai **WIB (Asia/Jakarta)**. Timestamp dikirim ISO-8601 UTC.
@@ -47,7 +47,7 @@ BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal
 ## Definition of Done umum (berlaku untuk setiap tiket)
 
 - [ ] Migrasi `up` dan `down` jalan di Oracle Free lokal (`npm run migration:run` lalu `npm run migration:revert`).
-- [ ] `01_schema.sql` dan `.requirements/DATABASE_SCHEMA.md` sudah disamakan dengan migrasi.
+- [ ] `npm run db:setup` di container Oracle baru menghasilkan skema yang sama (migrasi baru ikut terdaftar di `db/data-source.ts`). `.requirements/DATABASE_SCHEMA.md` sudah disamakan.
 - [ ] Tes unit (service) dan integrasi (supertest + DataSource in-memory di `test/helpers/*-test-helpers.ts`) ditambah. `npm test` dan `npm run typecheck` hijau.
 - [ ] Postman collection + environment diperbarui (`postman/wondr-subsync.postman_*.json`, aturan `CODING_RULES.md §10.1`).
 - [ ] `.requirements/<MODUL>.md` dan `.integrations/mobile/MOBILE_0x_*.md` terkait diperbarui.
@@ -73,7 +73,7 @@ BE-08  calendar.totalPaid … fundingSummary            ✅
 
 1. **Masalah & dampak di app**
 2. **Kontrak API** (request/response + aturan field + kode error)
-3. **Perubahan DB** (DDL migrasi + `01_schema.sql`)
+3. **Perubahan DB** (DDL migrasi)
 4. **Logika** (lokasi di BE + pseudo-code)
 5. **Kriteria terima**
 6. **Cara cek dari FE**
