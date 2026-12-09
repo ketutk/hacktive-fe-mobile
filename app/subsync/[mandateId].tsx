@@ -8,6 +8,7 @@ import { PauseMandateDialog, type PauseTarget } from '../../src/features/subsync
 import { maskAccount } from '../../src/features/subsync/derive';
 import { failureLabel, isInsufficient, mandateNumberOf, txChip, txDateTime } from '../../src/features/subsync/history';
 import { useAcknowledgePriceHike, useAccounts, useMandateDetail, usePreferences, useUpdateMandateStatus } from '../../src/hooks/queries';
+import { useLowFunds } from '../../src/hooks/useLowFunds';
 import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../src/theme';
 import { AppBar, BillerLogo, BottomSheet, Button, Card, ErrorBanner, Icon, ListItem, Skeleton, StatusChip, Text, useToast, type IconName } from '../../src/ui';
@@ -41,6 +42,7 @@ export default function MandateDetailScreen() {
   const refreshControl = useScreenRefresh([detail, accounts]);
   const update = useUpdateMandateStatus();
   const ack = useAcknowledgePriceHike();
+  const lowAlerts = useLowFunds();
 
   const [pause, setPause] = useState<PauseTarget | null>(null);
   const [cancel, setCancel] = useState<CancelTarget | null>(null);
@@ -93,6 +95,9 @@ export default function MandateDetailScreen() {
   const lowFunds = failing && last && isInsufficient(last) && shortfall.gt(0);
   // BR-09: hanya RETRY_QUEUE yang dicoba ulang, dan itu dipicu Admin Ops (tanpa jadwal tetap). BR-07: saldo kurang tidak dicoba ulang.
   const queued = failing && last?.status === 'RETRY_QUEUE';
+  // PRD §5.3 / User-Flow B4: pengingat saldo kurang sebelum debet (7 hari ke depan), di luar alur gagal M-16.
+  const upcomingLow = active && !failing ? lowAlerts.find((a) => a.mandateId === m.mandateId) : undefined;
+  const topUp = () => toast.show('Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.', 'info');
 
   const reminder = prefs.data ? toReminderChoice(prefs.data.daysBefore, prefs.data.isEnabled) : null;
   const history = m.amountHistory ?? [];
@@ -197,6 +202,11 @@ export default function MandateDetailScreen() {
           </>
         ) : (
           <>
+            {upcomingLow ? (
+              <Notice tone="danger" icon="wallet" title={`Saldo kurang ${formatRp(upcomingLow.shortfall)}`} action={{ label: 'Top up / Transfer', onPress: topUp }}>
+                {`Debet ${formatDate(upcomingLow.dueDate)} sebesar ${formatRp(upcomingLow.total)} belum tertutup saldo ${maskAccount(m.account.accountNumber)}. Bila tetap kurang di hari debet, autodebet dibatalkan dan tidak dicoba ulang otomatis.`}
+              </Notice>
+            ) : null}
             {hike ? (
               <Notice tone="warning" icon="trendUp" title={`Tarif naik ${formatPercent(hike.increasePercent)}`} action={{ label: ack.isPending ? 'Menyimpan…' : 'Tetap Lanjutkan', onPress: () => void keepHike() }}>
                 {formatRp(hike.previousAmount)} → {formatRp(hike.currentAmount)} mulai debet berikutnya. Setujui atau jeda dulu.
@@ -305,7 +315,7 @@ export default function MandateDetailScreen() {
           <Button label="Daftar Ulang" size="L" onPress={() => router.push({ pathname: '/subsync/activate/[billerId]', params: { billerId: String(m.billerId) } })} />
         ) : lowFunds ? (
           <View style={{ gap: 12 }}>
-            <Button label="Top Up / Pindah Saldo Sekarang" icon="wallet" size="L" onPress={() => toast.show('Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.', 'info')} />
+            <Button label="Top Up / Pindah Saldo Sekarang" icon="wallet" size="L" onPress={topUp} />
           </View>
         ) : (
           <View style={styles.footerRow}>

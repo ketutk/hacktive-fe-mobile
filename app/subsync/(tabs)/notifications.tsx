@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NotificationDTO } from '../../../src/api/notifications.api';
 import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
-import { NOTIF_FILTERS, matchesNotifFilter, notifKind, notifTime, type NotifFilter, type NotifKind } from '../../../src/features/subsync/history';
+import { NOTIF_FILTERS, matchesNotifFilter, notifKind, notifText, notifTime, type NotifFilter, type NotifKind } from '../../../src/features/subsync/history';
 import { useMandates, useMarkAllRead, useMarkRead, useNotifications } from '../../../src/hooks/queries';
 import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, palette, radius, statusTones } from '../../../src/theme';
@@ -13,11 +13,12 @@ import { getNow } from '../../../src/utils/clock';
 import { nextDueDate } from '../../../src/utils/date';
 import { errorMessage } from '../../../src/utils/errors';
 
-const KIND: Record<NotifKind, { icon: IconName; bg: string; fg: string }> = {
+const KIND: Record<NotifKind | 'lowFunds', { icon: IconName; bg: string; fg: string }> = {
   reminder: { icon: 'bell', bg: palette.infoBg, fg: palette.info },
   priceHike: { icon: 'trendUp', bg: palette.warningBg, fg: palette.warning },
   success: { icon: 'checkCircle', bg: palette.successBg, fg: palette.success },
   failed: { icon: 'alertCircle', bg: palette.dangerBg, fg: palette.danger },
+  lowFunds: { icon: 'wallet', bg: palette.dangerBg, fg: palette.dangerStrong },
   other: { icon: 'bell', bg: palette.gray50, fg: palette.gray600 },
 };
 
@@ -92,18 +93,19 @@ export default function NotificationsScreen() {
           <Card elevated style={{ paddingHorizontal: 16 }}>
             {items.map((n, i) => {
               const kind = notifKind(n.eventType);
-              const k = KIND[kind];
+              const text = notifText(n, mandateOf(n));
+              const k = KIND[text.lowFunds ? 'lowFunds' : kind];
               const p = pauseOf(n);
               return (
                 <View key={n.notificationId} style={[styles.item, i < items.length - 1 && styles.divider]}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${n.title}. ${n.isRead ? '' : 'Belum dibaca'}`} onPress={() => open(n)} style={styles.main}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${text.title}. ${n.isRead ? '' : 'Belum dibaca'}`} onPress={() => open(n)} style={styles.main}>
                     <View style={[styles.iconWrap, { backgroundColor: k.bg }]}>
                       <Icon name={k.icon} size={20} color={k.fg} />
                     </View>
                     <View style={{ flex: 1, gap: 4 }}>
                       <View style={styles.head}>
                         <Text variant="title" style={{ flex: 1 }} numberOfLines={2}>
-                          {n.title}
+                          {text.title}
                         </Text>
                         <Text variant="caption" color={palette.gray600}>
                           {notifTime(n.createdAt, now)}
@@ -111,7 +113,7 @@ export default function NotificationsScreen() {
                         {!n.isRead ? <View style={styles.dot} accessibilityLabel="Belum dibaca" /> : null}
                       </View>
                       <Text variant="bodySm" color={palette.gray800}>
-                        {n.body}
+                        {text.body}
                       </Text>
                     </View>
                   </Pressable>
