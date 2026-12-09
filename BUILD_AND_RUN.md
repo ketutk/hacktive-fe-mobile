@@ -7,7 +7,7 @@ This guide explains how to run the `core-be` backend locally, build an **Expo De
 ## 1. Prerequisites
 
 - **Node.js** `>= 20` and **npm**
-- **Docker** (to run Oracle 23ai Free for `core-be`)
+- **Docker** (to run Oracle 23ai Free for `hacktive-be-core`)
 - **For Android Development Builds (Windows / macOS / Linux):**
   - **JDK 17** (`java -version`)
   - **Android Studio** with Android SDK Platform & Emulator (with a Fingerprint-capable AVD, e.g., Pixel 7 API 34+)
@@ -18,37 +18,35 @@ This guide explains how to run the `core-be` backend locally, build an **Expo De
 
 ---
 
-## 2. Start the `core-be` Backend Locally
+## 2. Start the Backend Locally
 
-From `c:\hacktiv8\alp\sc\core-be`:
+From the `hacktive-be-core` folder (details in its README). Oracle 23ai Free runs in Docker on port `1521` with PDB `FREEPDB1`.
 
-```powershell
+```bash
 # 1. Create .env if not already present
-Copy-Item .env.example .env
+cp .env.example .env
 
-# 2. Start Oracle 23ai Free database
-docker compose up -d oracle-db
+# 2. Create the Oracle user, run migrations, and seed sandbox data (idempotent)
+npm run db:setup
 
-# 3. Apply database schema migrations and seed sandbox data
-npm run migration:run
-npm run db:seed
-
-# 4. Start the API server on http://localhost:3000
+# 3. Start the API server on http://localhost:3000
 npm run dev
 ```
 
 Verify the backend is healthy before launching the mobile app:
 
-```powershell
-Invoke-RestMethod http://localhost:3000/health
+```bash
+curl http://localhost:3000/health
 # Expected: status = "ok", database = "up"
 ```
 
+Seeding again does **not** restore data changed by testing. To reset demo data, trigger scheduler/retry jobs without Postman, or set balances for edge cases, see the README sections "Memicu job Admin Ops" and "Reset data demo".
+
 ---
 
-## 3. Configure `mobile-mvp`
+## 3. Configure the Mobile App
 
-From `c:\hacktiv8\alp\sc\mobile-mvp`:
+From the `hacktive-fe-mobile-sample` folder:
 
 ### 3.1 Install Dependencies
 
@@ -139,28 +137,14 @@ Scan the QR code in Expo Go. Note that in Expo Go:
 
 ## 6. End-to-End Verification Walkthrough
 
-1. **Health & Login:**
-   - Open the app on Login. Verify the badge shows `API Online`.
-   - Tap **Create Customer Account**, register a fresh customer (e.g. `budi.santoso@gmail.com`), and confirm auto-login succeeds and lands on **Accounts** showing the `No BNI Accounts Found` sandbox explanation.
-2. **Switch to Seeded Funded Customer:**
-   - Go to **Profile → Sign Out**, then tap **Fill Dimas Aditya** (`dimas.aditya@gmail.com` / `Password123!`) and **Sign In**.
-   - **Accounts** displays `BNI TAPLUS MUDA (0987654321)` with `Rp 8.500.000`.
-3. **Biometric Enrollment & Verification (Dev Build):**
-   - Open the **Biometrics** tab.
-   - Tap **Enroll Device Biometrics** → confirm success banner with `biometricId`.
-   - Tap **Test Biometric Challenge & Verify** → touch fingerprint / Face ID (`adb -e emu finger touch 1` on emulator) → confirm assertion token succeeds.
-4. **Create Subscription Mandate with Biometrics:**
-   - Go to **Subscriptions → + New Subscription Mandate**.
-   - Select **PLN Postpaid** (or **Spotify Premium** / **Netflix Standard**).
-   - Enter customer ref (`512345678901` for PLN, or an unused email for Spotify/Netflix) and tap **Verify & Check Bill**.
-   - Select funding account `0987654321`, set billing day (e.g. `20`), and tap **Authorize ... with Biometrics**.
-   - Complete the OS biometric prompt → confirm redirection to **Mandate Detail** with `ACTIVE` and `Biometric Verified` badges.
-5. **Mandate Lifecycle Controls:**
-   - Tap **Pause Mandate** → status updates to `PAUSED`.
-   - Tap **Resume Mandate** → status updates back to `ACTIVE`.
-   - Tap **Terminate Mandate** → confirm alert → status becomes `TERMINATED` and **Subscribe Again** appears.
-6. **Optional App Unlock (Flow B):**
-   - Enable **Local Biometric App Unlock** in the **Biometrics** tab, reload the app, and confirm the OS unlock screen guards session restoration.
+Demo accounts and their seeded data are listed in the README ("Akun demo"). Step-by-step QA scenarios with expected results live in the capstone `PANDUAN-PENGUJIAN.md`.
+
+1. **Health & Login:** on the email login screen (development build, `USE_MOCK=false`) confirm "Server terhubung", then sign in as `dimas.aditya@gmail.com`.
+2. **Biometric onboarding:** on first login the Home screen offers app unlock and device key enrollment ("Daftarkan sekarang"). On the Android emulator, enroll a fingerprint first and use `adb -e emu finger touch 1` at the prompt.
+3. **Dashboard:** open SubSync from the Home promo card. Spotify and Netflix appear as active mandates; the Calendar tab shows the month's bills.
+4. **Create a mandate:** Catalog → PLN Pascabayar → customer ID `512345678902` → check the bill → pick the Taplus account and billing day → confirm with biometrics → success screen with the mandate number.
+5. **Mandate lifecycle:** open a mandate → pause (status "Dijeda", leaves the calendar) → resume → stop ("Dihentikan", only "Daftar Ulang" remains).
+6. **Debits and inbox:** `npm run demo:admin -- debits 2026-12-25` debits Spotify; the Inbox shows the success notification, and "Lihat struk" opens the receipt.
 
 ---
 
@@ -169,6 +153,12 @@ Scan the QR code in Expo Go. Note that in Expo Go:
 ```powershell
 # TypeScript check
 npm run typecheck
+
+# Mock-data smoke test (no BE needed)
+npm run smoke:mock
+
+# Which be-spec items the running BE already provides
+npm run contract:check
 
 # Resolved Expo config check
 npx expo config --type public
@@ -180,9 +170,10 @@ npx expo config --type public
 
 | Issue | Cause / Fix |
 | :--- | :--- |
-| `API Unreachable` / "Tidak bisa terhubung ke server" on Android Emulator | Ensure `core-be` is running on port `3000`, `.env` uses `http://localhost:3000`, and `adb reverse tcp:3000 tcp:3000` is active (`adb reverse --list`). Re-run it after the emulator or adb daemon restarts. On Android 17, `10.0.2.2` fails if "nearby devices" permission was denied. |
+| "Server tidak terjangkau" / "Tidak bisa terhubung ke server" on Android Emulator | Ensure the BE is running on port `3000`, `.env` uses `http://localhost:3000`, and `adb reverse tcp:3000 tcp:3000` is active (`adb reverse --list`). Re-run it after the emulator or adb daemon restarts. On Android 17, `10.0.2.2` fails if "nearby devices" permission was denied. |
 | `NETWORK_ERROR` on physical Android phone over HTTP | Verify phone and PC are on the same Wi-Fi, allow port `3000` in Windows Defender Firewall, or run `adb reverse tcp:3000 tcp:3000` with `http://localhost:3000`. |
 | `401 INVALID_BIOMETRIC_CHALLENGE` | Challenge expired (>120s) or `core-be` restarted (challenges are in-memory). Tap Authorize again to request a fresh challenge. |
+| "Perangkat ini belum terdaftar untuk verifikasi" after a BE database reset | The app still holds a local key the BE no longer knows. Clear app data (`adb shell pm clear id.co.bni.wondr.subsync.lite`) and sign in again |
 | `409 MANDATE_ALREADY_EXISTS` | An `ACTIVE` or `PAUSED` mandate already exists for `(userId, billerId, customerRefNumber)`. Pick a different biller or customer reference. |
-| Newly registered user has 0 accounts | `core-be` does not expose `POST /api/v1/accounts`. Use seeded `dimas.aditya@gmail.com` or insert a row in Oracle `ACCOUNTS` (see [`MVP_FEATURES.md`](./MVP_FEATURES.md)). |
+| Newly registered user has 0 accounts | The BE does not expose `POST /api/v1/accounts`. Use seeded `dimas.aditya@gmail.com` or insert a row in Oracle `ACCOUNTS` (see [`MVP_FEATURES.md`](./MVP_FEATURES.md)). |
 | Windows PowerShell blocks `npm`/`npx` scripts | Run inside `cmd.exe` or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` in PowerShell. |
