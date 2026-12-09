@@ -62,13 +62,17 @@ Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_BASE_URL` for your target
 
 | Target | `EXPO_PUBLIC_API_BASE_URL` | Notes |
 | :--- | :--- | :--- |
-| **Android Emulator** | `http://10.0.2.2:3000` | Default in `.env.example`; `10.0.2.2` maps to host `localhost` |
+| **Android Emulator** | `http://localhost:3000` | Default in `.env.example`. Run `adb reverse tcp:3000 tcp:3000` (and `tcp:8081 tcp:8081` for Metro). `http://10.0.2.2:3000` also works on older images, but Android 17 (API 37) blocks it when the app's "nearby devices" (`ACCESS_LOCAL_NETWORK`) permission is denied |
 | **iOS Simulator** | `http://localhost:3000` | Uses host loopback directly |
 | **Physical Android (USB)** | `http://localhost:3000` | Run `adb reverse tcp:3000 tcp:3000` while device is plugged in |
 | **Physical Phone (Wi-Fi LAN)** | `http://<HOST_LAN_IP>:3000` | Ensure Windows Firewall allows inbound TCP `3000`; `usesCleartextTraffic: true` is already enabled in `app.config.ts` |
 | **Web Preview** | `http://localhost:3000` | Add the web origin (e.g. `http://localhost:8081`) to `ALLOWED_ORIGINS` in `core-be/.env` |
 
 > **Important:** Expo inlines `EXPO_PUBLIC_*` at bundle time. Whenever you edit `.env`, restart Metro with cache cleared: `npx expo start -c`.
+
+**Data source (`EXPO_PUBLIC_USE_MOCK`):** `true` = all modules use local mock data (offline demo, dev menu on); `false` = all modules call `core-be`; unset = mock in development builds, `core-be` in release builds (so a release build never silently ships fake data). `EXPO_PUBLIC_MOCK_MODULES=a,b` keeps selected modules on mock while `USE_MOCK=false`. EAS profiles: `preview`/`production` force `false`, `demo` forces `true` (offline demo APK).
+
+**Checking the connection:** in a development build with `USE_MOCK=false`, the email login screen (M-01b) shows the `GET /health` result for the configured base URL ("Server terhubung" / "Server tidak terjangkau"). From the host you can also run `npm run contract:check` to see which Phase 2 BE items are available.
 
 ---
 
@@ -176,7 +180,7 @@ npx expo config --type public
 
 | Issue | Cause / Fix |
 | :--- | :--- |
-| `API Unreachable` on Android Emulator | Ensure `core-be` is running on port `3000` and `.env` uses `http://10.0.2.2:3000` (not `localhost`). |
+| `API Unreachable` / "Tidak bisa terhubung ke server" on Android Emulator | Ensure `core-be` is running on port `3000`, `.env` uses `http://localhost:3000`, and `adb reverse tcp:3000 tcp:3000` is active (`adb reverse --list`). Re-run it after the emulator or adb daemon restarts. On Android 17, `10.0.2.2` fails if "nearby devices" permission was denied. |
 | `NETWORK_ERROR` on physical Android phone over HTTP | Verify phone and PC are on the same Wi-Fi, allow port `3000` in Windows Defender Firewall, or run `adb reverse tcp:3000 tcp:3000` with `http://localhost:3000`. |
 | `401 INVALID_BIOMETRIC_CHALLENGE` | Challenge expired (>120s) or `core-be` restarted (challenges are in-memory). Tap Authorize again to request a fresh challenge. |
 | `409 MANDATE_ALREADY_EXISTS` | An `ACTIVE` or `PAUSED` mandate already exists for `(userId, billerId, customerRefNumber)`. Pick a different biller or customer reference. |

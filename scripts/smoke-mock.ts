@@ -6,6 +6,9 @@ import { setNowOverride } from '../src/utils/clock';
 import { formatRp, formatPercent, formatPercentChange } from '../src/utils/money';
 import { formatDate, clampBillingDay, nextDueDate, relativeTime } from '../src/utils/date';
 import { toReminderChoice, fromReminderChoice } from '../src/utils/reminder';
+import { resolveUseMock } from '../src/data/config';
+import { errorMessage, isFieldError } from '../src/utils/errors';
+import { ApiError } from '../src/api/errors';
 import { failureLabel, isInsufficient, mandateNumberOf, receiptNumber } from '../src/features/subsync/history';
 
 store.latencyScale = 0;
@@ -135,6 +138,9 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('BE-10 labels', [failureLabel({ failureReason: 'x', failureCode: 'PARTNER_REJECTED' }), failureLabel({ failureReason: 'Account balance is insufficient' }), isInsufficient({ failureReason: null, failureCode: 'INSUFFICIENT_BALANCE' })], ['Ditolak biller', 'Saldo tidak cukup', true]);
   eq('BE-10 numbers', [receiptNumber({ billerCode: 'PLN_POST', executedAt: '2026-11-20T00:00:00.000Z', transactionId: 42 }), receiptNumber({ billerCode: 'PLN_POST', executedAt: '2026-11-20T00:00:00.000Z', transactionId: 42, referenceNumber: 'REF-1' }), mandateNumberOf({ mandateId: 7, createdAt: '2026-12-02T03:00:00.000Z' })], ['PLN-POST-20261120-0042', 'REF-1', 'MDT-20261202-0007']);
   eq('T-5 failure fallback', [failureLabel({ failureReason: 'Partner Direct API Gateway Timeout' }), failureLabel({ failureReason: 'Partner rejected bill inquiry' }), failureLabel({ failureReason: 'Something odd happened' })], ['Biller tidak merespons', 'Ditolak biller', 'Tidak diketahui']);
+  eq('I-18 mock flag', [resolveUseMock(undefined, true), resolveUseMock(undefined, false), resolveUseMock('true', false), resolveUseMock('FALSE', true), resolveUseMock('', false)], [true, false, true, false, false]);
+  eq('I-13 messages', [errorMessage(new ApiError(0, 'NETWORK_ERROR', 'x')), errorMessage(new ApiError(500, 'WEIRD', 'English text')), errorMessage(new ApiError(409, 'WEIRD', 'English text')), errorMessage(new ApiError(400, 'PARTNER_INQUIRY_REJECTED', 'x'))], ['Tidak bisa terhubung ke server. Periksa koneksimu.', 'Terjadi gangguan di server. Coba lagi nanti.', 'Terjadi kesalahan. Coba lagi.', 'Tagihan tidak ditemukan atau ditolak biller. Periksa ID pelanggan.']);
+  eq('I-13 field error', [isFieldError(new ApiError(400, 'VALIDATION_ERROR', 'x', [{ field: 'customerRefNumber', reason: 'bad' }]), 'customerRefNumber'), isFieldError(new ApiError(400, 'VALIDATION_ERROR', 'x'), 'customerRefNumber')], [true, false]);
   eq('formatPercent', [formatPercent('20.97'), formatPercent('20.34'), formatPercent('0.00')], ['21,0%', '20,3%', '0,0%']);
 
   // MX-1 / MX-2: koneksi putus & sesi berakhir

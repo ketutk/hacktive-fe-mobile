@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { RAW_BASE_URL, checkBackendHealth } from '../../src/api/client';
 import { useAuth } from '../../src/context/AuthContext';
 import { isMock } from '../../src/data';
 import { biometricGate } from '../../src/services/biometric-gate';
@@ -95,8 +97,21 @@ export default function LoginFormScreen() {
 
         {isMock('auth') ? (
           <Banner tone="lime" title="Mode demo" message="Akun: dimas.aditya@gmail.com atau ratna.sari@gmail.com · password Password123!" />
+        ) : __DEV__ ? (
+          <ServerStatus />
         ) : null}
       </View>
     </Screen>
   );
+}
+
+/** I-01: status `GET /health` di build development mode API, supaya salah base URL/BE mati langsung terlihat. */
+function ServerStatus() {
+  const health = useQuery({ queryKey: ['dev-health'], queryFn: checkBackendHealth, retry: false, refetchInterval: 15_000 });
+  if (health.isLoading) return null;
+  if (health.isError) {
+    return <Banner tone="danger" title="Server tidak terjangkau" message={`${RAW_BASE_URL} · ${errorMessage(health.error)}`} actionLabel="Cek lagi" onAction={() => void health.refetch()} />;
+  }
+  const ok = health.data?.status === 'ok' && health.data?.database === 'connected';
+  return <Banner tone={ok ? 'info' : 'warning'} title={ok ? 'Server terhubung' : 'Server bermasalah'} message={`${RAW_BASE_URL} · database ${health.data?.database ?? '?'}`} />;
 }
