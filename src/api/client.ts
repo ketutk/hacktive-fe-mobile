@@ -33,16 +33,23 @@ const refreshClient = axios.create({
 });
 
 export interface BackendHealthStatus {
+  /** "ok" | "degraded" */
   status: string;
+  /** "connected" | "degraded" */
   database?: string;
   uptimeSeconds?: number;
 }
 
+/** `GET /health` (di luar /api/v1). Respons memakai envelope standar: `{ success, message, data }`. */
 export async function checkBackendHealth(): Promise<BackendHealthStatus> {
-  const res = await axios.get<BackendHealthStatus>(`${RAW_BASE_URL}/health`, {
-    timeout: 5_000,
-  });
-  return res.data;
+  try {
+    const res = await axios.get<ApiSuccessResponse<BackendHealthStatus>>(`${RAW_BASE_URL}/health`, {
+      timeout: 5_000,
+    });
+    return res.data.data;
+  } catch (e) {
+    throw toApiError(e);
+  }
 }
 
 interface RetryableConfig extends InternalAxiosRequestConfig {
@@ -128,16 +135,22 @@ apiClient.interceptors.response.use(
         originalConfig.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalConfig);
       } catch (refreshErr) {
+        const e = toApiError(refreshErr);
+        // Refresh gagal karena koneksi (tanpa respons server): sesi tetap disimpan, cukup laporkan gangguan jaringan.
+        if (e.status === 0) throw e;
         await tokenStorage.clearSession();
         notifySessionExpired();
-        throw toApiError(refreshErr);
+        throw e;
       }
     }
 
-    // Account suspended or invalid/missing auth token -> clear session
+    // Account suspended or invalid/missing auth token -> clear session.
+    // Hanya bila request membawa token: 401 untuk request tanpa sesi (mis. di layar login) bukan "sesi berakhir".
+    const hadToken = !!originalConfig?.headers?.Authorization;
     if (
-      (status === 403 && payload?.code === 'ACCOUNT_SUSPENDED') ||
-      (status === 401 && (payload?.code === 'INVALID_TOKEN' || payload?.code === 'UNAUTHORIZED'))
+      hadToken &&
+      ((status === 403 && payload?.code === 'ACCOUNT_SUSPENDED') ||
+        (status === 401 && (payload?.code === 'INVALID_TOKEN' || payload?.code === 'UNAUTHORIZED' || payload?.code === 'TOKEN_REVOKED')))
     ) {
       await tokenStorage.clearSession();
       notifySessionExpired();
@@ -156,7 +169,10 @@ apiClient.interceptors.response.use(
 function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
   if (axios.isAxiosError<ApiErrorResponse>(err)) {
-    const status = err.response?.status ?? 0;
+    if (!err.response) {
+      return new ApiError(0, err.code === 'ECONNABORTED' ? 'NETWORK_TIMEOUT' : 'NETWORK_ERROR', 'Unable to reach wondr SubSync server.');
+    }
+    const status = err.response.status;
     const payload = err.response?.data?.error;
     return new ApiError(
       status,

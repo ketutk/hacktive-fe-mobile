@@ -14,7 +14,7 @@ import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
 import { AppBar, Banner, BillerLogo, Button, Card, Checkbox, Icon, RadioCard, Skeleton, StatusChip, Text, TextInput, useToast } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
 import { formatTime } from '../../../src/utils/date';
-import { errorCode, errorDetail, errorMessage, errorRequestId } from '../../../src/utils/errors';
+import { errorCode, errorDetail, errorMessage, errorRequestId, isFieldError } from '../../../src/utils/errors';
 import { formatAccountType } from '../../../src/utils/format';
 import { formatRp } from '../../../src/utils/money';
 import { DEFAULT_REMINDER, reminderLabel, toReminderChoice } from '../../../src/utils/reminder';
@@ -52,6 +52,8 @@ export default function ActivateScreen() {
   const trimmed = ref.trim();
   const valid = !!b && trimmed.length > 0 && validateCustomerRef(trimmed, b.regexValidator);
   const touched = trimmed.length > 0;
+  /** I-13: ID ditolak validasi BE → tampil inline di input, bukan banner. */
+  const refRejected = errorCode(inquiryError) === 'INVALID_CUSTOMER_REF' || isFieldError(inquiryError, 'customerRefNumber');
 
   const accountList = accounts.data ?? [];
   const selectedId = accountId ?? accountList[0]?.accountId ?? null;
@@ -183,16 +185,16 @@ export default function ActivateScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 editable={phase !== 'error'}
-                valid={valid && phase !== 'error'}
-                helper={phase === 'error' ? `${input.okMessage}. Menunggu verifikasi ke ${b.displayName.split(' ')[0]}.` : valid ? input.okMessage : undefined}
-                error={touched && !valid ? input.badMessage : undefined}
+                valid={valid && phase !== 'error' && !refRejected}
+                helper={phase === 'error' ? `${input.okMessage}. Menunggu verifikasi ke ${b.displayName.split(' ')[0]}.` : valid && !refRejected ? input.okMessage : undefined}
+                error={touched && !valid ? input.badMessage : refRejected ? errorMessage(inquiryError) : undefined}
                 returnKeyType="search"
                 onSubmitEditing={check}
               />
             </View>
 
             {phase === 'input' && !inquiry.isPending ? (
-              inquiryError ? (
+              inquiryError && !refRejected ? (
                 <InquiryErrorBanner e={inquiryError} billerName={b.displayName} onChangeId={reset} onRetry={check} />
               ) : (
                 <Card elevated style={styles.callout}>
@@ -369,7 +371,8 @@ function ErrorBlock({ failure, billerName, reminder }: { failure: Failure; bille
 function InquiryErrorBanner({ e, billerName, onChangeId, onRetry }: { e: unknown; billerName: string; onChangeId: () => void; onRetry: () => void }) {
   const code = errorCode(e);
   const rid = errorRequestId(e);
-  if (code === 'CUSTOMER_NOT_FOUND') {
+  // Mock: CUSTOMER_NOT_FOUND; BE asli: mitra menolak inquiry (PARTNER_INQUIRY_REJECTED).
+  if (code === 'CUSTOMER_NOT_FOUND' || code === 'PARTNER_INQUIRY_REJECTED') {
     return <Banner tone="danger" title="ID tidak terdaftar" message={`Kami tidak menemukan tagihan untuk ID ini di ${billerName}. Periksa lagi ID-mu.`} actionLabel="Ubah ID" onAction={onChangeId} />;
   }
   return <Banner tone="danger" title="Tagihan belum bisa dicek" message={`${errorMessage(e)}${rid ? ` (ID: ${rid})` : ''}`} actionLabel="Coba lagi" onAction={onRetry} />;
