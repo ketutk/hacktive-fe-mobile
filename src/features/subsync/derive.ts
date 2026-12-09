@@ -1,6 +1,6 @@
 /**
  * Turunan tampilan untuk Ringkasan (M-03) & Kalender (M-04). Murni (tanpa React) supaya mudah dites.
- * Field yang belum dari BE (`paymentStatus`, `isInactive`, `priceHike`) boleh undefined → fallback aman.
+ * Field yang belum dari BE (`paymentStatus`, `priceHike`) boleh undefined → fallback aman.
  */
 import { categoryLabels, type CategoryKey, type StatusTone } from '../../theme';
 import type { CalendarView } from '../../data/types';
@@ -48,20 +48,19 @@ export interface ChipSpec {
 }
 
 /** Chip status pada baris langganan (Design System §4.7), urut prioritas. */
-export function mandateChip(item: Pick<CalendarItem, 'status' | 'isInactive' | 'priceHike'> & { paymentStatus?: CalendarItem['paymentStatus'] }): ChipSpec {
+export function mandateChip(item: Pick<CalendarItem, 'status' | 'priceHike'> & { paymentStatus?: CalendarItem['paymentStatus'] }): ChipSpec {
   if (item.status === 'PAUSED') return { label: 'Dijeda', tone: 'neutral' };
   if (item.status === 'TERMINATED') return { label: 'Dihentikan', tone: 'danger' };
   if (item.paymentStatus === 'FAILED') return { label: 'Gagal bayar', tone: 'danger' };
   if (item.paymentStatus === 'RETRY_QUEUE') return { label: 'Dicoba ulang', tone: 'warning' };
   if (item.priceHike?.detected) return { label: 'Tarif naik', tone: 'warning' };
-  if (item.isInactive) return { label: 'Jarang dipakai', tone: 'inactive' };
   if (item.paymentStatus === 'PAID') return { label: 'Lunas', tone: 'success' };
   return { label: 'Aktif', tone: 'success' };
 }
 
-/** Item "Perlu dicek": tarif naik atau jarang dipakai (hanya langganan aktif). */
+/** Item "Perlu dicek": tarif naik (hanya langganan aktif). */
 export function needsAttention(item: CalendarItem): boolean {
-  return item.status === 'ACTIVE' && (!!item.priceHike?.detected || !!item.isInactive);
+  return item.status === 'ACTIVE' && !!item.priceHike?.detected;
 }
 
 /** Debet dalam `days` hari ke depan (inklusif hari ini), belum lunas, langganan aktif. */

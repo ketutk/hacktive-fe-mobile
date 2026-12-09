@@ -16,8 +16,8 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 |---|---|---|---|---|---|
 | [BE-01](BE-01.md) | High | `db:init` gagal di DB kosong: tablespace `USERS` tidak dibuat (sebagian selesai) | Semua (setup lokal) | — | `infra` |
 | [BE-08](BE-08.md) | High | Ringkasan bulan & status bayar di kalender | M-02, M-03, M-04 | — | `BE-08` |
-| [BE-04](BE-04.md) | Medium | Toggle global "jarang dipakai" & "e-receipt" | M-10 | — | `BE-04` |
-| [BE-05](BE-05.md) | Medium | Deteksi langganan jarang dipakai per mandat | M-03, M-04, M-09 | BE-04 (notifikasi) | `BE-05` |
+| [BE-04](BE-04.md) | Medium | Toggle global "e-receipt" | M-10 | — | `BE-04` |
+| ~~[BE-05](BE-05.md)~~ | — | **Dibatalkan 9 Des 2026**: fitur jarang dipakai ditiadakan | — | — | — |
 | [BE-06](BE-06.md) | Medium | Price hike tersimpan + "Tetap Lanjutkan" | M-03, M-09, M-11 | — | `BE-06` |
 | [BE-07](BE-07.md) | Low | Riwayat nominal 6 bulan per mandat | M-09 | — | `BE-07` |
 | [BE-09](BE-09.md) | Low | Validasi `daysBefore` sesuai pilihan PRD | M-10 | — | `BE-09` |
@@ -30,7 +30,7 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 
 BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal, pengingat hanya global).
 
-**Urutan kerja yang disarankan:** BE-01 → BE-08 → BE-04 → BE-05 → BE-06 → BE-07, BE-09, BE-10, BE-12 → BE-13 → SEED → BE-11. BE-11 sebaiknya dicicil di tiap tiket karena aturan sinkronisasi Postman (lihat di bawah).
+**Urutan kerja yang disarankan:** BE-01 → BE-08 → BE-04 → BE-06 → BE-07, BE-09, BE-10, BE-12 → BE-13 → SEED → BE-11. BE-11 sebaiknya dicicil di tiap tiket karena aturan sinkronisasi Postman (lihat di bawah).
 
 ## Konvensi BE yang wajib diikuti (dari kode yang ada)
 
@@ -62,7 +62,7 @@ API_URL=http://localhost:3000/api/v1 npm run contract:check
 ```
 
 ```text
-BE-04  preferences.alertOnInactivity/sendEReceipt     ⬜ belum
+BE-04  preferences.sendEReceipt                       ⬜ belum
 BE-08  calendar.totalPaid … fundingSummary            ✅
 ...
 ```

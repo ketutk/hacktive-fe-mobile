@@ -38,12 +38,6 @@ export interface MandateDTO {
   bniFee: string;
   estimatedTotal: string;
   createdAt: string;
-  /** be-spec/BE-05.md */
-  lastUsedAt?: string | null;
-  /** be-spec/BE-05.md */
-  inactiveDays?: number | null;
-  /** be-spec/BE-05.md */
-  isInactive?: boolean;
   /** be-spec/BE-06.md */
   priceHike?: PriceHikeDTO | null;
   /** be-spec/BE-10.md, mis. "MDT-20261202-0007" */
@@ -126,8 +120,6 @@ export interface SubscriptionCalendarDTO {
     paymentStatus?: PaymentStatus;
     /** be-spec/BE-08.md: transaksi bulan ini (untuk membuka struk), null bila belum ada. */
     transactionId?: number | null;
-    /** be-spec/BE-05.md */
-    isInactive?: boolean;
     /** be-spec/BE-06.md */
     priceHike?: PriceHikeDTO | null;
   }>;

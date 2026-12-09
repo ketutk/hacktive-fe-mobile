@@ -194,11 +194,6 @@ export default function MandateDetailScreen() {
           </>
         ) : (
           <>
-            {m.isInactive ? (
-              <Notice tone="inactive" icon="moon" title="Jarang dipakai">
-                {m.lastUsedAt ? `Terakhir dibuka ${formatDate(m.lastUsedAt)}${m.inactiveDays ? ` (${m.inactiveDays} hari)` : ''}.` : 'Belum terdeteksi dipakai.'} Jeda untuk hemat {formatRp(amount)}/bulan.
-              </Notice>
-            ) : null}
             {hike ? (
               <Notice tone="warning" icon="trendUp" title={`Tarif naik ${formatPercent(hike.increasePercent)}`} action={{ label: ack.isPending ? 'Menyimpan…' : 'Tetap Lanjutkan', onPress: () => void keepHike() }}>
                 {formatRp(hike.previousAmount)} → {formatRp(hike.currentAmount)} mulai debet berikutnya. Setujui atau jeda dulu.
@@ -339,7 +334,6 @@ export default function MandateDetailScreen() {
 const NOTICE = {
   warning: { bg: palette.warningBg, fg: '#8A5300', icon: palette.warning },
   danger: { bg: palette.dangerBg, fg: palette.dangerStrong, icon: palette.danger },
-  inactive: { bg: '#F1ECFB', fg: '#5B3FA0', icon: '#5B3FA0' },
   neutral: { bg: palette.gray50, fg: palette.gray800, icon: palette.gray600 },
 } as const;
 

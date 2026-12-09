@@ -8,7 +8,7 @@ export function SubsyncPromoCard({ onPress }: { onPress: () => void }) {
   const cal = useCalendar();
   const items = cal.data?.items ?? [];
   const attention = items.filter(
-    (i) => i.priceHike?.detected || i.isInactive || i.paymentStatus === 'FAILED' || i.paymentStatus === 'RETRY_QUEUE'
+    (i) => i.priceHike?.detected || i.paymentStatus === 'FAILED' || i.paymentStatus === 'RETRY_QUEUE'
   ).length;
   const empty = cal.isSuccess && items.length === 0;
 

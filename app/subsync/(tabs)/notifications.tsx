@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NotificationDTO } from '../../../src/api/notifications.api';
-import { CancelMandateSheet, type CancelTarget } from '../../../src/features/subsync/CancelMandateSheet';
 import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
 import { NOTIF_FILTERS, matchesNotifFilter, notifKind, notifTime, type NotifFilter, type NotifKind } from '../../../src/features/subsync/history';
 import { useMandates, useMarkAllRead, useMarkRead, useNotifications } from '../../../src/hooks/queries';
@@ -18,7 +17,6 @@ const KIND: Record<NotifKind, { icon: IconName; bg: string; fg: string }> = {
   reminder: { icon: 'bell', bg: palette.infoBg, fg: palette.info },
   priceHike: { icon: 'trendUp', bg: palette.warningBg, fg: palette.warning },
   success: { icon: 'checkCircle', bg: palette.successBg, fg: palette.success },
-  inactivity: { icon: 'moon', bg: '#F1ECFB', fg: '#5B3FA0' },
   failed: { icon: 'alertCircle', bg: palette.dangerBg, fg: palette.danger },
   other: { icon: 'bell', bg: palette.gray50, fg: palette.gray600 },
 };
@@ -34,7 +32,6 @@ export default function NotificationsScreen() {
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const [pause, setPause] = useState<PauseTarget | null>(null);
-  const [cancel, setCancel] = useState<CancelTarget | null>(null);
   const refreshControl = useScreenRefresh([list, mandates]);
 
   const now = getNow();
@@ -47,18 +44,6 @@ export default function NotificationsScreen() {
     if (!m || m.status !== 'ACTIVE') return null;
     return { mandateId: m.mandateId, name: m.billerName, amount: m.priceHike?.detected ? m.priceHike.currentAmount : m.lastDetectedAmount, nextDue: nextDueDate(m.billingCycleDay, now) };
   };
-  const cancelOf = (n: NotificationDTO): CancelTarget | null => {
-    const m = mandateOf(n);
-    if (!m || m.status === 'TERMINATED') return null;
-    return {
-      mandateId: m.mandateId,
-      name: m.billerName,
-      brand: m.billerName.split(' ')[0],
-      amount: m.priceHike?.detected ? m.priceHike.currentAmount : m.lastDetectedAmount,
-      nextDue: nextDueDate(m.billingCycleDay, now),
-    };
-  };
-
   const read = (n: NotificationDTO) => {
     if (!n.isRead) markRead.mutate(n.notificationId);
   };
@@ -136,12 +121,6 @@ export default function NotificationsScreen() {
                       {p ? <Button label="Jeda" size="S" variant="outline" fullWidth={false} onPress={() => { read(n); setPause(p); }} /> : null}
                     </View>
                   ) : null}
-                  {kind === 'inactivity' ? (
-                    <View style={styles.actions}>
-                      {p ? <Button label="Jeda" size="S" variant="dark" fullWidth={false} onPress={() => { read(n); setPause(p); }} /> : null}
-                      {cancelOf(n) ? <Button label="Batalkan" size="S" variant="outline" fullWidth={false} onPress={() => { read(n); setCancel(cancelOf(n)); }} /> : null}
-                    </View>
-                  ) : null}
                   {kind === 'success' || kind === 'failed' ? (
                     <Pressable accessibilityRole="link" onPress={() => openReceipt(n)} hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }} style={styles.actions}>
                       <Text variant="label" color={statusTones.warning.fg}>
@@ -156,7 +135,6 @@ export default function NotificationsScreen() {
         )}
       </ScrollView>
       <PauseMandateDialog target={pause} onClose={() => setPause(null)} />
-      <CancelMandateSheet target={cancel} onClose={() => setCancel(null)} />
     </View>
   );
 }

@@ -101,29 +101,12 @@ async function main() {
   const prefsRes = await call('GET', '/notifications/preferences');
   const prefs = data(prefsRes);
   {
-    const keys = ['alertOnInactivity', 'sendEReceipt'];
-    const present = keys.filter((k) => has(prefs, k)).length;
-    const problems = keys.filter((k) => has(prefs, k) && typeof prefs[k] !== 'boolean').map((k) => `${k} bukan boolean`);
-    if (present && present < keys.length) problems.push('hanya sebagian field');
-    add('BE-04', 'preferences.alertOnInactivity/sendEReceipt', verdict(present, problems));
+    // alertOnInactivity dihapus (keputusan 9 Des 2026, BE-05 dibatalkan): tinggal sendEReceipt.
+    const present = has(prefs, 'sendEReceipt') ? 1 : 0;
+    const problems = present && typeof prefs.sendEReceipt !== 'boolean' ? ['sendEReceipt bukan boolean'] : [];
+    add('BE-04', 'preferences.sendEReceipt', verdict(present, problems));
   }
 
-  // ---------- BE-05 ----------
-  {
-    const keys = ['lastUsedAt', 'inactiveDays', 'isInactive'];
-    if (!subs.length) add('BE-05', 'mandat.lastUsedAt/inactiveDays/isInactive', { status: 'skip', note: 'persona tanpa mandat' });
-    else {
-      const present = keys.filter((k) => subs.some((m) => has(m, k))).length;
-      const problems: string[] = [];
-      for (const m of subs) {
-        for (const k of keys) if (present && !has(m, k)) problems.push(`mandat ${m.mandateId} tanpa ${k}`);
-        if (has(m, 'lastUsedAt') && !isNullOr(m.lastUsedAt, 'string')) problems.push('lastUsedAt bukan string/null');
-        if (has(m, 'inactiveDays') && !isNullOr(m.inactiveDays, 'number')) problems.push('inactiveDays bukan number/null');
-        if (has(m, 'isInactive') && typeof m.isInactive !== 'boolean') problems.push('isInactive bukan boolean');
-      }
-      add('BE-05', 'mandat.lastUsedAt/inactiveDays/isInactive', verdict(present, [...new Set(problems)]));
-    }
-  }
 
   // ---------- BE-06 ----------
   {
@@ -191,7 +174,6 @@ async function main() {
         daysBefore: prefs.daysBefore,
         isEnabled: prefs.isEnabled,
         alertOnPriceHike: prefs.alertOnPriceHike,
-        ...(typeof prefs.alertOnInactivity === 'boolean' ? { alertOnInactivity: prefs.alertOnInactivity } : {}),
         ...(typeof prefs.sendEReceipt === 'boolean' ? { sendEReceipt: prefs.sendEReceipt } : {}),
       });
       note = restore.status < 300 ? 'daysBefore=4 diterima (preferensi dikembalikan)' : `daysBefore=4 diterima, GAGAL mengembalikan preferensi (${restore.status})`;
@@ -259,9 +241,9 @@ async function main() {
   // ---------- SEED ----------
   {
     const failed = txs.filter((t) => t.status === 'FAILED').length;
-    const checks = [subs.length >= 4, subs.some((m) => m.priceHike && m.priceHike !== null), subs.some((m) => m.isInactive === true), failed >= 1];
+    const checks = [subs.length >= 4, subs.some((m) => m.priceHike && m.priceHike !== null), failed >= 1];
     const passed = checks.filter(Boolean).length;
-    const note = `${subs.length} mandat, hike=${checks[1] ? 'ya' : 'tidak'}, inactive=${checks[2] ? 'ya' : 'tidak'}, FAILED=${failed}`;
+    const note = `${subs.length} mandat, hike=${checks[1] ? 'ya' : 'tidak'}, FAILED=${failed}`;
     add('seed', 'data demo persona (SEED.md)', passed === checks.length ? { status: 'ok', note } : { status: 'todo', note });
   }
 
@@ -269,8 +251,7 @@ async function main() {
 }
 
 const TICKETS: Array<[string, string]> = [
-  ['BE-04', 'preferences.alertOnInactivity/sendEReceipt'],
-  ['BE-05', 'mandat.lastUsedAt/inactiveDays/isInactive'],
+  ['BE-04', 'preferences.sendEReceipt'],
   ['BE-06', 'mandat.priceHike + POST …/price-hike/acknowledge'],
   ['BE-07', 'detail.amountHistory'],
   ['BE-08', 'calendar.totalPaid … fundingSummary + item.paymentStatus'],

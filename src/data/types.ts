@@ -34,7 +34,7 @@ import type {
  * di mode mock terisi, di mode API `undefined` sampai tiket BE selesai, jadi UI wajib punya fallback.
  */
 export type PriceHikeInfo = PriceHikeDTO;
-export type MandateExtras = Pick<MandateDTO, 'lastUsedAt' | 'inactiveDays' | 'isInactive' | 'priceHike' | 'mandateNumber'>;
+export type MandateExtras = Pick<MandateDTO, 'priceHike' | 'mandateNumber'>;
 export type MandateView = MandateDTO;
 export type MandateDetailView = MandateDetailDTO;
 export type { PaymentStatus };

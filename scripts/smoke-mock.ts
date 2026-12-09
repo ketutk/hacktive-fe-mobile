@@ -74,9 +74,10 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
 
   // scenarios
   resetMock(); store.latencyScale = 0; await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
-  setScenario('priceHike', true); setScenario('inactivity', true);
+  setScenario('priceHike', true);
   const nf = (await r.subscriptions.list()).find((m) => m.billerCode === 'NETFLIX_STD')!;
-  eq('hike view', [nf.priceHike?.increasePercent, nf.isInactive, nf.inactiveDays], ['20.97', true, 50]);
+  eq('hike view', nf.priceHike?.increasePercent, '20.97');
+  eq('no inactivity fields', ['isInactive', 'inactiveDays', 'lastUsedAt'].filter((k) => k in nf), []);
   eq('hike format', formatPercent(nf.priceHike!.increasePercent), '21,0%');
   const calH = await r.subscriptions.getCalendar('2026-12');
   eq('prev = seed Nov', [calH.totalEstimatedWithFees, calH.previousMonthTotal], ['283490.00', '56490.00']);
@@ -85,12 +86,12 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('hike delta', [calHH.previousMonthTotal, calHH.deltaFromPreviousMonth], ['244490.00', '39000.00']);
   setScenario('history', false);
   const inbox = await r.notifications.list();
-  eq('inbox types', inbox.items.map((n) => n.eventType).sort(), ['DEBIT_SUCCESS', 'INACTIVITY_ALERT', 'MANDATE_REMINDER', 'PRICE_HIKE_ALERT']);
-  eq('unread', inbox.unreadCount, 3);
+  eq('inbox types', inbox.items.map((n) => n.eventType).sort(), ['DEBIT_SUCCESS', 'MANDATE_REMINDER', 'PRICE_HIKE_ALERT']);
+  eq('unread', inbox.unreadCount, 2);
   await r.notifications.markRead(9001);
-  eq('markRead generated', (await r.notifications.list()).unreadCount, 2);
+  eq('markRead generated', (await r.notifications.list()).unreadCount, 1);
   const all = await r.notifications.markAllRead('SUBSCRIPTION');
-  eq('markAll category', all, { updatedCount: 2, unreadCount: 0 });
+  eq('markAll category', all, { updatedCount: 1, unreadCount: 0 });
   await r.subscriptions.acknowledgePriceHike(nf.mandateId);
   const nf2 = (await r.subscriptions.list()).find((m) => m.billerCode === 'NETFLIX_STD')!;
   eq('ack clears hike', [nf2.priceHike, nf2.lastDetectedAmount], [null, '225000.00']);
@@ -120,9 +121,9 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('pref saved', [up.daysBefore, up.isEnabled], [7, false]);
   // be-spec/BE-09 + BE-04
   await throwsCode('pref BE-09 rejects 4', () => r.notifications.updatePreferences({ daysBefore: 4, isEnabled: true, alertOnPriceHike: true }), 'VALIDATION_ERROR');
-  const t1 = await r.notifications.updatePreferences({ daysBefore: 5, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: false, sendEReceipt: false });
+  const t1 = await r.notifications.updatePreferences({ daysBefore: 5, isEnabled: true, alertOnPriceHike: true, sendEReceipt: false });
   const t2 = await r.notifications.updatePreferences({ daysBefore: 5, isEnabled: true, alertOnPriceHike: true });
-  eq('pref BE-04 kept when omitted', [t1.alertOnInactivity, t1.sendEReceipt, t2.alertOnInactivity, t2.sendEReceipt], [false, false, false, false]);
+  eq('pref BE-04 kept when omitted', [t1.sendEReceipt, t2.sendEReceipt, 'alertOnInactivity' in t2], [false, false, false]);
   eq('off keeps valid daysBefore', [fromReminderChoice('off', 4), fromReminderChoice('off', 5)], [{ daysBefore: 3, isEnabled: false }, { daysBefore: 5, isEnabled: false }]);
   setScenario('history', true);
   eq('history count', (await r.transactions.list({ limit: 50 })).meta.total, 1 + 0);
