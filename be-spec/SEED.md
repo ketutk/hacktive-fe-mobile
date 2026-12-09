@@ -6,13 +6,13 @@ Seed BE sekarang (`db/seeds/seed.ts`) hanya berisi:
 - 1 transaksi SUCCESS dan 1 transaksi RETRY_QUEUE;
 - 1 notifikasi nasabah (berbahasa Inggris).
 
-Mock FE (`src/mocks/store.ts`, `src/mocks/selectors.ts`) bisa menampilkan kenaikan tarif, langganan jarang dipakai, debet gagal, riwayat 6 bulan, rekening kedua, biller perbaikan, dan inbox lengkap. Tanpa data tambahan, demo mode API akan menampilkan dashboard tanpa kartu peringatan, grafik kosong, dan inbox nyaris kosong.
+Mock FE (`src/mocks/store.ts`, `src/mocks/selectors.ts`) bisa menampilkan kenaikan tarif, debet gagal, riwayat 6 bulan, rekening kedua, biller perbaikan, dan inbox lengkap. Tanpa data tambahan, demo mode API akan menampilkan dashboard tanpa kartu peringatan, grafik kosong, dan inbox nyaris kosong.
 
 **Prinsip:**
 - Keputusan produk: identitas, kode biller, dan nominal seed yang sudah ada **tidak diubah**. Semua di bawah ini **tambahan**.
 - Idempoten dengan pola `findOne` → `save` yang sudah dipakai `seed.ts` (kunci alami di kolom "Kunci idempoten").
 - Tanggal dihitung **relatif terhadap waktu seed dijalankan** (`now`) agar demo selalu segar. Kunci idempoten transaksi memakai bulan relatif (lihat catatan di bawah).
-- Membutuhkan kolom dari BE-04, BE-05, BE-06, BE-10, dan BE-12. Bagian yang bergantung pada tiket yang belum selesai dilewati dulu.
+- Membutuhkan kolom dari BE-04, BE-06, BE-10, dan BE-12. Bagian yang bergantung pada tiket yang belum selesai dilewati dulu.
 
 ## 1. Biller tambahan
 | billerCode | displayName | category | nature | fixedAmount | bniFee | regex | status | defaultBillingDay | Untuk state |
@@ -33,13 +33,10 @@ Kunci: `accountNumber`.
 | Pemilik | Biller | customerRefNumber | billingCycleDay | status | lastDetectedAmount | Kolom baru | Untuk state |
 |---|---|---|---|---|---|---|---|
 | Dimas | `YOUTUBE_PREM` | `dimas.aditya@gmail.com` | 12 | ACTIVE | **59000.00** | `PRICE_HIKE_AMOUNT=71000.00`, `PRICE_HIKE_DETECTED_AT=now−3 jam` (BE-06) | Kartu "naik 20,34% · Rp59.000 → Rp71.000" + "Tetap Lanjutkan" |
-| Dimas | `NETFLIX_STD` (mandat seed yang ada) | — | — | — | — | `LAST_USED_AT=now−50 hari` (BE-05) | Badge "Jarang dipakai 50 hari" |
-| Dimas | `SPOTIFY_PREM` (yang ada) | — | — | — | — | `LAST_USED_AT=now−2 hari` | Pembanding: dipakai aktif |
 | Ratna | `TELKOM_INDI` | `112233445566` | 15 | **PAUSED** | 425000.00 | — | Mandat dijeda (M-03/M-04 abu-abu, M-09 "Lanjutkan") |
 
 - Kunci: `userId + billerId + customerRefNumber`.
 - `biometricToken` diisi dengan string hex 64 karakter yang berbeda per mandat, `IS_BIOMETRIC_VERIFIED='Y'`, seperti mandat seed.
-- Mandat Netflix dan Spotify yang sudah ada hanya diisi kolom **baru** (`LAST_USED_AT`) bila masih `NULL`. Nilai lama tidak disentuh.
 
 Catatan beda dengan mock: mock memakai Netflix untuk skenario kenaikan tarif. Di seed, kenaikan tarif dipindah ke YouTube karena harga Netflix (FIXED 186.000) tidak boleh diubah, dan ini juga sesuai contoh Figma M-03 (Rp59.000 → Rp71.000).
 
@@ -64,7 +61,6 @@ Catatan beda dengan mock: mock memakai Netflix untuk skenario kenaikan tarif. Di
 | Dimas | SUBSCRIPTION | MANDATE_REMINDER | Pengingat debet: Netflix Standard | Netflix Standard (Rp186.000) akan didebet tanggal 28. Saldo kamu mencukupi. | MANDATE · Netflix | N | now−5 jam | `seed-ntf-dimas-reminder-netflix` |
 | Dimas | TRANSACTION | DEBIT_SUCCESS | Debet berhasil: Spotify Premium | Spotify Premium Rp56.490 (termasuk biaya admin Rp1.500) berhasil didebet dari rekening BNI Taplus Muda •••4321. | TRANSACTION · Spotify M−1 | Y | 7 hari lalu | `seed-ntf-dimas-success-spotify` |
 | Dimas | SUBSCRIPTION | PRICE_HIKE_ALERT | Lonjakan tagihan: YouTube Premium | Tarif YouTube Premium naik 20,34% (Rp59.000 → Rp71.000). Cek rincian sebelum tanggal 12. | MANDATE · YouTube | N | now−3 jam | `seed-ntf-dimas-hike-youtube` |
-| Dimas | SUBSCRIPTION | INACTIVITY_ALERT | Netflix Standard jarang dipakai | Netflix jarang kamu buka dalam 50 hari terakhir. Jeda dulu untuk hemat Rp188.000/bulan? | MANDATE · Netflix | N | now−30 jam | `seed-ntf-dimas-inactive-netflix` |
 | Dimas | TRANSACTION | DEBIT_FAILED | Debet gagal: Netflix Standard | Saldo rekening tidak mencukupi sehingga debet dibatalkan. | TRANSACTION · Netflix FAILED | N | 2 hari lalu | `seed-ntf-dimas-failed-netflix` |
 | Ratna | SUBSCRIPTION | MANDATE_REMINDER | Pengingat debet: PLN Pascabayar | Tagihan PLN Pascabayar jatuh tempo tanggal 20. Saldo kamu mencukupi. | MANDATE · PLN | N | now−20 jam | `seed-ntf-ratna-reminder-pln` |
 | Ratna | TRANSACTION | DEBIT_FAILED | Pembayaran PLN tertunda | Penagihan PLN Pascabayar gagal karena gangguan mitra dan akan dicoba ulang otomatis. | TRANSACTION · PLN RETRY_QUEUE (seed lama) | Y | 1 hari lalu | `seed-ntf-ratna-retry-pln` |
@@ -91,13 +87,12 @@ UPDATE ACCOUNTS SET BALANCE = 1200000.00 WHERE ACCOUNT_NUMBER = '0123456789';
 - [ ] `npm run db:seed` dua kali berturut-turut tidak menambah baris baru di run kedua.
 - [ ] Login Dimas di app mode API menampilkan semua hal berikut tanpa menu dev:
   - kartu kenaikan tarif YouTube;
-  - badge "Jarang dipakai" pada Netflix;
   - Netflix `FAILED` di kalender bulan ini;
   - grafik 6 bulan di detail Spotify/Netflix;
-  - 5 notifikasi baru di inbox;
+  - 4 notifikasi baru di inbox;
   - pilihan 2 rekening di aktivasi;
   - Vidio berstatus perbaikan di katalog.
 - [ ] Login Ratna menampilkan PLN `RETRY_QUEUE` + grafik naik, serta Indihome dijeda.
 
 ## Cara cek dari FE
-Baris `seed` di `npm run contract:check` ✅ bila persona Dimas punya ≥ 4 mandat, minimal satu dengan `priceHike` non-null dan satu dengan `isInactive=true`, serta ≥ 1 transaksi `FAILED`.
+Baris `seed` di `npm run contract:check` ✅ bila persona Dimas punya ≥ 4 mandat, minimal satu dengan `priceHike` non-null, serta ≥ 1 transaksi `FAILED`.

@@ -4,11 +4,10 @@ import { Button } from '../Button';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 
-export type AlertKind = 'priceHike' | 'inactivity';
+export type AlertKind = 'priceHike';
 
 const KIND: Record<AlertKind, { bg: string; icon: IconName; iconColor: string }> = {
   priceHike: { bg: palette.warningBg, icon: 'trendUp', iconColor: palette.warning },
-  inactivity: { bg: '#F1ECFB', icon: 'moon', iconColor: '#5B3FA0' },
 };
 
 export interface AlertAction {
@@ -17,7 +16,7 @@ export interface AlertAction {
   primary?: boolean;
 }
 
-/** Kartu Smart Alert di carousel "Perlu dicek" (price hike / jarang dipakai). */
+/** Kartu Smart Alert di carousel "Perlu dicek" (kenaikan tarif). */
 export function AlertCard({
   kind,
   title,

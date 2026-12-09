@@ -41,6 +41,8 @@ const MESSAGES: Record<string, string> = {
   MANDATE_NOT_ACTIVE: 'Autodebet ini sedang tidak aktif.',
   MANDATE_NOT_VERIFIED: 'Autodebet belum diverifikasi biometrik.',
   MANUAL_REMINDER_ALREADY_EXISTS: 'Pengingat manual untuk tagihan ini sudah ada.',
+  /** BE memakai kode generik ini untuk transaksi/struk dan notifikasi yang tidak ada atau bukan milik nasabah. */
+  NOT_FOUND: 'Data tidak ditemukan atau sudah tidak tersedia.',
   TRANSACTION_NOT_FOUND: 'Transaksi tidak ditemukan.',
   NOTIFICATION_NOT_FOUND: 'Notifikasi tidak ditemukan.',
   INVALID_DATE_RANGE: 'Rentang tanggal tidak valid.',

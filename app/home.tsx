@@ -8,6 +8,7 @@ import { BiometricOnboardingSheet } from '../src/features/auth/BiometricOnboardi
 import { AccountCarousel } from '../src/features/home/AccountCarousel';
 import { SubsyncPromoCard } from '../src/features/home/SubsyncPromoCard';
 import { useAccounts, useNotifications } from '../src/hooks/queries';
+import { useScreenRefresh } from '../src/hooks/useScreenRefresh';
 import { biometricGate } from '../src/services/biometric-gate';
 import { SCREEN_PADDING, palette, radius, shadow } from '../src/theme';
 import {
@@ -51,7 +52,9 @@ export default function HomeScreen() {
   const [tab, setTab] = useState<HomeTab>('transaksi');
   const [confirmLogout, setConfirmLogout] = useState(false);
   const accounts = useAccounts();
-  const unread = useNotifications({ isRead: false, limit: 1 }).data?.unreadCount ?? 0;
+  const unreadQ = useNotifications({ isRead: false, limit: 1 });
+  const unread = unreadQ.data?.unreadCount ?? 0;
+  const refreshControl = useScreenRefresh([accounts, unreadQ]);
   const soon = (what: string) => toast.show(`${what} belum tersedia di demo SubSync`, 'info');
   const name = user?.fullName ?? '';
 
@@ -63,7 +66,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         {/* M02-1 Header */}
         <View style={styles.header}>
           <View style={styles.rowBetween}>

@@ -11,10 +11,10 @@ import { errorMessage } from '../../../src/utils/errors';
 import { fromReminderChoice, toReminderChoice, type ReminderChoice } from '../../../src/utils/reminder';
 
 /**
- * be-spec/BE-04.md: toggle "jarang dipakai" & "e-receipt" dikirim ke BE. Selama respons BE belum memuatnya
- * (BE lama), nilainya disimpan lokal per pengguna sebagai cadangan.
+ * be-spec/BE-04.md: toggle "e-receipt" dikirim ke BE. Selama respons BE belum memuatnya (BE lama),
+ * nilainya disimpan lokal per pengguna sebagai cadangan. Toggle "jarang dipakai" dihapus (keputusan 9 Des 2026).
  */
-const keyOf = (userId: number, name: 'inactivity' | 'ereceipt') => `pref_${name}_${userId}`;
+const ereceiptKey = (userId: number) => `pref_ereceipt_${userId}`;
 
 /** M-10 Pengaturan Notifikasi · Figma 3-1478 (M10-1, M10-2, M10-4). Pengingat hanya global (Q6). */
 export default function SettingsScreen() {
@@ -26,12 +26,11 @@ export default function SettingsScreen() {
   const save = useUpdatePreferences();
 
   const server = useMemo(() => (prefs.data ? { reminder: toReminderChoice(prefs.data.daysBefore, prefs.data.isEnabled), hike: prefs.data.alertOnPriceHike } : null), [prefs.data]);
-  /** BE sudah menyimpan kedua toggle (BE-04 selesai) → tidak perlu cadangan lokal. */
-  const serverToggles = typeof prefs.data?.alertOnInactivity === 'boolean' && typeof prefs.data?.sendEReceipt === 'boolean';
-  const [saved, setSaved] = useState({ inactivity: true, ereceipt: true });
+  /** BE sudah menyimpan toggle e-receipt (BE-04 selesai) → tidak perlu cadangan lokal. */
+  const serverToggles = typeof prefs.data?.sendEReceipt === 'boolean';
+  const [savedEreceipt, setSavedEreceipt] = useState(true);
   const [reminder, setReminder] = useState<ReminderChoice>('3');
   const [hike, setHike] = useState(true);
-  const [inactivity, setInactivity] = useState(true);
   const [ereceipt, setEreceipt] = useState(true);
 
   // Cadangan lokal dibaca sekali setelah preferensi termuat (refetch latar tidak boleh menimpa perubahan yang belum disimpan).
@@ -39,11 +38,9 @@ export default function SettingsScreen() {
   useEffect(() => {
     if (!user || !hasPrefs || serverToggles) return;
     void (async () => {
-      const [a, b] = await Promise.all([tokenStorage.getPref(keyOf(user.userId, 'inactivity')), tokenStorage.getPref(keyOf(user.userId, 'ereceipt'))]);
-      const next = { inactivity: a !== '0', ereceipt: b !== '0' };
-      setSaved(next);
-      setInactivity(next.inactivity);
-      setEreceipt(next.ereceipt);
+      const next = (await tokenStorage.getPref(ereceiptKey(user.userId))) !== '0';
+      setSavedEreceipt(next);
+      setEreceipt(next);
     })();
   }, [user, hasPrefs, serverToggles]);
 
@@ -55,25 +52,21 @@ export default function SettingsScreen() {
       setReminder(server.reminder);
       setHike(server.hike);
       if (serverToggles) {
-        const next = { inactivity: prefs.data!.alertOnInactivity!, ereceipt: prefs.data!.sendEReceipt! };
-        setSaved(next);
-        setInactivity(next.inactivity);
-        setEreceipt(next.ereceipt);
+        const next = prefs.data!.sendEReceipt!;
+        setSavedEreceipt(next);
+        setEreceipt(next);
       }
     }
   }, [server, serverToggles, prefs.data]);
 
-  const dirty = !!server && (reminder !== server.reminder || hike !== server.hike || inactivity !== saved.inactivity || ereceipt !== saved.ereceipt);
+  const dirty = !!server && (reminder !== server.reminder || hike !== server.hike || ereceipt !== savedEreceipt);
 
   async function onSave() {
     if (!user || !prefs.data) return;
     try {
-      const res = await save.mutateAsync({ ...fromReminderChoice(reminder, prefs.data.daysBefore), alertOnPriceHike: hike, alertOnInactivity: inactivity, sendEReceipt: ereceipt });
-      const stored = typeof res.alertOnInactivity === 'boolean' && typeof res.sendEReceipt === 'boolean';
-      if (!stored) {
-        await Promise.all([tokenStorage.setPref(keyOf(user.userId, 'inactivity'), inactivity ? '1' : '0'), tokenStorage.setPref(keyOf(user.userId, 'ereceipt'), ereceipt ? '1' : '0')]);
-      }
-      setSaved({ inactivity: res.alertOnInactivity ?? inactivity, ereceipt: res.sendEReceipt ?? ereceipt });
+      const res = await save.mutateAsync({ ...fromReminderChoice(reminder, prefs.data.daysBefore), alertOnPriceHike: hike, sendEReceipt: ereceipt });
+      if (typeof res.sendEReceipt !== 'boolean') await tokenStorage.setPref(ereceiptKey(user.userId), ereceipt ? '1' : '0');
+      setSavedEreceipt(res.sendEReceipt ?? ereceipt);
       toast.show('Preferensi disimpan');
     } catch (e) {
       toast.show(errorMessage(e), 'error');
@@ -105,7 +98,6 @@ export default function SettingsScreen() {
 
             <Card elevated style={{ paddingHorizontal: 16 }}>
               <Row title="Peringatan kenaikan tarif" sub="Beri tahu jika nominal naik > 20%" value={hike} onChange={setHike} />
-              <Row title="Langganan jarang dipakai" sub="Tidak dipakai ≥ 45 hari" value={inactivity} onChange={setInactivity} />
               <Row title="E-receipt setelah debet" sub="Struk dikirim ke notifikasi" value={ereceipt} onChange={setEreceipt} last />
             </Card>
           </>

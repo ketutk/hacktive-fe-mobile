@@ -113,9 +113,9 @@ export const NOTIF_FILTERS: Array<{ value: NotifFilter; label: string }> = [
   { value: 'RECEIPT', label: 'Struk' },
 ];
 
-const ALERT_EVENTS = new Set(['PRICE_HIKE_ALERT', 'INACTIVITY_ALERT', 'DEBIT_FAILED']);
+const ALERT_EVENTS = new Set(['PRICE_HIKE_ALERT', 'DEBIT_FAILED']);
 
-/** Pengingat = *_REMINDER; Peringatan = tarif naik, jarang dipakai, debet gagal; Struk = kategori transaksi. */
+/** Pengingat = *_REMINDER; Peringatan = tarif naik, debet gagal; Struk = kategori transaksi. */
 export function matchesNotifFilter(n: Pick<NotificationDTO, 'eventType' | 'category'>, f: NotifFilter): boolean {
   if (f === 'ALL') return true;
   if (f === 'REMINDER') return n.eventType.includes('REMINDER');
@@ -123,12 +123,11 @@ export function matchesNotifFilter(n: Pick<NotificationDTO, 'eventType' | 'categ
   return n.category === 'TRANSACTION';
 }
 
-export type NotifKind = 'reminder' | 'priceHike' | 'inactivity' | 'success' | 'failed' | 'other';
+export type NotifKind = 'reminder' | 'priceHike' | 'success' | 'failed' | 'other';
 
 export function notifKind(eventType: string): NotifKind {
   if (eventType.includes('REMINDER')) return 'reminder';
   if (eventType === 'PRICE_HIKE_ALERT') return 'priceHike';
-  if (eventType === 'INACTIVITY_ALERT') return 'inactivity';
   if (eventType === 'DEBIT_SUCCESS') return 'success';
   if (eventType === 'DEBIT_FAILED') return 'failed';
   return 'other';

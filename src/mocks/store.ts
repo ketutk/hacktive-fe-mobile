@@ -1,6 +1,6 @@
 /**
  * State mock in-memory (backlog F0-09, F0-11). Baseline meniru `hacktive-be-core/db/seeds/seed.ts`
- * (keputusan Q3: data demo mengikuti seed BE). State yang tidak muncul di seed (price hike, jarang dipakai,
+ * (keputusan Q3: data demo mengikuti seed BE). State yang tidak muncul di seed (price hike,
  * maintenance, rekening kedua, saldo kurang, dsb.) diaktifkan lewat `scenarios` dari menu dev.
  * State direset saat aplikasi di-restart.
  */
@@ -36,7 +36,6 @@ export interface StoredMandate {
   status: MandateStatus;
   lastDetectedAmount: string;
   createdAt: string;
-  lastUsedAt: string | null;
 }
 
 export interface StoredTransaction extends TransactionDTO {
@@ -45,7 +44,6 @@ export interface StoredTransaction extends TransactionDTO {
 
 export type ScenarioKey =
   | 'priceHike'
-  | 'inactivity'
   | 'failedDebit'
   | 'history'
   | 'secondAccount'
@@ -60,7 +58,6 @@ export type ScenarioKey =
 
 export const SCENARIO_LABELS: Record<ScenarioKey, { label: string; hint: string }> = {
   priceHike: { label: 'Tarif naik', hint: 'Netflix naik 21,0% (Rp186.000 → Rp225.000)' },
-  inactivity: { label: 'Jarang dipakai', hint: 'Netflix tidak dibuka 50 hari' },
   failedDebit: { label: 'Debet gagal', hint: 'Satu transaksi gagal: saldo tidak cukup' },
   history: { label: 'Riwayat 6 bulan', hint: 'Transaksi sukses tiap bulan per mandat' },
   secondAccount: { label: 'Rekening kedua', hint: 'Dimas punya rekening BNI Taplus kedua' },
@@ -169,9 +166,9 @@ export function createSeedState(now: Date = getNow()): MockState {
   ];
 
   const mandates: StoredMandate[] = [
-    { mandateId: 1, userId: 1, accountId: 1, billerId: 1, customerRefNumber: 'dimas.aditya@gmail.com', billingCycleDay: 25, biometricToken: 'a'.repeat(64), isBiometricVerified: true, status: 'ACTIVE', lastDetectedAmount: money(54990), createdAt: ago(60), lastUsedAt: ago(2) },
-    { mandateId: 2, userId: 1, accountId: 1, billerId: 2, customerRefNumber: 'dimas.aditya@gmail.com', billingCycleDay: 28, biometricToken: 'b'.repeat(64), isBiometricVerified: true, status: 'ACTIVE', lastDetectedAmount: money(186000), createdAt: ago(45), lastUsedAt: ago(3) },
-    { mandateId: 3, userId: 2, accountId: 2, billerId: 3, customerRefNumber: '512345678901', billingCycleDay: 20, biometricToken: 'c'.repeat(64), isBiometricVerified: true, status: 'ACTIVE', lastDetectedAmount: money(1_850_000), createdAt: ago(90), lastUsedAt: null },
+    { mandateId: 1, userId: 1, accountId: 1, billerId: 1, customerRefNumber: 'dimas.aditya@gmail.com', billingCycleDay: 25, biometricToken: 'a'.repeat(64), isBiometricVerified: true, status: 'ACTIVE', lastDetectedAmount: money(54990), createdAt: ago(60) },
+    { mandateId: 2, userId: 1, accountId: 1, billerId: 2, customerRefNumber: 'dimas.aditya@gmail.com', billingCycleDay: 28, biometricToken: 'b'.repeat(64), isBiometricVerified: true, status: 'ACTIVE', lastDetectedAmount: money(186000), createdAt: ago(45) },
+    { mandateId: 3, userId: 2, accountId: 2, billerId: 3, customerRefNumber: '512345678901', billingCycleDay: 20, biometricToken: 'c'.repeat(64), isBiometricVerified: true, status: 'ACTIVE', lastDetectedAmount: money(1_850_000), createdAt: ago(90) },
   ];
 
   const tx = (id: number, m: StoredMandate, status: TransactionDTO['status'], amount: number, fee: number, code: string, failure: string | null, retry: number, key: string, executedAt: string): StoredTransaction => {
@@ -231,8 +228,8 @@ export function createSeedState(now: Date = getNow()): MockState {
   ];
 
   const preferences: NotificationPreferenceDTO[] = [
-    { prefId: 1, userId: 1, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: true, sendEReceipt: true, updatedAt: ago(30) },
-    { prefId: 2, userId: 2, daysBefore: 2, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: true, sendEReceipt: true, updatedAt: ago(30) },
+    { prefId: 1, userId: 1, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, sendEReceipt: true, updatedAt: ago(30) },
+    { prefId: 2, userId: 2, daysBefore: 2, isEnabled: true, alertOnPriceHike: true, sendEReceipt: true, updatedAt: ago(30) },
   ];
 
   return {
@@ -252,7 +249,6 @@ export function createSeedState(now: Date = getNow()): MockState {
 
 const defaultScenarios = (): Record<ScenarioKey, boolean> => ({
   priceHike: false,
-  inactivity: false,
   failedDebit: false,
   history: false,
   secondAccount: false,

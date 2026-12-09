@@ -10,6 +10,7 @@ import { SessionExpiredSheet } from '../src/features/app/SessionExpiredSheet';
 import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';
+import { useAppStateFocus } from '../src/hooks/useScreenRefresh';
 import { palette, useAppFonts } from '../src/theme';
 import { PushProvider, ToastProvider } from '../src/ui';
 
@@ -24,6 +25,7 @@ const queryClient = new QueryClient({
 function AuthNavigationGuard() {
   const { user, isLoading, isLocked } = useAuth();
   useMockQuerySync();
+  useAppStateFocus();
   const segments = useSegments() as string[];
   const router = useRouter();
 

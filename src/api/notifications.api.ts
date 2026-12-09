@@ -35,8 +35,6 @@ export interface NotificationPreferenceDTO {
   isEnabled: boolean;
   alertOnPriceHike: boolean;
   /** be-spec/BE-04.md */
-  alertOnInactivity?: boolean;
-  /** be-spec/BE-04.md */
   sendEReceipt?: boolean;
   updatedAt: string;
 }
@@ -47,7 +45,6 @@ export interface UpdatePreferencesRequest {
   isEnabled: boolean;
   alertOnPriceHike: boolean;
   /** be-spec/BE-04.md: opsional; BE lama mengabaikannya. */
-  alertOnInactivity?: boolean;
   sendEReceipt?: boolean;
 }
 

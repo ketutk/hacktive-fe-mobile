@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccounts, useCalendar, useMandates } from '../../../src/hooks/queries';
+import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import {
   CATEGORY_FILTERS,
   countdownLabel,
@@ -14,7 +15,6 @@ import {
   windowSpansNextMonth,
   type CalendarItem,
 } from '../../../src/features/subsync/derive';
-import { CancelMandateSheet, type CancelTarget } from '../../../src/features/subsync/CancelMandateSheet';
 import { MandateRow } from '../../../src/features/subsync/MandateRow';
 import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
 import { SummaryCard } from '../../../src/features/subsync/SummaryCard';
@@ -38,9 +38,9 @@ export default function SubsyncDashboard() {
   const nextCal = useCalendar(shiftMonth(thisMonth, 1), { enabled: spans });
   const mandates = useMandates();
   const accounts = useAccounts();
+  const refreshControl = useScreenRefresh([cal, { ...nextCal, isEnabled: spans }, mandates, accounts]);
   const [filter, setFilter] = useState<(typeof CATEGORY_FILTERS)[number]['value']>('ALL');
   const [pause, setPause] = useState<PauseTarget | null>(null);
-  const [cancel, setCancel] = useState<CancelTarget | null>(null);
 
   const items = cal.data?.items ?? [];
   const attention = items.filter(needsAttention);
@@ -77,7 +77,7 @@ export default function SubsyncDashboard() {
         />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 140, gap: 24 }} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 140, gap: 24 }} showsVerticalScrollIndicator={false}>
         <SummaryCard data={cal.data} loading={cal.isLoading} />
 
         {failed ? (
@@ -119,20 +119,6 @@ export default function SubsyncDashboard() {
                           actions={[
                             { label: 'Cek', primary: true, onPress: () => openDetail(i.mandateId) },
                             { label: 'Jeda', onPress: () => setPause(pauseOf(i)) },
-                          ]}
-                        />
-                      );
-                    }
-                    if (i.isInactive) {
-                      cards.push(
-                        <AlertCard
-                          key={`idle-${i.mandateId}`}
-                          kind="inactivity"
-                          title={`${i.displayName} jarang dipakai`}
-                          subtitle={`Hemat ${formatRp(i.estimatedAmount)}/bln jika dijeda`}
-                          actions={[
-                            { label: 'Jeda', primary: true, onPress: () => setPause(pauseOf(i)) },
-                            { label: 'Batalkan', onPress: () => setCancel({ ...pauseOf(i), brand: i.displayName.split(' ')[0] }) },
                           ]}
                         />
                       );
@@ -201,7 +187,7 @@ export default function SubsyncDashboard() {
                         approx={m.billingNature === 'DYNAMIC'}
                         divider={idx < list.length - 1}
                         onPress={() => openDetail(m.mandateId)}
-                        chip={mandateChip({ status: m.status, isInactive: m.isInactive, priceHike: m.priceHike, paymentStatus: meta?.paymentStatus })}
+                        chip={mandateChip({ status: m.status, priceHike: m.priceHike, paymentStatus: meta?.paymentStatus })}
                       />
                     );
                   })}
@@ -234,7 +220,6 @@ export default function SubsyncDashboard() {
       </View>
 
       <PauseMandateDialog target={pause} onClose={() => setPause(null)} />
-      <CancelMandateSheet target={cancel} onClose={() => setCancel(null)} />
     </View>
   );
 }

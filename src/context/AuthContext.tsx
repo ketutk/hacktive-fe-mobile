@@ -71,7 +71,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (active) setAppLockEnabled(lock);
         const refreshToken = await tokenStorage.getRefreshToken();
         if (!refreshToken) return;
-        if (lock && (await biometricGate.canUnlock())) {
+        // Kunci aktif = tetap terkunci, walau biometrik kini tidak tersedia (mis. sidik jari dihapus dari
+        // perangkat): layar Login lalu menawarkan "Masuk dengan email". Dulu sesi dipulihkan langsung
+        // sehingga siapa pun yang membuka app bisa masuk tanpa verifikasi.
+        if (lock) {
           if (active) setIsLocked(true);
           return;
         }

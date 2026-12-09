@@ -18,9 +18,8 @@ import {
 } from './store';
 
 const DAY = 86_400_000;
-/** Mandat Netflix dipakai skenario priceHike & inactivity. */
+/** Mandat Netflix dipakai skenario priceHike. */
 const SCENARIO_BILLER = 'NETFLIX_STD';
-const DIGITAL = new Set(['STREAMING', 'SAAS']);
 
 export function money(n: string | number | Decimal): string {
   return new Decimal(n).toFixed(2);
@@ -56,12 +55,6 @@ export function billerById(id: number): CustomerBiller | undefined {
   return billersAll().find((b) => b.billerId === id);
 }
 
-function inactiveDaysOf(m: StoredMandate, billerCode: string): number | null {
-  const now = getNow().getTime();
-  if (store.scenarios.inactivity && billerCode === SCENARIO_BILLER) return 50;
-  return m.lastUsedAt ? Math.floor((now - new Date(m.lastUsedAt).getTime()) / DAY) : null;
-}
-
 export function mandateNumber(m: Pick<StoredMandate, 'mandateId' | 'createdAt'>): string {
   return mandateNumberOf({ ...m, mandateNumber: undefined });
 }
@@ -69,17 +62,11 @@ export function mandateNumber(m: Pick<StoredMandate, 'mandateId' | 'createdAt'>)
 export function viewMandate(m: StoredMandate): MandateView {
   const b = billerById(m.billerId)!;
   const principal = new Decimal(m.lastDetectedAmount);
-  const days = inactiveDaysOf(m, b.billerCode);
   const hike =
     store.scenarios.priceHike &&
     b.billerCode === SCENARIO_BILLER &&
     m.status !== 'TERMINATED' &&
     !store.state.acknowledgedHikes.has(m.mandateId);
-
-  const lastUsedAt =
-    store.scenarios.inactivity && b.billerCode === SCENARIO_BILLER
-      ? new Date(getNow().getTime() - 50 * DAY).toISOString()
-      : m.lastUsedAt;
 
   return {
     mandateId: m.mandateId,
@@ -97,10 +84,7 @@ export function viewMandate(m: StoredMandate): MandateView {
     bniFee: b.bniFee,
     estimatedTotal: money(principal.plus(b.bniFee)),
     createdAt: m.createdAt,
-    // Kontrak be-spec/BE-05.md, BE-06.md, BE-10.md.
-    lastUsedAt,
-    inactiveDays: days,
-    isInactive: days !== null && days >= 45 && DIGITAL.has(b.category) && m.status !== 'TERMINATED',
+    // Kontrak be-spec/BE-06.md, BE-10.md.
     priceHike: hike
       ? { detected: true, previousAmount: '186000.00', currentAmount: '225000.00', increasePercent: percentIncrease('186000', '225000') }
       : null,
@@ -209,9 +193,6 @@ export function notificationsOf(userId: number): NotificationDTO[] {
 
   if (store.scenarios.priceHike && netflix && !store.state.acknowledgedHikes.has(netflix.mandateId)) {
     out.push(gen(9001, 'SUBSCRIPTION', 'PRICE_HIKE_ALERT', 'Lonjakan tagihan: Netflix Standard', `Tarif Netflix Standard naik ${formatPercentChange('186000', '225000')} (${formatRp('186000')} → ${formatRp('225000')}). Cek rincian sebelum tanggal ${netflix.billingCycleDay}.`, 'MANDATE', String(netflix.mandateId), 3));
-  }
-  if (store.scenarios.inactivity && netflix) {
-    out.push(gen(9002, 'SUBSCRIPTION', 'INACTIVITY_ALERT', 'Netflix Standard jarang dipakai', `Netflix jarang kamu buka dalam 50 hari terakhir. Jeda dulu untuk hemat ${formatRp('186000')}/bulan?`, 'MANDATE', String(netflix.mandateId), 30));
   }
   if (store.scenarios.failedDebit && mandates[0]) {
     out.push(gen(9003, 'TRANSACTION', 'DEBIT_FAILED', `Debet gagal: ${billerById(mandates[0].billerId)!.displayName}`, 'Saldo rekening tidak mencukupi sehingga debet dibatalkan.', 'TRANSACTION', String(2000 + mandates[0].mandateId), 48));
