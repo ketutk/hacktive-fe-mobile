@@ -10,7 +10,10 @@ import { AppBar, Button, Card, ErrorBanner, ReminderPicker, Skeleton, Text, Togg
 import { errorMessage } from '../../../src/utils/errors';
 import { fromReminderChoice, toReminderChoice, type ReminderChoice } from '../../../src/utils/reminder';
 
-/** TODO(BE-04): toggle "jarang dipakai" & "e-receipt" belum ada di BE; disimpan lokal per pengguna. */
+/**
+ * be-spec/BE-04.md: toggle "jarang dipakai" & "e-receipt" dikirim ke BE. Selama respons BE belum memuatnya
+ * (BE lama), nilainya disimpan lokal per pengguna sebagai cadangan.
+ */
 const keyOf = (userId: number, name: 'inactivity' | 'ereceipt') => `pref_${name}_${userId}`;
 
 /** M-10 Pengaturan Notifikasi · Figma 3-1478 (M10-1, M10-2, M10-4). Pengingat hanya global (Q6). */
@@ -23,14 +26,18 @@ export default function SettingsScreen() {
   const save = useUpdatePreferences();
 
   const server = useMemo(() => (prefs.data ? { reminder: toReminderChoice(prefs.data.daysBefore, prefs.data.isEnabled), hike: prefs.data.alertOnPriceHike } : null), [prefs.data]);
+  /** BE sudah menyimpan kedua toggle (BE-04 selesai) → tidak perlu cadangan lokal. */
+  const serverToggles = typeof prefs.data?.alertOnInactivity === 'boolean' && typeof prefs.data?.sendEReceipt === 'boolean';
   const [saved, setSaved] = useState({ inactivity: true, ereceipt: true });
   const [reminder, setReminder] = useState<ReminderChoice>('3');
   const [hike, setHike] = useState(true);
   const [inactivity, setInactivity] = useState(true);
   const [ereceipt, setEreceipt] = useState(true);
 
+  // Cadangan lokal dibaca sekali setelah preferensi termuat (refetch latar tidak boleh menimpa perubahan yang belum disimpan).
+  const hasPrefs = !!prefs.data;
   useEffect(() => {
-    if (!user) return;
+    if (!user || !hasPrefs || serverToggles) return;
     void (async () => {
       const [a, b] = await Promise.all([tokenStorage.getPref(keyOf(user.userId, 'inactivity')), tokenStorage.getPref(keyOf(user.userId, 'ereceipt'))]);
       const next = { inactivity: a !== '0', ereceipt: b !== '0' };
@@ -38,7 +45,7 @@ export default function SettingsScreen() {
       setInactivity(next.inactivity);
       setEreceipt(next.ereceipt);
     })();
-  }, [user]);
+  }, [user, hasPrefs, serverToggles]);
 
   // Isi form dari server sekali saja (dan setelah simpan); refetch latar tidak boleh menimpa perubahan yang belum disimpan.
   const hydrated = useRef(false);
@@ -47,17 +54,26 @@ export default function SettingsScreen() {
       hydrated.current = true;
       setReminder(server.reminder);
       setHike(server.hike);
+      if (serverToggles) {
+        const next = { inactivity: prefs.data!.alertOnInactivity!, ereceipt: prefs.data!.sendEReceipt! };
+        setSaved(next);
+        setInactivity(next.inactivity);
+        setEreceipt(next.ereceipt);
+      }
     }
-  }, [server]);
+  }, [server, serverToggles, prefs.data]);
 
   const dirty = !!server && (reminder !== server.reminder || hike !== server.hike || inactivity !== saved.inactivity || ereceipt !== saved.ereceipt);
 
   async function onSave() {
     if (!user || !prefs.data) return;
     try {
-      await save.mutateAsync({ ...fromReminderChoice(reminder, prefs.data.daysBefore), alertOnPriceHike: hike });
-      await Promise.all([tokenStorage.setPref(keyOf(user.userId, 'inactivity'), inactivity ? '1' : '0'), tokenStorage.setPref(keyOf(user.userId, 'ereceipt'), ereceipt ? '1' : '0')]);
-      setSaved({ inactivity, ereceipt });
+      const res = await save.mutateAsync({ ...fromReminderChoice(reminder, prefs.data.daysBefore), alertOnPriceHike: hike, alertOnInactivity: inactivity, sendEReceipt: ereceipt });
+      const stored = typeof res.alertOnInactivity === 'boolean' && typeof res.sendEReceipt === 'boolean';
+      if (!stored) {
+        await Promise.all([tokenStorage.setPref(keyOf(user.userId, 'inactivity'), inactivity ? '1' : '0'), tokenStorage.setPref(keyOf(user.userId, 'ereceipt'), ereceipt ? '1' : '0')]);
+      }
+      setSaved({ inactivity: res.alertOnInactivity ?? inactivity, ereceipt: res.sendEReceipt ?? ereceipt });
       toast.show('Preferensi disimpan');
     } catch (e) {
       toast.show(errorMessage(e), 'error');

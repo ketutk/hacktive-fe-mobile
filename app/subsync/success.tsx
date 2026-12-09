@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { maskAccount } from '../../src/features/subsync/derive';
+import { mandateNumberOf } from '../../src/features/subsync/history';
 import { useMandateDetail } from '../../src/hooks/queries';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { SCREEN_PADDING, palette, radius, shadow } from '../../src/theme';
@@ -23,8 +24,7 @@ export default function SuccessScreen() {
   const method = p.method === 'PIN' ? 'PIN wondr' : biometricGate.label();
   const firstDebit = m ? nextDueDate(m.billingCycleDay, getNow()) : null;
   const name = m ? (m.category === 'STREAMING' || m.category === 'SAAS' ? m.billerName.split(' ')[0] : m.billerName) : '';
-  // TODO(BE-10): BE belum punya nomor mandat; format dari tanggal & mandateId.
-  const number = m ? m.mandateNumber ?? `MDT-${verifiedAt.year}${pad2(verifiedAt.month)}${pad2(verifiedAt.day)}-${String(m.mandateId).padStart(4, '0')}` : '';
+  const number = m ? mandateNumberOf(m) : '';
 
   const toCalendar = () => router.dismissTo(firstDebit ? { pathname: '/subsync/calendar', params: { focus: firstDebit } } : '/subsync/calendar');
 

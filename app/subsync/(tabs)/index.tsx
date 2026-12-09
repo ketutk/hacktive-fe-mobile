@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCalendar, useMandates } from '../../../src/hooks/queries';
+import { useAccounts, useCalendar, useMandates } from '../../../src/hooks/queries';
 import {
   CATEGORY_FILTERS,
   countdownLabel,
@@ -22,7 +22,7 @@ import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
 import { AlertCard, AppBar, Button, Card, EmptyState, ErrorBanner, FilterChips, Icon, SectionHeader, Skeleton, StatusChip, Text } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
 import { formatDate, shiftMonth, toWib, monthKey } from '../../../src/utils/date';
-import { formatRp } from '../../../src/utils/money';
+import { formatPercent, formatRp } from '../../../src/utils/money';
 
 /** M-03 Dashboard SubSync · Figma 2-266, empty state 10-82 (M03-1…M03-6, M14-1). */
 export default function SubsyncDashboard() {
@@ -37,6 +37,7 @@ export default function SubsyncDashboard() {
   const cal = useCalendar();
   const nextCal = useCalendar(shiftMonth(thisMonth, 1), { enabled: spans });
   const mandates = useMandates();
+  const accounts = useAccounts();
   const [filter, setFilter] = useState<(typeof CATEGORY_FILTERS)[number]['value']>('ALL');
   const [pause, setPause] = useState<PauseTarget | null>(null);
   const [cancel, setCancel] = useState<CancelTarget | null>(null);
@@ -44,7 +45,11 @@ export default function SubsyncDashboard() {
   const items = cal.data?.items ?? [];
   const attention = items.filter(needsAttention);
   const soon = useMemo(() => dueWithin([...items, ...(spans ? nextCal.data?.items ?? [] : [])], today, 7), [items, nextCal.data, spans, today]);
-  const accountLabel = cal.data?.fundingSummary ? maskAccount(cal.data.fundingSummary.accountNumber) : '';
+  // Rekening sumber dana per mandat (bukan `fundingSummary` BE-08, yang hanya rekening utama).
+  const accountLabelOf = (accountId: number) => {
+    const a = accounts.data?.find((x) => x.accountId === accountId);
+    return a ? maskAccount(a.accountNumber) : '';
+  };
   const list = (mandates.data ?? []).filter((m) => m.status !== 'TERMINATED' && (filter === 'ALL' || m.category === filter));
   const noMandates = mandates.isSuccess && (mandates.data ?? []).filter((m) => m.status !== 'TERMINATED').length === 0;
 
@@ -109,7 +114,7 @@ export default function SubsyncDashboard() {
                         <AlertCard
                           key={`hike-${i.mandateId}`}
                           kind="priceHike"
-                          title={`${i.displayName} naik ${i.priceHike.increasePercent}`}
+                          title={`${i.displayName} naik ${formatPercent(i.priceHike.increasePercent)}`}
                           subtitle={`${formatRp(i.priceHike.previousAmount)} → ${formatRp(i.priceHike.currentAmount)} mulai ${formatDate(i.effectiveDueDate, { withYear: false })}`}
                           actions={[
                             { label: 'Cek', primary: true, onPress: () => openDetail(i.mandateId) },
@@ -191,7 +196,7 @@ export default function SubsyncDashboard() {
                         category={m.category}
                         billerCode={m.billerCode}
                         name={m.billerName}
-                        subtitle={`Tiap tgl ${m.billingCycleDay}${accountLabel ? ` · ${accountLabel}` : ''}`}
+                        subtitle={`Tiap tgl ${m.billingCycleDay}${accountLabelOf(m.accountId) ? ` · ${accountLabelOf(m.accountId)}` : ''}`}
                         amount={meta?.estimatedAmount ?? m.lastDetectedAmount}
                         approx={m.billingNature === 'DYNAMIC'}
                         divider={idx < list.length - 1}

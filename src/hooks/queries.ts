@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useEffect } from 'react';
 import type { BillerCategory } from '../api/billers.api';
 import type { NotificationCategory, NotificationListParams, UpdatePreferencesRequest } from '../api/notifications.api';
-import type { MandateStatus, RegisterMandateRequest } from '../api/subscriptions.api';
+import type { ManualReminderRequest, MandateStatus, RegisterMandateRequest } from '../api/subscriptions.api';
 import type { TransactionListParams } from '../api/transactions.api';
 import { isMock, repos } from '../data';
 import { subscribeMock } from '../mocks/store';
@@ -85,6 +85,13 @@ export function useAcknowledgePriceHike() {
   return useMutation({
     mutationFn: (mandateId: number) => repos.subscriptions.acknowledgePriceHike(mandateId),
     onSuccess: () => invalidateSubscriptionData(qc),
+  });
+}
+
+/** be-spec/BE-13.md */
+export function useCreateManualReminder() {
+  return useMutation({
+    mutationFn: (body: ManualReminderRequest) => repos.subscriptions.createManualReminder(body),
   });
 }
 

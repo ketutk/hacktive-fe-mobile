@@ -12,6 +12,7 @@ import { notifySessionExpired } from '../api/session';
 import type { NotificationDTO, NotificationPreferenceDTO } from '../api/notifications.api';
 import type { MandateStatus } from '../api/subscriptions.api';
 import type { TransactionDTO } from '../api/transactions.api';
+import type { ManualReminderDTO } from '../api/subscriptions.api';
 import { tokenStorage } from '../services/token-storage';
 import { getNow } from '../utils/clock';
 
@@ -85,6 +86,8 @@ export interface MockState {
   readGenerated: Set<number>;
   /** Mandat yang price hike-nya sudah disetujui ("Tetap Lanjutkan"). */
   acknowledgedHikes: Set<number>;
+  /** be-spec/BE-13.md */
+  manualReminders: Array<ManualReminderDTO & { userId: number }>;
   seq: { mandate: number; transaction: number; notification: number };
 }
 
@@ -228,8 +231,8 @@ export function createSeedState(now: Date = getNow()): MockState {
   ];
 
   const preferences: NotificationPreferenceDTO[] = [
-    { prefId: 1, userId: 1, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: ago(30) },
-    { prefId: 2, userId: 2, daysBefore: 2, isEnabled: true, alertOnPriceHike: true, updatedAt: ago(30) },
+    { prefId: 1, userId: 1, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: true, sendEReceipt: true, updatedAt: ago(30) },
+    { prefId: 2, userId: 2, daysBefore: 2, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: true, sendEReceipt: true, updatedAt: ago(30) },
   ];
 
   return {
@@ -242,6 +245,7 @@ export function createSeedState(now: Date = getNow()): MockState {
     preferences,
     readGenerated: new Set(),
     acknowledgedHikes: new Set(),
+    manualReminders: [],
     seq: { mandate: 4, transaction: 100, notification: 100 },
   };
 }

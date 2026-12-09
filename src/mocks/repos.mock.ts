@@ -20,6 +20,8 @@ import type {
 } from '../data/types';
 import { getNow } from '../utils/clock';
 import { dueDateOf, monthKey, shiftMonth, toWib } from '../utils/date';
+import { REMINDER_DAYS } from '../utils/reminder';
+import { percentIncrease } from '../utils/money';
 import {
   accountsOf,
   billerById,
@@ -142,9 +144,13 @@ const billers: BillersRepo = {
       totalPayable: money(new Decimal(amount).plus(b.bniFee)),
       currency: 'IDR',
       customerName: user.fullName.toUpperCase(),
+      // be-spec/BE-12.md: kolom DEFAULT_BILLING_DAY (FIXED) / jawaban mitra (DYNAMIC); lainnya null.
+      billingCycleDay: INQUIRY_BILLING_DAY[b.billerCode] ?? null,
     };
   },
 };
+
+const INQUIRY_BILLING_DAY: Record<string, number> = { SPOTIFY_PREM: 25, NETFLIX_STD: 28, PLN_POST: 20, TELKOM_INDI: 15 };
 
 function hikeApplies(m: StoredMandate): boolean {
   return viewMandate(m).priceHike?.detected === true;
@@ -244,14 +250,14 @@ const subscriptions: SubscriptionsRepo = {
             : 'UPCOMING';
         const total = principal.plus(v.bniFee);
 
+        // Rumus be-spec/BE-08.md: total estimasi & sisa tagihan hanya ACTIVE; yang sudah dibayar ikut terhitung walau kini dijeda.
+        if (paymentStatus === 'PAID') paid = paid.plus(tx!.totalDebited);
         if (m.status === 'ACTIVE') {
           activeCount += 1;
           commitment = commitment.plus(principal);
           fees = fees.plus(v.bniFee);
           withFees = withFees.plus(total);
-          previous = previous.plus(new Decimal(v.lastDetectedAmount).plus(v.bniFee));
-          if (paymentStatus === 'PAID') paid = paid.plus(tx!.totalDebited);
-          else upcoming = upcoming.plus(total);
+          if (paymentStatus !== 'PAID') upcoming = upcoming.plus(total);
         }
 
         return {
@@ -267,7 +273,6 @@ const subscriptions: SubscriptionsRepo = {
           bniFee: v.bniFee,
           estimatedTotal: money(total),
           status: m.status,
-          // TODO(BE-08)
           paymentStatus,
           transactionId: tx?.transactionId ?? null,
           isInactive: v.isInactive,
@@ -276,8 +281,21 @@ const subscriptions: SubscriptionsRepo = {
       })
       .sort((a, b) => a.effectiveDueDate.localeCompare(b.effectiveDueDate));
 
-    const primary = accountsOf(user.userId)[0];
+    // previousMonthTotal: debet SUCCESS bulan sebelumnya (WIB), semua mandat.
+    const prevKey = shiftMonth(key, -1);
+    for (const x of transactionsOf(user.userId)) {
+      const p = toWib(x.executedAt);
+      if (x.status === 'SUCCESS' && monthKey(p.year, p.month) === prevKey) previous = previous.plus(x.totalDebited);
+    }
+
+    // fundingSummary: rekening ACTIVE yang dipakai paling banyak mandat ACTIVE (seri → accountId terkecil).
+    const activeAccounts = accountsOf(user.userId)
+      .filter((a) => a.status === 'ACTIVE')
+      .sort((a, b) => a.accountId - b.accountId);
+    const usage = (accountId: number) => mandatesOf(user.userId).filter((m) => m.status === 'ACTIVE' && m.accountId === accountId).length;
+    const primary = activeAccounts.reduce<(typeof activeAccounts)[number] | undefined>((best, a) => (!best || usage(a.accountId) > usage(best.accountId) ? a : best), undefined);
     const balance = primary ? new Decimal(primary.balance) : new Decimal(0);
+    const denom = paid.plus(upcoming);
     return {
       month: key,
       currency: 'IDR',
@@ -286,10 +304,9 @@ const subscriptions: SubscriptionsRepo = {
       totalEstimatedWithFees: money(withFees),
       activeCount,
       items,
-      // TODO(BE-08)
       totalPaid: money(paid),
       totalUpcoming: money(upcoming),
-      paidPercent: withFees.isZero() ? 0 : paid.div(withFees).times(100).round().toNumber(),
+      paidPercent: denom.isZero() ? 0 : paid.div(denom).times(100).round().toNumber(),
       previousMonthTotal: money(previous),
       deltaFromPreviousMonth: money(withFees.minus(previous)),
       fundingSummary: primary
@@ -342,7 +359,6 @@ const subscriptions: SubscriptionsRepo = {
         idempotencyKey: x.idempotencyKey,
         executedAt: x.executedAt,
       })),
-      // TODO(BE-07)
       amountHistory: history,
     };
   },
@@ -350,7 +366,7 @@ const subscriptions: SubscriptionsRepo = {
   async updateStatus(mandateId, status: MandateStatus) {
     await delay(500);
     const m = await ownMandate(mandateId);
-    if (m.status === 'TERMINATED') throw new ApiError(409, 'MANDATE_TERMINATED', 'Mandat sudah dibatalkan permanen');
+    if (m.status === 'TERMINATED') throw new ApiError(409, 'MANDATE_TERMINATED_IRREVERSIBLE', 'Mandat sudah dibatalkan permanen');
     if (m.status === status) throw new ApiError(409, 'INVALID_STATUS_TRANSITION', `Mandat sudah berstatus ${status}`);
     m.status = status;
     return viewMandate(m);
@@ -359,11 +375,43 @@ const subscriptions: SubscriptionsRepo = {
   async acknowledgePriceHike(mandateId) {
     await delay(400);
     const m = await ownMandate(mandateId);
-    if (hikeApplies(m)) {
-      store.state.acknowledgedHikes.add(m.mandateId);
-      m.lastDetectedAmount = HIKE_CURRENT;
-    }
+    // Error sesuai be-spec/BE-06.md.
+    if (m.status === 'TERMINATED') throw new ApiError(409, 'MANDATE_TERMINATED_IRREVERSIBLE', 'Mandat sudah dibatalkan permanen');
+    if (!hikeApplies(m)) throw new ApiError(409, 'PRICE_HIKE_NOT_ACTIVE', 'Tidak ada kenaikan tarif yang menunggu persetujuan');
+    store.state.acknowledgedHikes.add(m.mandateId);
+    m.lastDetectedAmount = HIKE_CURRENT;
     return viewMandate(m);
+  },
+
+  async createManualReminder(body) {
+    await delay(500);
+    const user = await requireUser();
+    const b = billerById(body.billerId);
+    if (!b) throw new ApiError(404, 'BILLER_NOT_FOUND', 'Biller tidak ditemukan');
+    const ref = body.customerRefNumber.trim();
+    if (!matchesRef(b.regexValidator, ref) || !Number.isInteger(body.dueDay) || body.dueDay < 1 || body.dueDay > 31) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed');
+    }
+    if (mandatesOf(user.userId).some((m) => m.billerId === b.billerId && m.customerRefNumber === ref && m.status !== 'TERMINATED')) {
+      throw new ApiError(409, 'MANDATE_ALREADY_EXISTS', 'Autodebet untuk ID pelanggan ini sudah ada');
+    }
+    const list = store.state.manualReminders;
+    if (list.some((r) => r.userId === user.userId && r.billerId === b.billerId && r.customerRefNumber === ref && r.status === 'ACTIVE')) {
+      throw new ApiError(409, 'MANUAL_REMINDER_ALREADY_EXISTS', 'Pengingat manual untuk tagihan ini sudah ada');
+    }
+    const dto = {
+      reminderId: list.length + 1,
+      billerId: b.billerId,
+      billerCode: b.billerCode,
+      billerName: b.displayName,
+      category: b.category,
+      customerRefNumber: ref,
+      dueDay: body.dueDay,
+      status: 'ACTIVE' as const,
+      createdAt: getNow().toISOString(),
+    };
+    list.push({ ...dto, userId: user.userId });
+    return dto;
   },
 };
 
@@ -409,7 +457,7 @@ const notifications: NotificationsRepo = {
     const user = await requireUser();
     let pref = store.state.preferences.find((p) => p.userId === user.userId);
     if (!pref) {
-      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: getNow().toISOString() };
+      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: true, sendEReceipt: true, updatedAt: getNow().toISOString() };
       store.state.preferences.push(pref);
     }
     return { ...pref };
@@ -418,15 +466,22 @@ const notifications: NotificationsRepo = {
   async updatePreferences(body) {
     await delay(400);
     const user = await requireUser();
-    if (!Number.isInteger(body.daysBefore) || body.daysBefore < 0 || body.daysBefore > 14) {
-      throw new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed', [{ field: 'daysBefore', reason: 'daysBefore must be an integer between 0 and 14' }]);
+    // be-spec/BE-09.md
+    if (!REMINDER_DAYS.includes(body.daysBefore)) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed', [{ field: 'daysBefore', reason: 'daysBefore must be one of 1, 2, 3, 5, 7' }]);
     }
     let pref = store.state.preferences.find((p) => p.userId === user.userId);
     if (!pref) {
-      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: '' };
+      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: true, sendEReceipt: true, updatedAt: '' };
       store.state.preferences.push(pref);
     }
-    Object.assign(pref, body, { updatedAt: getNow().toISOString() });
+    // be-spec/BE-04.md: field opsional yang tidak dikirim mempertahankan nilai tersimpan.
+    const { alertOnInactivity, sendEReceipt, ...required } = body;
+    Object.assign(pref, required, {
+      ...(alertOnInactivity !== undefined ? { alertOnInactivity } : {}),
+      ...(sendEReceipt !== undefined ? { sendEReceipt } : {}),
+      updatedAt: getNow().toISOString(),
+    });
     return { ...pref };
   },
 
@@ -452,7 +507,7 @@ const notifications: NotificationsRepo = {
           bniFee: v.bniFee,
           totalEstimated: money(total),
           priceHikeDetected: hike,
-          increasePercent: hike ? '21.00' : '0.00',
+          increasePercent: hike ? percentIncrease(v.lastDetectedAmount, HIKE_CURRENT) : '0.00',
           balanceSufficient: balance.gte(total),
         };
       });

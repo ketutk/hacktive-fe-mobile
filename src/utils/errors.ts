@@ -14,6 +14,8 @@ const MESSAGES: Record<string, string> = {
   MANDATE_ALREADY_EXISTS: 'Kamu sudah punya autodebet aktif untuk ID ini.',
   INVALID_BIOMETRIC_SIGNATURE: 'Verifikasi biometrik gagal. Coba lagi.',
   MANDATE_TERMINATED: 'Autodebet ini sudah dibatalkan.',
+  MANDATE_TERMINATED_IRREVERSIBLE: 'Autodebet ini sudah dibatalkan.',
+  PRICE_HIKE_NOT_ACTIVE: 'Kenaikan tarif ini sudah disetujui.',
   INVALID_STATUS_TRANSITION: 'Status autodebet tidak bisa diubah ke pilihan ini.',
   NOT_IMPLEMENTED: 'Fitur ini belum tersedia di server.',
   VALIDATION_ERROR: 'Data belum sesuai. Periksa kembali isianmu.',

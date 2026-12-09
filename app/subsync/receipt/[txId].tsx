@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { maskAccount } from '../../../src/features/subsync/derive';
-import { failureLabel, receiptHeadline, receiptNumber, shortKey, txDateTime } from '../../../src/features/subsync/history';
+import { failureLabel, mandateNumberOf, receiptHeadline, receiptNumber, shortKey, txDateTime } from '../../../src/features/subsync/history';
 import { useMandateDetail, useReceipt } from '../../../src/hooks/queries';
 import { ShareUnsupportedError, copyReceipt, downloadPdf, saveReceiptImage, shareToWhatsApp, type ReceiptContent } from '../../../src/services/receipt-share';
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../../src/theme';
@@ -41,9 +41,9 @@ export default function ReceiptScreen() {
         { label: 'Rekening sumber', value: account, strong: true },
         { label: 'Nominal', value: formatRp(r.amount), strong: true },
         { label: 'Biaya admin', value: formatRp(r.feeAmount), strong: true },
-        ...(ok ? [{ label: 'Total debet', value: formatRp(r.totalDebited), strong: true }] : r.failureReason ? [{ label: 'Alasan gagal', value: failureLabel(r.failureReason), strong: true }] : []),
+        ...(ok ? [{ label: 'Total debet', value: formatRp(r.totalDebited), strong: true }] : r.failureReason || r.failureCode ? [{ label: 'Alasan gagal', value: failureLabel(r), strong: true }] : []),
       ],
-      footer: `Idempotency ref: ${shortKey(r.idempotencyKey)} · Mandat ${mandate.data?.mandateNumber ?? `#${r.mandateId}`}`,
+      footer: `Idempotency ref: ${shortKey(r.idempotencyKey)} · Mandat ${mandate.data ? mandateNumberOf(mandate.data) : `#${r.mandateId}`}`,
     };
   }, [r, mandate.data]);
 

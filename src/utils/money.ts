@@ -44,6 +44,19 @@ export function formatRp(amount: string | Decimal | number, opts?: { sign?: bool
   return `${sign}Rp${grouped}`;
 }
 
+/** Persen dari BE (angka tanpa simbol, mis. "20.97") → "21,0%". 1 desimal, koma desimal Indonesia. */
+export function formatPercent(value: string | number): string {
+  const d = new Decimal(value || 0).toDecimalPlaces(1, Decimal.ROUND_HALF_UP);
+  return `${d.toFixed(1).replace('.', ',')}%`;
+}
+
+/** Persen kenaikan sebagai angka 2 desimal (format kontrak BE-06), mis. "186000"->"225000" = "20.97". */
+export function percentIncrease(from: string, to: string): string {
+  const base = new Decimal(from || 0);
+  if (base.lte(0)) return '0.00';
+  return new Decimal(to || 0).minus(base).div(base).times(100).toFixed(2);
+}
+
 /** Persentase kenaikan dari `from` ke `to`, 1 desimal, koma desimal Indonesia. "59000.00"->"71000.00" = "20,3%". */
 export function formatPercentChange(from: string, to: string): string {
   const base = new Decimal(from || 0);

@@ -2,7 +2,8 @@
  * Turunan tampilan untuk Riwayat/Struk (M-12), Inbox (M-11), dan detail kegagalan (M-16). Murni, tanpa React.
  */
 import type { NotificationDTO } from '../../api/notifications.api';
-import type { TransactionDTO } from '../../api/transactions.api';
+import type { FailureCode, TransactionDTO } from '../../api/transactions.api';
+import type { MandateDTO } from '../../api/subscriptions.api';
 import type { StatusTone } from '../../theme';
 import { MONTHS_ID, MONTHS_ID_SHORT, diffDays, pad2, toDateKey, toWib } from '../../utils/date';
 import type { ChipSpec } from './derive';
@@ -21,10 +22,31 @@ export function txChip(t: Pick<TransactionDTO, 'status' | 'retryCount'>): ChipSp
   }
 }
 
-export const isInsufficient = (t: Pick<TransactionDTO, 'failureReason'>) => /insufficient/i.test(t.failureReason ?? '');
+type FailureSource = Pick<TransactionDTO, 'failureReason'> & { failureCode?: FailureCode | null };
 
-/** Alasan gagal dari BE (teks bebas/Inggris) → Bahasa Indonesia untuk pengguna. TODO(BE-10): minta kode alasan terstruktur. */
-export function failureLabel(reason?: string | null): string {
+/** Saldo kurang: pakai `failureCode` (be-spec/BE-10.md) bila ada, selain itu tebak dari teks bebas BE lama. */
+export const isInsufficient = (t: FailureSource) =>
+  t.failureCode ? t.failureCode === 'INSUFFICIENT_BALANCE' : /insufficient/i.test(t.failureReason ?? '');
+
+/** Label kode alasan gagal (be-spec/BE-10.md). */
+export const FAILURE_LABELS: Record<FailureCode, string> = {
+  INSUFFICIENT_BALANCE: 'Saldo tidak cukup',
+  ACCOUNT_NOT_ELIGIBLE: 'Rekening tidak dapat didebet',
+  PARTNER_TIMEOUT: 'Biller tidak merespons',
+  PARTNER_UNAVAILABLE: 'Biller sedang gangguan',
+  PARTNER_REJECTED: 'Ditolak biller',
+  BILLER_IN_MAINTENANCE: 'Biller sedang perbaikan',
+  MAX_RETRY_EXCEEDED: 'Gagal setelah 3× percobaan',
+  UNKNOWN: 'Tidak diketahui',
+};
+
+/**
+ * Alasan gagal untuk pengguna. `failureCode` (BE-10) diutamakan; tanpa itu, teks bebas BE lama
+ * (Inggris) diterjemahkan dengan pola.
+ */
+export function failureLabel(t: FailureSource): string {
+  if (t.failureCode) return FAILURE_LABELS[t.failureCode] ?? FAILURE_LABELS.UNKNOWN;
+  const reason = t.failureReason;
   if (!reason) return 'Tidak diketahui';
   if (/insufficient/i.test(reason)) return 'Saldo tidak cukup';
   if (/timeout|timed out/i.test(reason)) return 'Biller tidak merespons';
@@ -34,17 +56,25 @@ export function failureLabel(reason?: string | null): string {
 }
 
 /** Judul status di struk. */
-export function receiptHeadline(t: Pick<TransactionDTO, 'status' | 'failureReason'>): { text: string; tone: StatusTone } {
+export function receiptHeadline(t: Pick<TransactionDTO, 'status'> & FailureSource): { text: string; tone: StatusTone } {
   if (t.status === 'SUCCESS') return { text: 'Pembayaran Berhasil', tone: 'success' };
   if (t.status === 'FAILED') return { text: isInsufficient(t) ? 'Pembayaran Gagal,\nSaldo Anda Tidak Cukup' : 'Pembayaran Gagal', tone: 'danger' };
   if (t.status === 'RETRY_QUEUE') return { text: 'Pembayaran Tertunda,\nAkan Dicoba Ulang', tone: 'warning' };
   return { text: 'Pembayaran Diproses', tone: 'neutral' };
 }
 
-/** TODO(BE-10): BE belum punya nomor referensi tampilan; format dari kode biller + tanggal + id transaksi. */
-export function receiptNumber(t: Pick<TransactionDTO, 'billerCode' | 'executedAt' | 'transactionId'>): string {
+/** Nomor referensi struk: `referenceNumber` dari BE (be-spec/BE-10.md), atau format yang sama dibuat lokal. */
+export function receiptNumber(t: Pick<TransactionDTO, 'billerCode' | 'executedAt' | 'transactionId' | 'referenceNumber'>): string {
+  if (t.referenceNumber) return t.referenceNumber;
   const p = toWib(t.executedAt);
   return `${(t.billerCode ?? 'SUBSYNC').replace(/_/g, '-')}-${p.year}${pad2(p.month)}${pad2(p.day)}-${String(t.transactionId).padStart(4, '0')}`;
+}
+
+/** Nomor mandat: `mandateNumber` dari BE (be-spec/BE-10.md), atau `MDT-{YYYYMMDD createdAt WIB}-{id 4 digit}` lokal. */
+export function mandateNumberOf(m: Pick<MandateDTO, 'mandateId' | 'createdAt' | 'mandateNumber'>): string {
+  if (m.mandateNumber) return m.mandateNumber;
+  const p = toWib(m.createdAt);
+  return `MDT-${p.year}${pad2(p.month)}${pad2(p.day)}-${String(m.mandateId).padStart(4, '0')}`;
 }
 
 /** "a17e…9d02" dari kunci idempotensi panjang. */

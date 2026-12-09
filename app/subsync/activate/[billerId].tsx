@@ -9,7 +9,7 @@ import { ActivationErrorCard, type ActivationErrorKind } from '../../../src/feat
 import { ConfirmMandateSheet, type VerifyMethod } from '../../../src/features/subsync/ConfirmMandateSheet';
 import { billerSubtitle, billingDayFor, refInputFor } from '../../../src/features/subsync/activation';
 import { maskAccount } from '../../../src/features/subsync/derive';
-import { useAccounts, useBiller, useInquiry, useMandates, usePreferences, useRegisterMandate } from '../../../src/hooks/queries';
+import { useAccounts, useBiller, useCreateManualReminder, useInquiry, useMandates, usePreferences, useRegisterMandate } from '../../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
 import { AppBar, Banner, BillerLogo, Button, Card, Checkbox, Icon, RadioCard, Skeleton, StatusChip, Text, TextInput, useToast } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
@@ -35,6 +35,7 @@ export default function ActivateScreen() {
   const prefs = usePreferences();
   const inquiry = useInquiry();
   const register = useRegisterMandate();
+  const manualReminder = useCreateManualReminder();
 
   const [ref, setRef] = useState('');
   const [result, setResult] = useState<BillInquiryResult | null>(null);
@@ -56,7 +57,7 @@ export default function ActivateScreen() {
   const selectedId = accountId ?? accountList[0]?.accountId ?? null;
   const account = accountList.find((a) => a.accountId === selectedId);
   const reminder = prefs.data ? toReminderChoice(prefs.data.daysBefore, prefs.data.isEnabled) : DEFAULT_REMINDER;
-  const billingDay = b ? billingDayFor(b, getNow()) : 0;
+  const billingDay = b ? billingDayFor(b, getNow(), result?.billingCycleDay) : 0;
   const unitAmount = result ? result.amount : '0.00';
 
   const reset = () => {
@@ -119,8 +120,15 @@ export default function ActivateScreen() {
     } else check();
   };
 
-  const saveManualReminder = () => {
-    // TODO(BE-13): belum ada pengingat manual untuk biller yang gagal dihubungi; sementara hanya konfirmasi lokal.
+  const saveManualReminder = async () => {
+    if (!b) return;
+    // be-spec/BE-13.md. Selama BE belum punya endpoint-nya (NOT_IMPLEMENTED), cukup konfirmasi lokal seperti sebelumnya.
+    try {
+      await manualReminder.mutateAsync({ billerId: b.billerId, customerRefNumber: trimmed, dueDay: billingDay });
+    } catch (e) {
+      const code = errorCode(e);
+      if (code !== 'NOT_IMPLEMENTED' && code !== 'MANUAL_REMINDER_ALREADY_EXISTS') return void toast.show(errorMessage(e), 'error');
+    }
     toast.show(`Pengingat manual dicatat. Kami ingatkan ${reminderLabel(reminder)} sebelum tanggal tagih.`);
     router.dismissTo('/subsync');
   };
@@ -299,7 +307,7 @@ export default function ActivateScreen() {
           ) : failure?.kind === 'timeout' ? (
             <View style={{ gap: 12 }}>
               <Button label="Coba Hubungkan Ulang" icon="refresh" size="L" loading={inquiry.isPending} onPress={retry} />
-              <Button label="Simpan Sebagai Pengingat Manual" icon="bellPlus" variant="outline" size="L" onPress={saveManualReminder} />
+              <Button label="Simpan Sebagai Pengingat Manual" icon="bellPlus" variant="outline" size="L" loading={manualReminder.isPending} onPress={() => void saveManualReminder()} />
             </View>
           ) : (
             <View style={{ gap: 12 }}>

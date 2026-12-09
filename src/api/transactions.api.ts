@@ -4,6 +4,17 @@ import { ApiPaginatedResponse, ApiSuccessResponse, PaginationMeta } from './erro
 
 export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'RETRY_QUEUE';
 
+/** be-spec/BE-10.md: alasan gagal terstruktur. */
+export type FailureCode =
+  | 'INSUFFICIENT_BALANCE'
+  | 'ACCOUNT_NOT_ELIGIBLE'
+  | 'PARTNER_TIMEOUT'
+  | 'PARTNER_UNAVAILABLE'
+  | 'PARTNER_REJECTED'
+  | 'BILLER_IN_MAINTENANCE'
+  | 'MAX_RETRY_EXCEEDED'
+  | 'UNKNOWN';
+
 export interface TransactionDTO {
   transactionId: number;
   mandateId: number;
@@ -23,6 +34,10 @@ export interface TransactionDTO {
   retryCount: number;
   idempotencyKey: string;
   executedAt: string;
+  /** be-spec/BE-10.md, mis. "PLN-POST-20261120-0042" */
+  referenceNumber?: string;
+  /** be-spec/BE-10.md: null bila SUCCESS/PENDING */
+  failureCode?: FailureCode | null;
 }
 
 export interface TransactionReceiptDTO extends TransactionDTO {

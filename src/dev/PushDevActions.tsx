@@ -9,7 +9,7 @@ import { usePush, useToast } from '../ui';
 import { getNow } from '../utils/clock';
 import { nextDueDate } from '../utils/date';
 import { errorMessage } from '../utils/errors';
-import { formatRp } from '../utils/money';
+import { formatPercent, formatRp } from '../utils/money';
 
 export function PushDevActions() {
   const { registerAction } = useDevMenu();
@@ -61,7 +61,7 @@ export function PushDevActions() {
           if (!m?.priceHike) return void toast.show('Aktifkan skenario "Tarif naik" dulu.', 'info');
           push.show({
             title: `Tarif naik: ${m.billerName}`,
-            body: `Tarif ${m.billerName} naik ${m.priceHike.increasePercent} (${formatRp(m.priceHike.previousAmount)} → ${formatRp(m.priceHike.currentAmount)}). Cek sebelum tanggal ${m.billingCycleDay}.`,
+            body: `Tarif ${m.billerName} naik ${formatPercent(m.priceHike.increasePercent)} (${formatRp(m.priceHike.previousAmount)} → ${formatRp(m.priceHike.currentAmount)}). Cek sebelum tanggal ${m.billingCycleDay}.`,
             href: { pathname: '/subsync/[mandateId]', params: { mandateId: String(m.mandateId) } },
           });
         }),
