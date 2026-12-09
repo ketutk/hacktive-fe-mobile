@@ -30,6 +30,8 @@ export interface BillInquiryResult {
   totalPayable: string;
   currency: 'IDR';
   customerName?: string;
+  /** be-spec/BE-12.md: saran tanggal tagih 1–31, null bila tidak diketahui. */
+  billingCycleDay?: number | null;
 }
 
 export const billersApi = {

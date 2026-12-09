@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CancelMandateSheet, type CancelTarget } from '../../src/features/subsync/CancelMandateSheet';
 import { PauseMandateDialog, type PauseTarget } from '../../src/features/subsync/PauseMandateDialog';
 import { maskAccount } from '../../src/features/subsync/derive';
-import { isInsufficient, txChip, txDateTime } from '../../src/features/subsync/history';
+import { failureLabel, isInsufficient, mandateNumberOf, txChip, txDateTime } from '../../src/features/subsync/history';
 import { useAcknowledgePriceHike, useAccounts, useMandateDetail, usePreferences, useUpdateMandateStatus } from '../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../src/theme';
 import { AppBar, BillerLogo, BottomSheet, Button, Card, ErrorBanner, Icon, ListItem, Skeleton, StatusChip, Text, useToast, type IconName } from '../../src/ui';
@@ -14,7 +14,7 @@ import { getNow } from '../../src/utils/clock';
 import { MONTHS_ID_SHORT, diffDays, formatDate, nextDueDate, parseMonthKey, toDateKey, toWib } from '../../src/utils/date';
 import { errorMessage } from '../../src/utils/errors';
 import { formatAccountType } from '../../src/utils/format';
-import { formatPercentChange, formatRp } from '../../src/utils/money';
+import { formatPercent, formatRp } from '../../src/utils/money';
 import { reminderLabel, toReminderChoice } from '../../src/utils/reminder';
 
 const STATUS_CHIP = { ACTIVE: { label: 'Aktif', tone: 'success' }, PAUSED: { label: 'Dijeda', tone: 'neutral' }, TERMINATED: { label: 'Dihentikan', tone: 'danger' } } as const;
@@ -98,7 +98,7 @@ export default function MandateDetailScreen() {
 
   const pauseTarget: PauseTarget = { mandateId: m.mandateId, name: m.billerName, amount, nextDue };
   const cancelTarget: CancelTarget = { mandateId: m.mandateId, name: m.billerName, brand, amount, nextDue };
-  const number = m.mandateNumber ?? `MDT-${m.mandateId}`;
+  const number = mandateNumberOf(m);
 
   const resume = async () => {
     try {
@@ -200,7 +200,7 @@ export default function MandateDetailScreen() {
               </Notice>
             ) : null}
             {hike ? (
-              <Notice tone="warning" icon="trendUp" title={`Tarif naik ${formatPercentChange(hike.previousAmount, hike.currentAmount)}`} action={{ label: ack.isPending ? 'Menyimpan…' : 'Tetap Lanjutkan', onPress: () => void keepHike() }}>
+              <Notice tone="warning" icon="trendUp" title={`Tarif naik ${formatPercent(hike.increasePercent)}`} action={{ label: ack.isPending ? 'Menyimpan…' : 'Tetap Lanjutkan', onPress: () => void keepHike() }}>
                 {formatRp(hike.previousAmount)} → {formatRp(hike.currentAmount)} mulai debet berikutnya. Setujui atau jeda dulu.
               </Notice>
             ) : null}
@@ -270,7 +270,7 @@ export default function MandateDetailScreen() {
             </Card>
           ) : failing && last ? (
             <Card elevated style={{ padding: 16, gap: 16 }}>
-              <TimelineRow dot={palette.dangerStrong} title="Autodebet gagal" sub={`${txDateTime(last.executedAt)}${last.failureReason ? ` · ${last.failureReason}` : ''}`} />
+              <TimelineRow dot={palette.dangerStrong} title="Autodebet gagal" sub={`${txDateTime(last.executedAt)}${last.failureReason || last.failureCode ? ` · ${failureLabel(last)}` : ''}`} />
               {retryAt ? <TimelineRow dot={palette.gray300} title="Percobaan ulang terjadwal" sub={`${formatDate(retryAt)}, 05.05 WIB`} /> : null}
             </Card>
           ) : (

@@ -17,7 +17,10 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
   const total = new Decimal(data?.totalEstimatedWithFees ?? 0);
   const paid = new Decimal(data?.totalPaid ?? 0);
   const percent = data?.paidPercent ?? (total.gt(0) ? Math.round(paid.div(total).times(100).toNumber()) : 0);
-  const delta = data?.deltaFromPreviousMonth ? new Decimal(data.deltaFromPreviousMonth) : null;
+  // be-spec/BE-08.md: tanpa riwayat bulan lalu ("0.00") baris delta disembunyikan; tanpa BE-08, progres dibayar disembunyikan.
+  const hasPrevious = !!data?.previousMonthTotal && !new Decimal(data.previousMonthTotal).isZero();
+  const delta = hasPrevious && data?.deltaFromPreviousMonth ? new Decimal(data.deltaFromPreviousMonth) : null;
+  const hasPaid = data?.totalPaid !== undefined;
   const funding = data?.fundingSummary;
 
   const deltaText = delta === null ? null : delta.isZero() ? `sama seperti ${prevName}` : `${formatRp(delta, { sign: true })} dari ${prevName}`;
@@ -37,7 +40,7 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
           <Text variant="label" style={{ marginTop: 4 }}>
             {data?.activeCount ? `${data.activeCount} langganan aktif${deltaText ? ` · ${deltaText}` : ''}` : 'Belum ada langganan aktif'}
           </Text>
-          {data?.activeCount ? (
+          {data?.activeCount && hasPaid ? (
             <>
               <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}>
                 <View style={[styles.fill, { width: `${Math.max(0, Math.min(100, percent))}%` }]} />

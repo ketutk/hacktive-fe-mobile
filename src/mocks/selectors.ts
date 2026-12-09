@@ -6,7 +6,8 @@ import type { TransactionDTO } from '../api/transactions.api';
 import type { MandateView } from '../data/types';
 import { getNow } from '../utils/clock';
 import { dueDateOf, monthKey, pad2, shiftMonth, toWib } from '../utils/date';
-import { formatPercentChange, formatRp } from '../utils/money';
+import { formatPercentChange, formatRp, percentIncrease } from '../utils/money';
+import { mandateNumberOf } from '../features/subsync/history';
 import {
   LOW_BALANCE,
   MAINTENANCE_BILLER,
@@ -62,8 +63,7 @@ function inactiveDaysOf(m: StoredMandate, billerCode: string): number | null {
 }
 
 export function mandateNumber(m: Pick<StoredMandate, 'mandateId' | 'createdAt'>): string {
-  const t = toWib(m.createdAt);
-  return `MDT-${t.year}${pad2(t.month)}${pad2(t.day)}-${String(m.mandateId).padStart(4, '0')}`;
+  return mandateNumberOf({ ...m, mandateNumber: undefined });
 }
 
 export function viewMandate(m: StoredMandate): MandateView {
@@ -97,15 +97,13 @@ export function viewMandate(m: StoredMandate): MandateView {
     bniFee: b.bniFee,
     estimatedTotal: money(principal.plus(b.bniFee)),
     createdAt: m.createdAt,
-    // TODO(BE-05)
+    // Kontrak be-spec/BE-05.md, BE-06.md, BE-10.md.
     lastUsedAt,
-    inactiveDays: days ?? undefined,
+    inactiveDays: days,
     isInactive: days !== null && days >= 45 && DIGITAL.has(b.category) && m.status !== 'TERMINATED',
-    // TODO(BE-06)
     priceHike: hike
-      ? { detected: true, previousAmount: '186000.00', currentAmount: '225000.00', increasePercent: formatPercentChange('186000', '225000') }
+      ? { detected: true, previousAmount: '186000.00', currentAmount: '225000.00', increasePercent: percentIncrease('186000', '225000') }
       : null,
-    // TODO(BE-10)
     mandateNumber: mandateNumber(m),
   };
 }
@@ -135,6 +133,9 @@ export function transactionsOf(userId: number): TransactionDTO[] {
       const a = store.state.accounts.find((x) => x.accountId === m.accountId)!;
       for (let i = 1; i <= 6; i++) {
         const key = shiftMonth(nowKey, -i);
+        // Jangan menggandakan debet seed di bulan yang sama (satu debet per mandat per bulan).
+        const seeded = out.some((t) => t.mandateId === m.mandateId && t.status === 'SUCCESS' && (() => { const p = toWib(t.executedAt); return monthKey(p.year, p.month) === key; })());
+        if (seeded) continue;
         const jitter = b.billingNature === 'DYNAMIC' ? (7 - i) * 11_350 : 0;
         const amount = new Decimal(m.lastDetectedAmount).minus(jitter);
         const fee = new Decimal(b.bniFee);

@@ -3,9 +3,13 @@ import { mockRepos as r } from '../src/mocks/repos.mock';
 import { store, setScenario, resetMock } from '../src/mocks/store';
 import { setOnSessionExpiredHandler } from '../src/api/session';
 import { setNowOverride } from '../src/utils/clock';
-import { formatRp, formatPercentChange } from '../src/utils/money';
+import { formatRp, formatPercent, formatPercentChange } from '../src/utils/money';
 import { formatDate, clampBillingDay, nextDueDate, relativeTime } from '../src/utils/date';
 import { toReminderChoice, fromReminderChoice } from '../src/utils/reminder';
+import { resolveUseMock } from '../src/data/config';
+import { errorMessage, isFieldError } from '../src/utils/errors';
+import { ApiError } from '../src/api/errors';
+import { failureLabel, isInsufficient, mandateNumberOf, receiptNumber } from '../src/features/subsync/history';
 
 store.latencyScale = 0;
 let fails = 0;
@@ -22,6 +26,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('formatDate wib', formatDate('2026-12-01T20:00:00.000Z'), '2 Des 2026');
   eq('formatDate key', formatDate('2026-12-25'), '25 Des 2026');
   setNowOverride(new Date('2026-12-02T07:02:00.000Z'));
+  resetMock(); // seed relatif terhadap jam override, bukan jam asli saat modul dimuat
   eq('nextDue same month', nextDueDate(25, new Date('2026-12-02T07:02:00.000Z')), '2026-12-25');
   eq('nextDue wraps', nextDueDate(1, new Date('2026-12-02T07:02:00.000Z')), '2027-01-01');
   eq('relative', relativeTime('2026-12-02T05:00:00.000Z', new Date('2026-12-02T07:02:00.000Z')), '2 jam lalu');
@@ -63,7 +68,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   const calP = await r.subscriptions.getCalendar('2026-12');
   eq('paused excluded from totals', [calP.activeCount, calP.items.find((i) => i.mandateId === created.mandateId)?.paymentStatus], [2, 'PAUSED']);
   await r.subscriptions.updateStatus(created.mandateId, 'TERMINATED');
-  await throwsCode('terminated is final', () => r.subscriptions.updateStatus(created.mandateId, 'ACTIVE'), 'MANDATE_TERMINATED');
+  await throwsCode('terminated is final', () => r.subscriptions.updateStatus(created.mandateId, 'ACTIVE'), 'MANDATE_TERMINATED_IRREVERSIBLE');
   const re = await r.subscriptions.register({ accountId: 1, billerId: 1, customerRefNumber: 'other@mail.com', billingCycleDay: 10, biometricAuth: { deviceId: 'd', challenge: 'c', signature: 's' } });
   eq('re-register reactivates same id', [re.mandateId, re.status], [created.mandateId, 'ACTIVE']);
 
@@ -71,9 +76,14 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   resetMock(); store.latencyScale = 0; await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
   setScenario('priceHike', true); setScenario('inactivity', true);
   const nf = (await r.subscriptions.list()).find((m) => m.billerCode === 'NETFLIX_STD')!;
-  eq('hike view', [nf.priceHike?.increasePercent, nf.isInactive, nf.inactiveDays], ['21,0%', true, 50]);
+  eq('hike view', [nf.priceHike?.increasePercent, nf.isInactive, nf.inactiveDays], ['20.97', true, 50]);
+  eq('hike format', formatPercent(nf.priceHike!.increasePercent), '21,0%');
   const calH = await r.subscriptions.getCalendar('2026-12');
-  eq('hike delta', [calH.totalEstimatedWithFees, calH.previousMonthTotal, calH.deltaFromPreviousMonth], ['283490.00', '244490.00', '39000.00']);
+  eq('prev = seed Nov', [calH.totalEstimatedWithFees, calH.previousMonthTotal], ['283490.00', '56490.00']);
+  setScenario('history', true);
+  const calHH = await r.subscriptions.getCalendar('2026-12');
+  eq('hike delta', [calHH.previousMonthTotal, calHH.deltaFromPreviousMonth], ['244490.00', '39000.00']);
+  setScenario('history', false);
   const inbox = await r.notifications.list();
   eq('inbox types', inbox.items.map((n) => n.eventType).sort(), ['DEBIT_SUCCESS', 'INACTIVITY_ALERT', 'MANDATE_REMINDER', 'PRICE_HIKE_ALERT']);
   eq('unread', inbox.unreadCount, 3);
@@ -84,6 +94,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   await r.subscriptions.acknowledgePriceHike(nf.mandateId);
   const nf2 = (await r.subscriptions.list()).find((m) => m.billerCode === 'NETFLIX_STD')!;
   eq('ack clears hike', [nf2.priceHike, nf2.lastDetectedAmount], [null, '225000.00']);
+  await throwsCode('ack twice', () => r.subscriptions.acknowledgePriceHike(nf.mandateId), 'PRICE_HIKE_NOT_ACTIVE');
 
   // low balance / ratna
   resetMock(); store.latencyScale = 0; await r.auth.login({ email: 'ratna.sari@gmail.com', password: 'Password123!' });
@@ -107,8 +118,30 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   await throwsCode('pref invalid', () => r.notifications.updatePreferences({ daysBefore: 20, isEnabled: true, alertOnPriceHike: true }), 'VALIDATION_ERROR');
   const up = await r.notifications.updatePreferences({ daysBefore: 7, isEnabled: false, alertOnPriceHike: false });
   eq('pref saved', [up.daysBefore, up.isEnabled], [7, false]);
+  // be-spec/BE-09 + BE-04
+  await throwsCode('pref BE-09 rejects 4', () => r.notifications.updatePreferences({ daysBefore: 4, isEnabled: true, alertOnPriceHike: true }), 'VALIDATION_ERROR');
+  const t1 = await r.notifications.updatePreferences({ daysBefore: 5, isEnabled: true, alertOnPriceHike: true, alertOnInactivity: false, sendEReceipt: false });
+  const t2 = await r.notifications.updatePreferences({ daysBefore: 5, isEnabled: true, alertOnPriceHike: true });
+  eq('pref BE-04 kept when omitted', [t1.alertOnInactivity, t1.sendEReceipt, t2.alertOnInactivity, t2.sendEReceipt], [false, false, false, false]);
+  eq('off keeps valid daysBefore', [fromReminderChoice('off', 4), fromReminderChoice('off', 5)], [{ daysBefore: 3, isEnabled: false }, { daysBefore: 5, isEnabled: false }]);
   setScenario('history', true);
   eq('history count', (await r.transactions.list({ limit: 50 })).meta.total, 1 + 0);
+
+  // be-spec BE-10 / BE-12 / BE-13 + formatter
+  resetMock(); store.latencyScale = 0;
+  await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
+  eq('BE-12 inquiry day', (await r.billers.inquiry(1, 'dimas.aditya@gmail.com')).billingCycleDay, 25);
+  const mr = await r.subscriptions.createManualReminder({ billerId: 3, customerRefNumber: '512345678901', dueDay: 20 });
+  eq('BE-13 manual reminder', [mr.billerCode, mr.dueDay, mr.status], ['PLN_POST', 20, 'ACTIVE']);
+  await throwsCode('BE-13 dup', () => r.subscriptions.createManualReminder({ billerId: 3, customerRefNumber: '512345678901', dueDay: 20 }), 'MANUAL_REMINDER_ALREADY_EXISTS');
+  await throwsCode('BE-13 has mandate', () => r.subscriptions.createManualReminder({ billerId: 1, customerRefNumber: 'dimas.aditya@gmail.com', dueDay: 25 }), 'MANDATE_ALREADY_EXISTS');
+  eq('BE-10 labels', [failureLabel({ failureReason: 'x', failureCode: 'PARTNER_REJECTED' }), failureLabel({ failureReason: 'Account balance is insufficient' }), isInsufficient({ failureReason: null, failureCode: 'INSUFFICIENT_BALANCE' })], ['Ditolak biller', 'Saldo tidak cukup', true]);
+  eq('BE-10 numbers', [receiptNumber({ billerCode: 'PLN_POST', executedAt: '2026-11-20T00:00:00.000Z', transactionId: 42 }), receiptNumber({ billerCode: 'PLN_POST', executedAt: '2026-11-20T00:00:00.000Z', transactionId: 42, referenceNumber: 'REF-1' }), mandateNumberOf({ mandateId: 7, createdAt: '2026-12-02T03:00:00.000Z' })], ['PLN-POST-20261120-0042', 'REF-1', 'MDT-20261202-0007']);
+  eq('T-5 failure fallback', [failureLabel({ failureReason: 'Partner Direct API Gateway Timeout' }), failureLabel({ failureReason: 'Partner rejected bill inquiry' }), failureLabel({ failureReason: 'Something odd happened' })], ['Biller tidak merespons', 'Ditolak biller', 'Tidak diketahui']);
+  eq('I-18 mock flag', [resolveUseMock(undefined, true), resolveUseMock(undefined, false), resolveUseMock('true', false), resolveUseMock('FALSE', true), resolveUseMock('', false)], [true, false, true, false, false]);
+  eq('I-13 messages', [errorMessage(new ApiError(0, 'NETWORK_ERROR', 'x')), errorMessage(new ApiError(500, 'WEIRD', 'English text')), errorMessage(new ApiError(409, 'WEIRD', 'English text')), errorMessage(new ApiError(400, 'PARTNER_INQUIRY_REJECTED', 'x'))], ['Tidak bisa terhubung ke server. Periksa koneksimu.', 'Terjadi gangguan di server. Coba lagi nanti.', 'Terjadi kesalahan. Coba lagi.', 'Tagihan tidak ditemukan atau ditolak biller. Periksa ID pelanggan.']);
+  eq('I-13 field error', [isFieldError(new ApiError(400, 'VALIDATION_ERROR', 'x', [{ field: 'customerRefNumber', reason: 'bad' }]), 'customerRefNumber'), isFieldError(new ApiError(400, 'VALIDATION_ERROR', 'x'), 'customerRefNumber')], [true, false]);
+  eq('formatPercent', [formatPercent('20.97'), formatPercent('20.34'), formatPercent('0.00')], ['21,0%', '20,3%', '0,0%']);
 
   // MX-1 / MX-2: koneksi putus & sesi berakhir
   resetMock(); store.latencyScale = 0;

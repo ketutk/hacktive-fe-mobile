@@ -62,10 +62,12 @@ const BILLING_DAY_BY_CODE: Record<string, number> = {
 
 /**
  * Tanggal tagih bulanan yang dikirim ke POST /subscriptions.
- * TODO(BE-12): `POST /billers/:id/inquiry` belum mengembalikan tanggal tagih dari biller. Sementara pakai
- * tabel PRD §4, dan biller lain jatuh ke tanggal hari ini (maks 28) supaya selalu valid di setiap bulan.
+ * 1. `billingCycleDay` dari hasil inquiry (be-spec/BE-12.md), bila BE sudah mengirimnya.
+ * 2. Tabel PRD §4 untuk biller seed.
+ * 3. Tanggal hari ini (maks 28) supaya selalu valid di setiap bulan.
  */
-export function billingDayFor(b: Pick<CustomerBiller, 'billerCode'>, now: Date): number {
+export function billingDayFor(b: Pick<CustomerBiller, 'billerCode'>, now: Date, inquiryDay?: number | null): number {
+  if (typeof inquiryDay === 'number' && Number.isInteger(inquiryDay) && inquiryDay >= 1 && inquiryDay <= 31) return inquiryDay;
   const known = BILLING_DAY_BY_CODE[b.billerCode];
   if (known) return known;
   const t = toWib(now);

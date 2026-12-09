@@ -34,13 +34,21 @@ export interface NotificationPreferenceDTO {
   daysBefore: number;
   isEnabled: boolean;
   alertOnPriceHike: boolean;
+  /** be-spec/BE-04.md */
+  alertOnInactivity?: boolean;
+  /** be-spec/BE-04.md */
+  sendEReceipt?: boolean;
   updatedAt: string;
 }
 
 export interface UpdatePreferencesRequest {
+  /** be-spec/BE-09.md: salah satu dari 1, 2, 3, 5, 7 */
   daysBefore: number;
   isEnabled: boolean;
   alertOnPriceHike: boolean;
+  /** be-spec/BE-04.md: opsional; BE lama mengabaikannya. */
+  alertOnInactivity?: boolean;
+  sendEReceipt?: boolean;
 }
 
 export interface UpcomingPreviewItemDTO {

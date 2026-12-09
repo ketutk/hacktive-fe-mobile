@@ -12,9 +12,14 @@ import type {
   UpdatePreferencesRequest,
 } from '../api/notifications.api';
 import type {
+  FundingSummaryDTO,
+  ManualReminderDTO,
+  ManualReminderRequest,
   MandateDTO,
   MandateDetailDTO,
   MandateStatus,
+  PaymentStatus,
+  PriceHikeDTO,
   RegisterMandateRequest,
   SubscriptionCalendarDTO,
 } from '../api/subscriptions.api';
@@ -25,63 +30,16 @@ import type {
 } from '../api/transactions.api';
 
 /**
- * Field yang dibutuhkan UI tetapi BELUM ada di BE (lihat BE-HANDOFF.md). Di mode mock terisi;
- * di mode API bernilai undefined dan UI wajib punya fallback. Hapus tanda TODO saat BE sudah menyediakan.
+ * Tipe tampilan = DTO BE. Field Fase 2 sudah ada di DTO sebagai opsional (lihat `be-spec/`):
+ * di mode mock terisi, di mode API `undefined` sampai tiket BE selesai, jadi UI wajib punya fallback.
  */
-export interface PriceHikeInfo {
-  detected: boolean;
-  previousAmount: string;
-  currentAmount: string;
-  /** Contoh "20,3%" */
-  increasePercent: string;
-}
-
-export interface MandateExtras {
-  /** TODO(BE-05) */
-  lastUsedAt?: string | null;
-  /** TODO(BE-05) */
-  inactiveDays?: number;
-  /** TODO(BE-05) */
-  isInactive?: boolean;
-  /** TODO(BE-06) */
-  priceHike?: PriceHikeInfo | null;
-  /** TODO(BE-10) tampilan "MDT-20261202-0007" */
-  mandateNumber?: string;
-}
-
-export type MandateView = MandateDTO & MandateExtras;
-export type MandateDetailView = MandateDetailDTO & MandateExtras & {
-  /** TODO(BE-07) 6 bulan terakhir, untuk grafik mini */
-  amountHistory?: Array<{ month: string; amount: string }>;
-};
-
-export type PaymentStatus = 'PAID' | 'UPCOMING' | 'FAILED' | 'RETRY_QUEUE' | 'PAUSED';
-
-export interface FundingSummary {
-  accountId: number;
-  accountNumber: string;
-  accountType: string;
-  balance: string;
-  isSufficient: boolean;
-  /** "0.00" bila cukup */
-  shortfall: string;
-}
-
-/** TODO(BE-08): semua field tambahan di bawah. */
-export interface CalendarView extends Omit<SubscriptionCalendarDTO, 'items'> {
-  items: Array<
-    SubscriptionCalendarDTO['items'][number] & {
-      paymentStatus?: PaymentStatus;
-      transactionId?: number | null;
-    } & Pick<MandateExtras, 'isInactive' | 'priceHike'>
-  >;
-  totalPaid?: string;
-  totalUpcoming?: string;
-  paidPercent?: number;
-  previousMonthTotal?: string;
-  deltaFromPreviousMonth?: string;
-  fundingSummary?: FundingSummary | null;
-}
+export type PriceHikeInfo = PriceHikeDTO;
+export type MandateExtras = Pick<MandateDTO, 'lastUsedAt' | 'inactiveDays' | 'isInactive' | 'priceHike' | 'mandateNumber'>;
+export type MandateView = MandateDTO;
+export type MandateDetailView = MandateDetailDTO;
+export type { PaymentStatus };
+export type FundingSummary = FundingSummaryDTO;
+export type CalendarView = SubscriptionCalendarDTO;
 
 export interface AuthRepo {
   login(body: LoginRequest): Promise<LoginResponse>;
@@ -112,8 +70,10 @@ export interface SubscriptionsRepo {
   getCalendar(month?: string): Promise<CalendarView>;
   getDetail(mandateId: number): Promise<MandateDetailView>;
   updateStatus(mandateId: number, status: MandateStatus, reason?: string): Promise<MandateView>;
-  /** TODO(BE-06) "Tetap Lanjutkan" pada price hike. Belum ada di BE: mode API melempar NOT_IMPLEMENTED. */
+  /** be-spec/BE-06.md "Tetap Lanjutkan". Mode API: route belum ada → ApiError NOT_IMPLEMENTED. */
   acknowledgePriceHike(mandateId: number): Promise<MandateView>;
+  /** be-spec/BE-13.md. Mode API: route belum ada → ApiError NOT_IMPLEMENTED. */
+  createManualReminder(body: ManualReminderRequest): Promise<ManualReminderDTO>;
 }
 
 export interface NotificationsRepo {

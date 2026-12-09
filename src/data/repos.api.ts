@@ -8,6 +8,25 @@ import { subscriptionsApi } from '../api/subscriptions.api';
 import { transactionsApi } from '../api/transactions.api';
 import type { Repos } from './types';
 
+/**
+ * Endpoint Fase 2 yang belum dirilis BE: 404 `ROUTE_NOT_FOUND` (route tidak ada), 405, atau 501
+ * dipetakan ke `NOT_IMPLEMENTED` supaya UI menampilkan "fitur belum tersedia". Error domain (mis. 404
+ * `MANDATE_NOT_FOUND`, 409 `PRICE_HIKE_NOT_ACTIVE`) diteruskan apa adanya.
+ */
+export function isMissingEndpoint(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return false;
+  return (e.status === 404 && e.code === 'ROUTE_NOT_FOUND') || e.status === 405 || e.status === 501;
+}
+
+async function notImplementedIfMissing<T>(p: Promise<T>, message: string): Promise<T> {
+  try {
+    return await p;
+  } catch (e) {
+    if (isMissingEndpoint(e)) throw new ApiError(501, 'NOT_IMPLEMENTED', message);
+    throw e;
+  }
+}
+
 export const apiRepos: Repos = {
   auth: {
     login: (body) => authApi.login(body),
@@ -29,10 +48,10 @@ export const apiRepos: Repos = {
     getCalendar: (month) => subscriptionsApi.getCalendar(month),
     getDetail: (id) => subscriptionsApi.getDetail(id),
     updateStatus: (id, status, reason) => subscriptionsApi.updateStatus(id, status, reason),
-    // TODO(BE-06): endpoint belum ada di BE.
-    acknowledgePriceHike: () => {
-      throw new ApiError(501, 'NOT_IMPLEMENTED', 'Fitur "Tetap Lanjutkan" belum didukung backend (BE-06)');
-    },
+    acknowledgePriceHike: (id) =>
+      notImplementedIfMissing(subscriptionsApi.acknowledgePriceHike(id), 'Fitur "Tetap Lanjutkan" belum didukung backend (BE-06)'),
+    createManualReminder: (body) =>
+      notImplementedIfMissing(subscriptionsApi.createManualReminder(body), 'Pengingat manual belum didukung backend (BE-13)'),
   },
   notifications: {
     list: (params) => notificationsApi.list(params),
