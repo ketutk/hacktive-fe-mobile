@@ -89,6 +89,7 @@ Because `react-native-biometrics` uses native Android Keystore and iOS Secure En
 3. Enroll a fingerprint inside the Android Emulator before testing biometrics:
    - Open Android **Settings → Security → Fingerprint** (or Pixel Imprint), set a screen PIN, and when prompted to touch the sensor:
    - Click the emulator sidebar **`...` (Extended Controls) → Fingerprint → Touch the Sensor** (or run `adb -e emu finger touch 1` in another terminal).
+   - Shortcut from the host: `adb shell locksettings set-pin <4-digit test PIN>`, then `adb shell am start -a android.settings.FINGERPRINT_ENROLL`, confirm the PIN, accept the Pixel Imprint screen, and run `adb -e emu finger touch 1` until "Fingerprint added". `adb -e emu finger touch 2` simulates an unenrolled finger. Five wrong fingers lock the emulator screen; unlock it with the test PIN.
 4. Build and launch the Development Client:
    ```powershell
    npx expo prebuild --platform android
@@ -173,7 +174,6 @@ npx expo config --type public
 | "Server tidak terjangkau" / "Tidak bisa terhubung ke server" on Android Emulator | Ensure the BE is running on port `3000`, `.env` uses `http://localhost:3000`, and `adb reverse tcp:3000 tcp:3000` is active (`adb reverse --list`). Re-run it after the emulator or adb daemon restarts. On Android 17, `10.0.2.2` fails if "nearby devices" permission was denied. |
 | `NETWORK_ERROR` on physical Android phone over HTTP | Verify phone and PC are on the same Wi-Fi, allow port `3000` in Windows Defender Firewall, or run `adb reverse tcp:3000 tcp:3000` with `http://localhost:3000`. |
 | `401 INVALID_BIOMETRIC_CHALLENGE` | Challenge expired (>120s) or `core-be` restarted (challenges are in-memory). Tap Authorize again to request a fresh challenge. |
-| "Perangkat ini belum terdaftar untuk verifikasi" after a BE database reset | The app still holds a local key the BE no longer knows. Clear app data (`adb shell pm clear id.co.bni.wondr.subsync.lite`) and sign in again |
 | `409 MANDATE_ALREADY_EXISTS` | An `ACTIVE` or `PAUSED` mandate already exists for `(userId, billerId, customerRefNumber)`. Pick a different biller or customer reference. |
 | Newly registered user has 0 accounts | The BE does not expose `POST /api/v1/accounts`. Use seeded `dimas.aditya@gmail.com` or insert a row in Oracle `ACCOUNTS` (see [`MVP_FEATURES.md`](./MVP_FEATURES.md)). |
 | Windows PowerShell blocks `npm`/`npx` scripts | Run inside `cmd.exe` or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` in PowerShell. |

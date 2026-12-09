@@ -7,6 +7,7 @@
  */
 import { Platform } from 'react-native';
 import type { BiometricAuthPayload } from '../api/biometrics.api';
+import { ApiError } from '../api/errors';
 import { isMock } from '../data/config';
 import { MOCK_PIN_SIGNATURE, store } from '../mocks/store';
 import { motion } from '../theme/tokens';
@@ -95,8 +96,22 @@ export const biometricGate = {
       throw new BiometricError('not_enrolled', 'Perangkat belum terdaftar untuk verifikasi biometrik');
     }
     try {
+      return await this.signOnce(userId);
+    } catch (e) {
+      // I-D: kunci lokal ada, tetapi BE tidak mengenalnya (dicabut, atau database BE direset).
+      // Daftarkan ulang (BE meng-upsert per deviceId) lalu ulangi sekali.
+      if (!(e instanceof ApiError && e.code === 'BIOMETRIC_DEVICE_NOT_FOUND')) throw e;
+      await this.enrollDevice(userId);
+      return this.signOnce(userId);
+    }
+  },
+
+  async signOnce(userId: number): Promise<BiometricAuthPayload> {
+    try {
       return await biometricService.signChallengeForMandate(`Verifikasi autodebet dengan ${this.label()}`, userId);
     } catch (e) {
+      // Gagal jaringan/BE saat meminta challenge bukan "biometrik tidak dikenali": teruskan ke penanganan error umum.
+      if (e instanceof ApiError) throw e;
       const msg = e instanceof Error ? e.message : '';
       throw new BiometricError(/cancel/i.test(msg) ? 'cancelled' : 'failed', msg || 'Verifikasi biometrik gagal');
     }

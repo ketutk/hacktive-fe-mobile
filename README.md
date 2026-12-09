@@ -192,11 +192,10 @@ Uji di mode API mengubah data BE: transaksi `RETRY_QUEUE` Ratna menjadi `SUCCESS
    ```bash
    npm run dev
    ```
-5. Hapus data app supaya sesi lama dan kunci biometrik lokal ikut bersih, lalu login ulang:
+5. Di app, login ulang bila diminta (sesi lama tidak berlaku lagi). Kunci biometrik yang tidak dikenal BE didaftarkan ulang otomatis saat aktivasi mandat berikutnya. Untuk mulai benar-benar bersih (onboarding biometrik muncul lagi), hapus data app:
    ```bash
    adb shell pm clear id.co.bni.wondr.subsync.lite
    ```
-   Tanpa langkah ini, app masih menganggap perangkat terdaftar padahal data perangkat di BE sudah terhapus, sehingga aktivasi mandat gagal dengan "Perangkat ini belum terdaftar untuk verifikasi".
 
 ### Mengatur saldo untuk edge case
 
