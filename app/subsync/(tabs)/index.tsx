@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccounts, useCalendar, useMandates } from '../../../src/hooks/queries';
+import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import {
   CATEGORY_FILTERS,
   countdownLabel,
@@ -38,6 +39,7 @@ export default function SubsyncDashboard() {
   const nextCal = useCalendar(shiftMonth(thisMonth, 1), { enabled: spans });
   const mandates = useMandates();
   const accounts = useAccounts();
+  const refreshControl = useScreenRefresh([cal, { ...nextCal, isEnabled: spans }, mandates, accounts]);
   const [filter, setFilter] = useState<(typeof CATEGORY_FILTERS)[number]['value']>('ALL');
   const [pause, setPause] = useState<PauseTarget | null>(null);
   const [cancel, setCancel] = useState<CancelTarget | null>(null);
@@ -77,7 +79,7 @@ export default function SubsyncDashboard() {
         />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 140, gap: 24 }} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 140, gap: 24 }} showsVerticalScrollIndicator={false}>
         <SummaryCard data={cal.data} loading={cal.isLoading} />
 
         {failed ? (

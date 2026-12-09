@@ -7,6 +7,7 @@ import { CancelMandateSheet, type CancelTarget } from '../../../src/features/sub
 import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
 import { NOTIF_FILTERS, matchesNotifFilter, notifKind, notifTime, type NotifFilter, type NotifKind } from '../../../src/features/subsync/history';
 import { useMandates, useMarkAllRead, useMarkRead, useNotifications } from '../../../src/hooks/queries';
+import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, palette, radius, statusTones } from '../../../src/theme';
 import { AppBar, Button, Card, EmptyState, ErrorBanner, FilterChips, Icon, Skeleton, Text, useToast, type IconName } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
@@ -34,6 +35,7 @@ export default function NotificationsScreen() {
   const markAll = useMarkAllRead();
   const [pause, setPause] = useState<PauseTarget | null>(null);
   const [cancel, setCancel] = useState<CancelTarget | null>(null);
+  const refreshControl = useScreenRefresh([list, mandates]);
 
   const now = getNow();
   const items = useMemo(() => (list.data?.items ?? []).filter((n) => matchesNotifFilter(n, filter)), [list.data, filter]);
@@ -83,7 +85,7 @@ export default function NotificationsScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppBar title="Notifikasi" back={() => router.replace('/home')} actions={unread > 0 ? [{ icon: 'check', label: 'Tandai semua dibaca', onPress: () => void onMarkAll() }] : undefined} />
       <FilterChips options={NOTIF_FILTERS} value={filter} onChange={setFilter} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: 24 }}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: 24 }}>
         {list.isError ? (
           <ErrorBanner title="Notifikasi belum bisa dimuat" error={list.error} onRetry={() => void list.refetch()} />
         ) : list.isLoading ? (

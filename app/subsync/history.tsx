@@ -6,6 +6,7 @@ import type { TransactionStatus } from '../../src/api/transactions.api';
 import { maskAccount } from '../../src/features/subsync/derive';
 import { groupTxByMonth, txChip } from '../../src/features/subsync/history';
 import { useTransactions } from '../../src/hooks/queries';
+import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, palette, radius } from '../../src/theme';
 import { AppBar, BillerLogo, Card, EmptyState, ErrorBanner, FilterChips, ListItem, Skeleton, StatusChip, Text } from '../../src/ui';
 import { formatDate } from '../../src/utils/date';
@@ -26,13 +27,14 @@ export default function HistoryScreen() {
   const { mandateId } = useLocalSearchParams<{ mandateId?: string }>();
   const [filter, setFilter] = useState<Filter>('ALL');
   const q = useTransactions({ mandateId: mandateId ? Number(mandateId) : undefined, status: filter === 'ALL' ? undefined : filter });
+  const refreshControl = useScreenRefresh([q]);
   const groups = useMemo(() => groupTxByMonth(q.data?.items ?? []), [q.data]);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppBar title="Riwayat Transaksi" back />
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 16 }}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 16 }}>
         {q.isError ? (
           <ErrorBanner title="Riwayat belum bisa dimuat" error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isLoading ? (
