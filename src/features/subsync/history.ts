@@ -48,13 +48,14 @@ export function failureLabel(t: FailureSource): string {
   if (t.failureCode) return FAILURE_LABELS[t.failureCode] ?? FAILURE_LABELS.UNKNOWN;
   const reason = t.failureReason;
   if (!reason) return 'Tidak diketahui';
+  // BE: "Max retry attempts exceeded (3): Partner … Timeout" → cek sebelum pola timeout.
+  if (/retr(y|ies)/i.test(reason)) return FAILURE_LABELS.MAX_RETRY_EXCEEDED;
   if (/insufficient/i.test(reason)) return 'Saldo tidak cukup';
   if (/timeout|timed out/i.test(reason)) return 'Biller tidak merespons';
   if (/maintenance/i.test(reason)) return 'Biller sedang perbaikan';
   if (/block|suspend/i.test(reason)) return 'Rekening tidak dapat didebet';
   if (/unavailable/i.test(reason)) return FAILURE_LABELS.PARTNER_UNAVAILABLE;
   if (/reject/i.test(reason)) return FAILURE_LABELS.PARTNER_REJECTED;
-  if (/retr(y|ies)/i.test(reason)) return FAILURE_LABELS.MAX_RETRY_EXCEEDED;
   // T-5: teks bebas BE (Inggris) yang tidak dikenali tidak ditampilkan mentah ke nasabah.
   return FAILURE_LABELS.UNKNOWN;
 }

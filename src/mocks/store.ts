@@ -224,7 +224,7 @@ export function createSeedState(now: Date = getNow()): MockState {
     notif(1, 1, 'SUBSCRIPTION', 'MANDATE_REMINDER', 'Pengingat debet: Netflix Standard', 'Netflix Standard (Rp186.000) akan didebet tanggal 28. Saldo kamu mencukupi.', hoursAgo(5), false, 'MANDATE', '2'),
     notif(2, 1, 'TRANSACTION', 'DEBIT_SUCCESS', 'Debet berhasil: Spotify Premium', 'Spotify Premium Rp56.490 (termasuk biaya admin Rp1.500) berhasil didebet dari rekening BNI Taplus Muda •••4321.', ago(7), true, 'TRANSACTION', '1'),
     notif(3, 2, 'SUBSCRIPTION', 'MANDATE_REMINDER', 'Pengingat debet: PLN Pascabayar', 'Tagihan PLN Pascabayar jatuh tempo tanggal 20. Saldo kamu mencukupi.', hoursAgo(20), false, 'MANDATE', '3'),
-    notif(4, 2, 'TRANSACTION', 'DEBIT_FAILED', 'Pembayaran PLN tertunda', 'Penagihan PLN Pascabayar gagal karena gangguan mitra dan akan dicoba ulang otomatis.', ago(1), true, 'TRANSACTION', '2'),
+    notif(4, 2, 'TRANSACTION', 'DEBIT_FAILED', 'Pembayaran PLN tertunda', 'Penagihan PLN Pascabayar gagal karena gangguan mitra dan akan dicoba ulang.', ago(1), true, 'TRANSACTION', '2'),
   ];
 
   const preferences: NotificationPreferenceDTO[] = [

@@ -6,6 +6,7 @@ import { Decimal } from 'decimal.js';
 import { groupByWeek, longDateLabel, mandateChip, monthGrid, shortDateLabel, todayKey, type CalendarItem } from '../../../src/features/subsync/derive';
 import { MandateRow } from '../../../src/features/subsync/MandateRow';
 import { useCalendar, useMandates, usePreferences } from '../../../src/hooks/queries';
+import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, categoryColors, categoryLabels, palette, radius, shadow, type CategoryKey } from '../../../src/theme';
 import { AppBar, Button, CalendarGrid, Card, EmptyState, ErrorBanner, Icon, MoneyText, SegmentedTabs, Skeleton, Text, type CalendarDot } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
@@ -37,6 +38,7 @@ export default function CalendarScreen() {
   const cal = useCalendar(month);
   const mandates = useMandates();
   const prefs = usePreferences();
+  const refreshControl = useScreenRefresh([cal, mandates]);
   const { year, month: m } = parseMonthKey(month);
 
   const items = cal.data?.items ?? [];
@@ -87,7 +89,7 @@ export default function CalendarScreen() {
       const official = shiftDateKey(i.effectiveDueDate, -reminderDays);
       return `Nominal resmi keluar ${formatDate(official, { withYear: false })} (H-${reminderDays})`;
     }
-    return `Didebet 05.05 WIB${reminderDays !== null ? ` · pengingat H-${reminderDays}` : ''}`;
+    return `Didebet 05.15 WIB${reminderDays !== null ? ` · pengingat H-${reminderDays}` : ''}`;
   }
 
   return (
@@ -96,7 +98,7 @@ export default function CalendarScreen() {
         <AppBar title="Kalender Tagihan" back={() => router.replace('/subsync')} />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 140, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 140, gap: 16 }} showsVerticalScrollIndicator={false}>
         {/* M04-1 */}
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Bulan sebelumnya" onPress={() => go(-1)} style={styles.arrow} hitSlop={6}>

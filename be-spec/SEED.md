@@ -63,7 +63,7 @@ Catatan beda dengan mock: mock memakai Netflix untuk skenario kenaikan tarif. Di
 | Dimas | SUBSCRIPTION | PRICE_HIKE_ALERT | Lonjakan tagihan: YouTube Premium | Tarif YouTube Premium naik 20,34% (Rp59.000 → Rp71.000). Cek rincian sebelum tanggal 12. | MANDATE · YouTube | N | now−3 jam | `seed-ntf-dimas-hike-youtube` |
 | Dimas | TRANSACTION | DEBIT_FAILED | Debet gagal: Netflix Standard | Saldo rekening tidak mencukupi sehingga debet dibatalkan. | TRANSACTION · Netflix FAILED | N | 2 hari lalu | `seed-ntf-dimas-failed-netflix` |
 | Ratna | SUBSCRIPTION | MANDATE_REMINDER | Pengingat debet: PLN Pascabayar | Tagihan PLN Pascabayar jatuh tempo tanggal 20. Saldo kamu mencukupi. | MANDATE · PLN | N | now−20 jam | `seed-ntf-ratna-reminder-pln` |
-| Ratna | TRANSACTION | DEBIT_FAILED | Pembayaran PLN tertunda | Penagihan PLN Pascabayar gagal karena gangguan mitra dan akan dicoba ulang otomatis. | TRANSACTION · PLN RETRY_QUEUE (seed lama) | Y | 1 hari lalu | `seed-ntf-ratna-retry-pln` |
+| Ratna | TRANSACTION | DEBIT_FAILED | Pembayaran PLN tertunda | Penagihan PLN Pascabayar gagal karena gangguan mitra dan akan dicoba ulang. | TRANSACTION · PLN RETRY_QUEUE (seed lama) | Y | 1 hari lalu | `seed-ntf-ratna-retry-pln` |
 
 - `channel: 'IN_APP'`, `deliveryStatus: 'SENT'`, `readAt` = `createdAt` bila `isRead='Y'`.
 - `referenceId` diisi id hasil insert (mandat/transaksi), jadi notifikasi di-seed **setelah** mandat dan transaksi.
