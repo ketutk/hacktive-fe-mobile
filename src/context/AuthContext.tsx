@@ -24,6 +24,8 @@ interface AuthContextValue {
   unlockFallbackToPassword: () => Promise<void>;
   setAppLock: (enabled: boolean) => Promise<void>;
   completeBiometricOnboarding: () => Promise<void>;
+  /** Tutup tawaran biometrik untuk sesi ini saja, tanpa menandai selesai: tampil lagi di login berikutnya (T-7). */
+  dismissBiometricOnboarding: () => void;
   /** Keluar tapi sesi tetap tersimpan; masuk lagi cukup dengan biometrik (dipakai bila unlock biometrik aktif). */
   lock: () => void;
   logout: () => Promise<void>;
@@ -151,6 +153,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setNeedsOnboarding(false);
   }, [user]);
 
+  const dismissBiometricOnboarding = useCallback(() => setNeedsOnboarding(false), []);
+
   const lock = useCallback(() => {
     qc.clear();
     setUser(null);
@@ -190,6 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         unlockFallbackToPassword,
         setAppLock,
         completeBiometricOnboarding,
+        dismissBiometricOnboarding,
         lock,
         logout,
         refreshUser,
