@@ -52,7 +52,11 @@ export function failureLabel(t: FailureSource): string {
   if (/timeout|timed out/i.test(reason)) return 'Biller tidak merespons';
   if (/maintenance/i.test(reason)) return 'Biller sedang perbaikan';
   if (/block|suspend/i.test(reason)) return 'Rekening tidak dapat didebet';
-  return reason;
+  if (/unavailable/i.test(reason)) return FAILURE_LABELS.PARTNER_UNAVAILABLE;
+  if (/reject/i.test(reason)) return FAILURE_LABELS.PARTNER_REJECTED;
+  if (/retr(y|ies)/i.test(reason)) return FAILURE_LABELS.MAX_RETRY_EXCEEDED;
+  // T-5: teks bebas BE (Inggris) yang tidak dikenali tidak ditampilkan mentah ke nasabah.
+  return FAILURE_LABELS.UNKNOWN;
 }
 
 /** Judul status di struk. */
@@ -75,11 +79,6 @@ export function mandateNumberOf(m: Pick<MandateDTO, 'mandateId' | 'createdAt' | 
   if (m.mandateNumber) return m.mandateNumber;
   const p = toWib(m.createdAt);
   return `MDT-${p.year}${pad2(p.month)}${pad2(p.day)}-${String(m.mandateId).padStart(4, '0')}`;
-}
-
-/** "a17e…9d02" dari kunci idempotensi panjang. */
-export function shortKey(key: string): string {
-  return key.length > 12 ? `${key.slice(0, 4)}…${key.slice(-4)}` : key;
 }
 
 /** Kelompok per bulan, urut terbaru dulu: [{ key: '2026-12', label: 'Desember 2026', items }]. */

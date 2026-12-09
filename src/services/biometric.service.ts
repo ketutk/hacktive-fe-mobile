@@ -213,7 +213,7 @@ export const biometricService = {
 
     const res = await LocalAuthentication.authenticateAsync({
       promptMessage,
-      cancelLabel: 'Use Password',
+      cancelLabel: 'Pakai password',
       disableDeviceFallback: false,
     });
     return res.success;

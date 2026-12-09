@@ -44,8 +44,12 @@ export function ConfirmMandateSheet({
 }) {
   const { user } = useAuth();
   const label = biometricGate.label();
+  /** Label di awal kalimat ("Sidik jari …"); `label()` Android huruf kecil untuk dipakai di tengah kalimat. */
+  const Label = label.charAt(0).toUpperCase() + label.slice(1);
   const [phase, setPhase] = useState<Phase>('confirm');
   const [attempts, setAttempts] = useState(0);
+  /** Biometrik tidak tersedia/terdaftar di perangkat: bukan percobaan gagal, jadi penghitung & "Coba Lagi" disembunyikan (T-2). */
+  const [unavailable, setUnavailable] = useState(false);
   const [failMsg, setFailMsg] = useState('');
   const [pinError, setPinError] = useState<string | undefined>();
   const [pinKey, setPinKey] = useState(0);
@@ -55,6 +59,7 @@ export function ConfirmMandateSheet({
     if (visible) {
       setPhase('confirm');
       setAttempts(0);
+      setUnavailable(false);
       setFailMsg('');
       setPinError(undefined);
     }
@@ -76,7 +81,7 @@ export function ConfirmMandateSheet({
         await submit(auth, method);
       } catch (e) {
         if (e instanceof ApiError && e.code === 'INVALID_BIOMETRIC_SIGNATURE') {
-          registerFailed(`${label} tidak dikenali. Mandat belum dibuat dan tidak ada dana yang terpotong.`);
+          registerFailed(`${Label} tidak dikenali. Mandat belum dibuat dan tidak ada dana yang terpotong.`);
           return;
         }
         onFatal(e);
@@ -85,7 +90,7 @@ export function ConfirmMandateSheet({
       setPhase('success');
       setTimeout(onDone, motion.success + 500);
     },
-    [submit, registerFailed, label, onFatal, onDone]
+    [submit, registerFailed, Label, onFatal, onDone]
   );
 
   const verify = useCallback(async () => {
@@ -100,15 +105,15 @@ export function ConfirmMandateSheet({
       if (e instanceof BiometricError) {
         if (e.kind === 'cancelled') setPhase('confirm');
         else if (e.kind === 'unavailable' || e.kind === 'not_enrolled') {
-          setAttempts(MAX_ATTEMPTS);
-          setFailMsg(`${label} belum tersedia di perangkat ini. Aktifkan di Pengaturan perangkat atau pakai PIN wondr.`);
+          setUnavailable(true);
+          setFailMsg(`${Label} belum tersedia di perangkat ini. Aktifkan di Pengaturan perangkat atau pakai PIN wondr.`);
           setPhase('failed');
-        } else registerFailed(`${label} tidak dikenali. Coba lagi.`);
+        } else registerFailed(`${Label} tidak dikenali. Coba lagi.`);
       } else onFatal(e);
     } finally {
       busy.current = false;
     }
-  }, [user, finish, registerFailed, label, onFatal]);
+  }, [user, finish, registerFailed, Label, onFatal]);
 
   const verifyPin = async (pin: string) => {
     if (pin === '000000') {
@@ -170,19 +175,21 @@ export function ConfirmMandateSheet({
             Verifikasi gagal
           </Text>
           <View style={{ alignSelf: 'stretch' }}>
-            <Banner tone="danger" message={attempts >= MAX_ATTEMPTS && !failMsg.includes('belum tersedia') ? `${label} tidak cocok ${MAX_ATTEMPTS} kali berturut-turut. Mandat ${summary.billerName} belum dibuat dan tidak ada dana yang terpotong.` : failMsg} />
+            <Banner tone="danger" message={!unavailable && attempts >= MAX_ATTEMPTS ? `${Label} tidak cocok ${MAX_ATTEMPTS} kali berturut-turut. Mandat ${summary.billerName} belum dibuat dan tidak ada dana yang terpotong.` : failMsg} />
           </View>
-          <View style={styles.tries}>
-            {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
-              <View key={i} style={[styles.tryDot, i < shown && { backgroundColor: palette.dangerStrong }]} />
-            ))}
-            <Text variant="caption" color={palette.gray600}>
-              Percobaan {shown} dari {MAX_ATTEMPTS}
-            </Text>
-          </View>
-          <View style={{ alignSelf: 'stretch', gap: 12 }}>
-            <Button label="Coba Lagi" icon="refresh" size="L" onPress={verify} />
-            {attempts >= MAX_ATTEMPTS ? <Button label="Gunakan PIN wondr" icon="key" variant="outline" size="L" onPress={openPin} /> : null}
+          {unavailable ? null : (
+            <View style={styles.tries}>
+              {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
+                <View key={i} style={[styles.tryDot, i < shown && { backgroundColor: palette.dangerStrong }]} />
+              ))}
+              <Text variant="caption" color={palette.gray600}>
+                Percobaan {shown} dari {MAX_ATTEMPTS}
+              </Text>
+            </View>
+          )}
+          <View style={{ alignSelf: 'stretch', gap: 12, marginTop: unavailable ? 16 : 0 }}>
+            {unavailable ? null : <Button label="Coba Lagi" icon="refresh" size="L" onPress={verify} />}
+            {unavailable || attempts >= MAX_ATTEMPTS ? <Button label="Gunakan PIN wondr" icon="key" variant="outline" size="L" onPress={openPin} /> : null}
           </View>
         </View>
       ) : null}

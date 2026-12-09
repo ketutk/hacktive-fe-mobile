@@ -34,6 +34,8 @@ export default function LoginScreen() {
   const { isLocked, unlockWithBiometrics, unlockFallbackToPassword } = useAuth();
   const [prompt, setPrompt] = useState<BiometricPromptState>('idle');
   const [failSheet, setFailSheet] = useState(false);
+  /** T-3: unlock gagal karena biometrik belum tersedia/terdaftar di perangkat, bukan karena tidak dikenali. */
+  const [bioUnavailable, setBioUnavailable] = useState(false);
   const bioLabel = biometricGate.label();
 
   async function onLogin() {
@@ -60,6 +62,7 @@ export default function LoginScreen() {
       await new Promise((r) => setTimeout(r, motion.biometricScan));
       setPrompt('idle');
     }
+    setBioUnavailable(!(await biometricGate.canUnlock()));
     setFailSheet(true);
   }
 
@@ -119,19 +122,27 @@ export default function LoginScreen() {
 
       <BiometricPrompt state={prompt} label={bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} />
 
-      <BottomSheet visible={failSheet} onClose={() => setFailSheet(false)} title={`${bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} tidak dikenali`}>
+      <BottomSheet
+        visible={failSheet}
+        onClose={() => setFailSheet(false)}
+        title={`${bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} ${bioUnavailable ? 'belum tersedia' : 'tidak dikenali'}`}
+      >
         <Text variant="body" color={palette.gray600}>
-          Coba pindai lagi, atau masuk dengan email dan password yang terdaftar.
+          {bioUnavailable
+            ? `${bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} belum aktif di perangkat ini. Aktifkan di Pengaturan perangkat, atau masuk dengan email dan password yang terdaftar.`
+            : 'Coba pindai lagi, atau masuk dengan email dan password yang terdaftar.'}
         </Text>
         <View style={{ gap: 12, marginTop: 24 }}>
-          <Button
-            label="Coba lagi"
-            icon="faceId"
-            onPress={() => {
-              setFailSheet(false);
-              void onLogin();
-            }}
-          />
+          {bioUnavailable ? null : (
+            <Button
+              label="Coba lagi"
+              icon="faceId"
+              onPress={() => {
+                setFailSheet(false);
+                void onLogin();
+              }}
+            />
+          )}
           <Button label="Masuk dengan email" variant="outline" onPress={() => void useEmail()} />
         </View>
       </BottomSheet>

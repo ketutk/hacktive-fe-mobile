@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CancelMandateSheet, type CancelTarget } from '../../src/features/subsync/CancelMandateSheet';
 import { PauseMandateDialog, type PauseTarget } from '../../src/features/subsync/PauseMandateDialog';
 import { maskAccount } from '../../src/features/subsync/derive';
-import { isInsufficient, mandateNumberOf, txChip, txDateTime } from '../../src/features/subsync/history';
+import { failureLabel, isInsufficient, mandateNumberOf, txChip, txDateTime } from '../../src/features/subsync/history';
 import { useAcknowledgePriceHike, useAccounts, useMandateDetail, usePreferences, useUpdateMandateStatus } from '../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../src/theme';
 import { AppBar, BillerLogo, BottomSheet, Button, Card, ErrorBanner, Icon, ListItem, Skeleton, StatusChip, Text, useToast, type IconName } from '../../src/ui';
@@ -270,7 +270,7 @@ export default function MandateDetailScreen() {
             </Card>
           ) : failing && last ? (
             <Card elevated style={{ padding: 16, gap: 16 }}>
-              <TimelineRow dot={palette.dangerStrong} title="Autodebet gagal" sub={`${txDateTime(last.executedAt)}${last.failureReason ? ` · ${last.failureReason}` : ''}`} />
+              <TimelineRow dot={palette.dangerStrong} title="Autodebet gagal" sub={`${txDateTime(last.executedAt)}${last.failureReason || last.failureCode ? ` · ${failureLabel(last)}` : ''}`} />
               {retryAt ? <TimelineRow dot={palette.gray300} title="Percobaan ulang terjadwal" sub={`${formatDate(retryAt)}, 05.05 WIB`} /> : null}
             </Card>
           ) : (
