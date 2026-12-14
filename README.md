@@ -156,6 +156,10 @@ npm run dev
 
 `db:setup` = buat user Oracle + migrasi + seed. Seed bersifat idempoten: menjalankannya lagi **tidak** mengembalikan data yang sudah berubah (lihat [Reset data demo](#reset-data-demo)).
 
+Setelah `git pull` di repo BE, jalankan `npm run db:migration` bila ada migrasi baru di `db/migrations/`. Contoh: PR BE #10 (belum di-merge per 14 Des 2026) menambah kolom jadwal maintenance di `BILLERS`; tanpa migrasi itu BE akan error saat membaca tabel biller.
+
+PR yang sama menambah `npm run db:seed:bulk` (opsional, setelah `db:seed`): 46 biller tambahan (sebagian MAINTENANCE/INACTIVE), 50 nasabah dengan riwayat 6 bulan. Berguna untuk menguji katalog dan riwayat yang panjang. Akun demo di bawah tidak berubah.
+
 ### Memicu job Admin Ops
 
 Web Admin di luar scope, jadi scheduler dan retry dipicu lewat skrip ini (login sebagai `budi.ops`; ubah dengan `API_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`):

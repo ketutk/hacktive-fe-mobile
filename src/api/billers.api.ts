@@ -18,6 +18,8 @@ export interface CustomerBiller {
   regexValidator: string | null;
   logoUrl: string | null;
   status: BillerStatus;
+  /** be-spec/BE-14.md: perkiraan aktif kembali (ISO) saat MAINTENANCE, null bila tidak dijadwalkan. BE lama tidak mengirimnya. */
+  maintenanceUntil?: string | null;
 }
 
 export interface BillInquiryResult {

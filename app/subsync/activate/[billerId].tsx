@@ -7,7 +7,7 @@ import type { BillInquiryResult } from '../../../src/api/billers.api';
 import { validateCustomerRef } from '../../../src/api/billers.api';
 import { ActivationErrorCard, type ActivationErrorKind } from '../../../src/features/subsync/ActivationErrorCard';
 import { ConfirmMandateSheet, type VerifyMethod } from '../../../src/features/subsync/ConfirmMandateSheet';
-import { billerSubtitle, billingDayFor, refInputFor } from '../../../src/features/subsync/activation';
+import { billerSubtitle, billingDayFor, maintenanceMessage, refInputFor } from '../../../src/features/subsync/activation';
 import { maskAccount } from '../../../src/features/subsync/derive';
 import { useAccounts, useBiller, useCreateManualReminder, useInquiry, useMandates, usePreferences, useRegisterMandate } from '../../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
@@ -157,7 +157,7 @@ export default function ActivateScreen() {
         ) : biller.isError || !b || !input ? (
           <Banner tone="danger" title="Layanan tidak ditemukan" message={biller.isError ? errorDetail(biller.error) : 'Layanan ini tidak tersedia.'} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
         ) : b.status !== 'ACTIVE' ? (
-          <Banner tone="warning" title={`${b.displayName} sedang perbaikan`} message="Layanan sedang dalam perbaikan. Coba lagi nanti." actionLabel="Kembali ke katalog" onAction={() => router.back()} />
+          <Banner tone="warning" title={`${b.displayName} sedang perbaikan`} message={maintenanceMessage(b, getNow())} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
         ) : (
           <View style={{ gap: 20 }}>
             <View style={styles.head}>
