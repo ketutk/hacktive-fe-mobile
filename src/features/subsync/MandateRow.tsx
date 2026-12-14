@@ -1,8 +1,8 @@
-import { View } from 'react-native';
-import { palette } from '../../theme';
-import { BillerLogo, MoneyText, StatusChip, Text } from '../../ui';
-import { ListItem } from '../../ui/ListItem';
-import type { ChipSpec } from './derive';
+import { View } from "react-native";
+import { palette } from "../../theme";
+import { BillerLogo, MoneyText, StatusChip, Text } from "../../ui";
+import { ListItem } from "../../ui/ListItem";
+import type { ChipSpec } from "./derive";
 
 /** Baris langganan: logo kategori, nama, sub-teks, nominal & chip di kanan. */
 export function MandateRow({
@@ -22,7 +22,7 @@ export function MandateRow({
   name: string;
   subtitle: string;
   amount: string;
-  /** Nominal DYNAMIC: tampilkan "±". */
+  /** Nominal DYNAMIC: tampilkan "±". Nominal 0 (belum ada tagihan, KNOWN-ISSUES #15) tampil "Menunggu tagihan". */
   approx?: boolean;
   chip?: ChipSpec;
   divider?: boolean;
@@ -31,23 +31,33 @@ export function MandateRow({
 }) {
   return (
     <ListItem
-      left={<BillerLogo category={category} billerCode={billerCode} size={44} />}
+      left={
+        <BillerLogo category={category} billerCode={billerCode} size={44} />
+      }
       title={name}
       subtitle={subtitle}
       divider={divider}
       subtitleLines={subtitleLines}
       onPress={onPress}
       right={
-        <View style={{ flexDirection: 'row' }}>
-          {approx ? (
-            <Text variant="title" color={palette.gray900}>
-              ±
-            </Text>
-          ) : null}
-          <MoneyText amount={amount} variant="title" />
-        </View>
+        approx && Number(amount) === 0 ? (
+          <Text variant="bodySm" color={palette.gray600}>
+            Menunggu tagihan
+          </Text>
+        ) : (
+          <View style={{ flexDirection: "row" }}>
+            {approx ? (
+              <Text variant="title" color={palette.gray900}>
+                ±
+              </Text>
+            ) : null}
+            <MoneyText amount={amount} variant="title" />
+          </View>
+        )
       }
-      rightSub={chip ? <StatusChip label={chip.label} tone={chip.tone} /> : undefined}
+      rightSub={
+        chip ? <StatusChip label={chip.label} tone={chip.tone} /> : undefined
+      }
     />
   );
 }

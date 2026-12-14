@@ -26,7 +26,8 @@ export default function ActivateScreen() {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { billerId: raw } = useLocalSearchParams<{ billerId: string }>();
+  // `ref`: diisi dari "Daftar Ulang" di detail mandat yang sudah dihentikan.
+  const { billerId: raw, ref: refParam } = useLocalSearchParams<{ billerId: string; ref?: string }>();
   const billerId = Number(raw);
 
   const biller = useBiller(billerId);
@@ -37,7 +38,7 @@ export default function ActivateScreen() {
   const register = useRegisterMandate();
   const manualReminder = useCreateManualReminder();
 
-  const [ref, setRef] = useState('');
+  const [ref, setRef] = useState(typeof refParam === 'string' ? refParam : '');
   const [result, setResult] = useState<BillInquiryResult | null>(null);
   const [inquiryError, setInquiryError] = useState<unknown>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -79,12 +80,14 @@ export default function ActivateScreen() {
       {
         onSuccess: (r) => setResult(r),
         onError: (e) => {
+          // Biller masuk maintenance setelah halaman dibuka: muat ulang statusnya supaya halaman berganti ke banner perbaikan.
+          if (errorCode(e) === 'BILLER_IN_MAINTENANCE') void biller.refetch();
           if (errorCode(e) === 'PARTNER_TIMEOUT') setFailure({ kind: 'timeout', origin: 'inquiry', at: formatTime(getNow()) });
           else setInquiryError(e);
         },
       }
     );
-  }, [b, valid, trimmed, inquiry]);
+  }, [b, valid, trimmed, inquiry, biller]);
 
   const submit = useCallback(
     async (auth: BiometricAuthPayload, method: VerifyMethod) => {
@@ -109,7 +112,10 @@ export default function ActivateScreen() {
     const code = errorCode(e);
     if (code === 'PARTNER_TIMEOUT') setFailure({ kind: 'timeout', origin: 'register', at: formatTime(getNow()) });
     else if (code === 'MANDATE_ALREADY_EXISTS') setFailure({ kind: 'duplicate', origin: 'register', at: formatTime(getNow()) });
-    else toast.show(errorMessage(e), 'error');
+    else {
+      if (code === 'BILLER_IN_MAINTENANCE') void biller.refetch();
+      toast.show(errorMessage(e), 'error');
+    }
   };
 
   const existing = (mandates.data ?? []).find((m) => m.billerId === billerId && m.customerRefNumber === trimmed && m.status !== 'TERMINATED');
