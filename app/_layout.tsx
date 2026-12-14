@@ -10,7 +10,7 @@ import { SessionExpiredSheet } from '../src/features/app/SessionExpiredSheet';
 import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';
-import { useAppStateFocus } from '../src/hooks/useScreenRefresh';
+import { QUERY_STALE_MS, useAppStateFocus } from '../src/hooks/useScreenRefresh';
 import { palette, useAppFonts } from '../src/theme';
 import { PushProvider, ToastProvider } from '../src/ui';
 
@@ -18,7 +18,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const queryClient = new QueryClient({
   queryCache: globalQueryCache,
-  defaultOptions: { queries: { retry: 1, staleTime: 15_000 } },
+  defaultOptions: { queries: { retry: 1, staleTime: QUERY_STALE_MS } },
 });
 
 /** Penjaga rute: belum login / terkunci → (auth)/login (M-01); sudah login → keluar dari (auth). */

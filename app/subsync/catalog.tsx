@@ -6,6 +6,7 @@ import type { BillerCategory, CustomerBiller } from '../../src/api/billers.api';
 import { billerSubtitle } from '../../src/features/subsync/activation';
 import { CATEGORY_FILTERS } from '../../src/features/subsync/derive';
 import { useBillers, useMandates } from '../../src/hooks/queries';
+import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, palette, radius } from '../../src/theme';
 import { AppBar, BillerLogo, Card, EmptyState, ErrorBanner, FilterChips, Icon, ListItem, Skeleton, StatusChip, Text, TextInput, useToast } from '../../src/ui';
 
@@ -26,6 +27,8 @@ export default function CatalogScreen() {
   // BE hanya mengembalikan satu status per permintaan; biller perbaikan diambil terpisah (M05-3).
   const maintenance = useBillers({ category, search: search.trim() || undefined, status: 'MAINTENANCE' });
   const mandates = useMandates();
+  // Q-A: status biller (MAINTENANCE) bisa berubah di BE saat katalog terbuka.
+  const refreshControl = useScreenRefresh([active, maintenance, mandates]);
 
   const registered = useMemo(() => {
     const map = new Map<number, number>();
@@ -33,8 +36,20 @@ export default function CatalogScreen() {
     return map;
   }, [mandates.data]);
 
-  const items: CustomerBiller[] = [...(active.data?.items ?? []), ...(maintenance.data?.items ?? [])];
-  const hasMaintenance = (maintenance.data?.items.length ?? 0) > 0;
+  // Dua kueri bisa diperbarui di waktu berbeda: biller yang baru berganti status sempat ada di keduanya
+  // (key ganda). Satu baris per biller, diambil dari kueri yang paling baru.
+  const items: CustomerBiller[] = useMemo(() => {
+    const activeItems = active.data?.items ?? [];
+    const downItems = maintenance.data?.items ?? [];
+    const downNewer = maintenance.dataUpdatedAt >= active.dataUpdatedAt;
+    const downIds = new Set(downItems.map((b) => b.billerId));
+    const activeIds = new Set(activeItems.map((b) => b.billerId));
+    return [
+      ...activeItems.filter((b) => !(downNewer && downIds.has(b.billerId))),
+      ...downItems.filter((b) => downNewer || !activeIds.has(b.billerId)),
+    ];
+  }, [active.data, active.dataUpdatedAt, maintenance.data, maintenance.dataUpdatedAt]);
+  const hasMaintenance = items.some((b) => b.status === 'MAINTENANCE');
   const loading = active.isLoading;
   const failed = active.isError ? active.error : null;
 
@@ -48,7 +63,7 @@ export default function CatalogScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppBar title="Tambah Autodebet" back />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
         <View style={{ paddingHorizontal: SCREEN_PADDING, gap: 12, paddingBottom: 12 }}>
           <TextInput value={search} onChangeText={setSearch} placeholder="Cari layanan atau tagihan" pill leftIcon="search" autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
         </View>

@@ -7,22 +7,23 @@ import type { MandateDTO } from '../../api/subscriptions.api';
 import type { StatusTone } from '../../theme';
 import { MONTHS_ID, MONTHS_ID_SHORT, diffDays, pad2, toDateKey, toWib } from '../../utils/date';
 import type { ChipSpec } from './derive';
+import { formatRp } from '../../utils/money';
 
-/** Chip status transaksi (M12-1), termasuk "Berhasil (dicoba ulang)". */
-export function txChip(t: Pick<TransactionDTO, 'status' | 'retryCount'>): ChipSpec {
+type FailureSource = Pick<TransactionDTO, 'failureReason'> & { failureCode?: FailureCode | null };
+
+/** Chip status transaksi (M12-1, PRD §5.3): "Berhasil (dicoba ulang)", "Gagal — Saldo tidak cukup". */
+export function txChip(t: Pick<TransactionDTO, 'status' | 'retryCount'> & Partial<FailureSource>): ChipSpec {
   switch (t.status) {
     case 'SUCCESS':
       return { label: t.retryCount > 0 ? 'Berhasil (dicoba ulang)' : 'Berhasil', tone: 'success' };
     case 'FAILED':
-      return { label: 'Gagal', tone: 'danger' };
+      return { label: isInsufficient({ failureReason: t.failureReason ?? null, failureCode: t.failureCode }) ? 'Gagal — Saldo tidak cukup' : 'Gagal', tone: 'danger' };
     case 'RETRY_QUEUE':
       return { label: 'Dicoba ulang', tone: 'warning' };
     default:
       return { label: 'Diproses', tone: 'neutral' };
   }
 }
-
-type FailureSource = Pick<TransactionDTO, 'failureReason'> & { failureCode?: FailureCode | null };
 
 /** Saldo kurang: pakai `failureCode` (be-spec/BE-10.md) bila ada, selain itu tebak dari teks bebas BE lama. */
 export const isInsufficient = (t: FailureSource) =>
@@ -48,13 +49,14 @@ export function failureLabel(t: FailureSource): string {
   if (t.failureCode) return FAILURE_LABELS[t.failureCode] ?? FAILURE_LABELS.UNKNOWN;
   const reason = t.failureReason;
   if (!reason) return 'Tidak diketahui';
+  // BE: "Max retry attempts exceeded (3): Partner … Timeout" → cek sebelum pola timeout.
+  if (/retr(y|ies)/i.test(reason)) return FAILURE_LABELS.MAX_RETRY_EXCEEDED;
   if (/insufficient/i.test(reason)) return 'Saldo tidak cukup';
   if (/timeout|timed out/i.test(reason)) return 'Biller tidak merespons';
   if (/maintenance/i.test(reason)) return 'Biller sedang perbaikan';
   if (/block|suspend/i.test(reason)) return 'Rekening tidak dapat didebet';
   if (/unavailable/i.test(reason)) return FAILURE_LABELS.PARTNER_UNAVAILABLE;
   if (/reject/i.test(reason)) return FAILURE_LABELS.PARTNER_REJECTED;
-  if (/retr(y|ies)/i.test(reason)) return FAILURE_LABELS.MAX_RETRY_EXCEEDED;
   // T-5: teks bebas BE (Inggris) yang tidak dikenali tidak ditampilkan mentah ke nasabah.
   return FAILURE_LABELS.UNKNOWN;
 }
@@ -140,4 +142,72 @@ export function notifTime(iso: string, now: Date): string {
   if (days <= 0) return `${pad2(p.hour)}.${pad2(p.minute)}`;
   if (days === 1) return `Kemarin ${pad2(p.hour)}.${pad2(p.minute)}`;
   return `${p.day} ${MONTHS_ID_SHORT[p.month - 1]}`;
+}
+
+// ---------- Teks inbox (M-11 / M-13) ----------
+export interface NotifText {
+  title: string;
+  body: string;
+  /** Pengingat yang menandai saldo belum cukup (`metadata.flags.balanceSufficient === false`). */
+  lowFunds: boolean;
+}
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : null);
+
+/** "56490.00" (BE) / "186.000" (teks seed) → angka desimal untuk `formatRp`. */
+function parseRp(raw: string): string {
+  return /^\d+\.\d{2}$/.test(raw) ? raw : raw.replace(/\./g, '').replace(',', '.');
+}
+
+/** Nama biller dari judul BE "Upcoming Auto-Debit: Spotify Premium". */
+const nameFromTitle = (title: string) => (title.includes(': ') ? title.slice(title.indexOf(': ') + 2) : title);
+
+/**
+ * Judul & isi notifikasi untuk nasabah. BE (`notifications.service.ts`, `transactions.service.ts`)
+ * menulis teks Inggris dengan nominal mentah ("Rp 56490.00"); FE menyusun ulang dari `metadata`
+ * bila ada, lalu dari pola teks BE. Notifikasi lain ditampilkan apa adanya.
+ */
+export function notifText(
+  n: Pick<NotificationDTO, 'eventType' | 'title' | 'body' | 'metadata'>,
+  mandate?: Pick<MandateDTO, 'billerName' | 'billingCycleDay'>
+): NotifText {
+  const billerName = mandate?.billerName;
+  const meta = (n.metadata ?? {}) as Record<string, unknown>;
+  const flags = (meta.flags ?? {}) as Record<string, unknown>;
+  const raw = { title: n.title, body: n.body, lowFunds: false };
+
+  if (n.eventType === 'MANDATE_REMINDER' || n.eventType === 'PRICE_HIKE_ALERT') {
+    const m = /^Rp ([\d.,]+) will be debited in (\d+) days? for (.+)\.$/.exec(n.body);
+    const total = typeof meta.totalEstimated === 'string' ? meta.totalEstimated : m ? parseRp(m[1]) : null;
+    const days = num(meta.daysBefore) ?? (m ? Number(m[2]) : null);
+    if (total === null || days === null) return raw;
+    const name = billerName ?? (m ? m[3] : nameFromTitle(n.title));
+    // Tanggal tagih mandat, bukan `createdAt + daysBefore`: notifikasi seed dan job yang dipicu Ops untuk tanggal lain dibuat di luar H-X.
+    const when = mandate ? `tanggal ${mandate.billingCycleDay}` : days === 0 ? 'hari ini' : `dalam ${days} hari`;
+    const lowFunds = flags.balanceSufficient === false;
+    const hike = n.eventType === 'PRICE_HIKE_ALERT' || flags.priceHikeDetected === true;
+    return {
+      title: lowFunds ? `Saldo kurang untuk ${name}` : hike ? `Tarif ${name} naik` : `Pengingat debet: ${name}`,
+      body: `${name} (${formatRp(total)}) akan didebet ${when}. ${
+        lowFunds ? 'Saldo rekeningmu belum cukup. Isi saldo sebelum tanggal debet agar autodebet tidak gagal.' : flags.balanceSufficient === true ? 'Saldo kamu mencukupi.' : ''
+      }`.trim(),
+      lowFunds,
+    };
+  }
+
+  if (n.eventType === 'DEBIT_SUCCESS' || n.eventType === 'DEBIT_FAILED') {
+    const ok = n.eventType === 'DEBIT_SUCCESS';
+    const name = billerName ?? nameFromTitle(n.title);
+    const amt = /Rp ([\d.,]+)/.exec(n.body);
+    const total = typeof meta.totalDebited === 'string' ? meta.totalDebited : amt ? parseRp(amt[1]) : null;
+    if (!/^Auto-Debit (Successful|Failed):/.test(n.title) || total === null) return raw;
+    if (ok) return { title: `${name} berhasil didebet`, body: `${formatRp(total)} berhasil didebet untuk ${name}. Struk tersedia.`, lowFunds: false };
+    const label = failureLabel({ failureReason: /failed \((.+)\)\.?$/.exec(n.body)?.[1] ?? null });
+    return {
+      title: `${name} gagal didebet`,
+      body: `Autodebet ${formatRp(total)} untuk ${name} gagal${label === FAILURE_LABELS.UNKNOWN ? '' : ` (${label.toLowerCase()})`}. Tidak ada dana yang terpotong.`,
+      lowFunds: false,
+    };
+  }
+  return raw;
 }

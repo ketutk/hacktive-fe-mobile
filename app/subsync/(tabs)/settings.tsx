@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../../src/context/AuthContext';
 import { usePreferences, useUpdatePreferences } from '../../../src/hooks/queries';
+import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { tokenStorage } from '../../../src/services/token-storage';
 import { SCREEN_PADDING, palette, radius } from '../../../src/theme';
 import { AppBar, Button, Card, ErrorBanner, ReminderPicker, Skeleton, Text, Toggle, useToast } from '../../../src/ui';
@@ -44,20 +45,23 @@ export default function SettingsScreen() {
     })();
   }, [user, hasPrefs, serverToggles]);
 
-  // Isi form dari server sekali saja (dan setelah simpan); refetch latar tidak boleh menimpa perubahan yang belum disimpan.
-  const hydrated = useRef(false);
+  // Form mengikuti nilai server terbaru (refetch saat fokus, I-E) selama pengguna belum mengubahnya;
+  // perubahan yang belum disimpan tidak ditimpa refetch latar.
+  const lastServer = useRef<{ reminder: ReminderChoice; hike: boolean; ereceipt?: boolean } | null>(null);
   useEffect(() => {
-    if (server && !hydrated.current) {
-      hydrated.current = true;
-      setReminder(server.reminder);
-      setHike(server.hike);
-      if (serverToggles) {
-        const next = prefs.data!.sendEReceipt!;
-        setSavedEreceipt(next);
-        setEreceipt(next);
-      }
+    if (!server) return;
+    const prev = lastServer.current;
+    const next = { ...server, ereceipt: serverToggles ? prefs.data!.sendEReceipt! : undefined };
+    lastServer.current = next;
+    if (!prev || reminder === prev.reminder) setReminder(next.reminder);
+    if (!prev || hike === prev.hike) setHike(next.hike);
+    if (next.ereceipt !== undefined && (!prev || prev.ereceipt === undefined || ereceipt === prev.ereceipt)) {
+      setSavedEreceipt(next.ereceipt);
+      setEreceipt(next.ereceipt);
     }
+    // Hanya bereaksi pada data server baru, bukan pada setiap ketukan pengguna.
   }, [server, serverToggles, prefs.data]);
+  const refreshControl = useScreenRefresh([prefs]);
 
   const dirty = !!server && (reminder !== server.reminder || hike !== server.hike || ereceipt !== savedEreceipt);
 
@@ -76,7 +80,7 @@ export default function SettingsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppBar title="Pengaturan Notifikasi" back={() => router.replace('/home')} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 24, gap: 16 }}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 24, gap: 16 }}>
         {prefs.isError ? (
           <ErrorBanner title="Pengaturan belum bisa dimuat" error={prefs.error} onRetry={() => void prefs.refetch()} />
         ) : prefs.isLoading ? (

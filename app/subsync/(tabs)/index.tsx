@@ -8,6 +8,7 @@ import {
   CATEGORY_FILTERS,
   countdownLabel,
   dueWithin,
+  lowFundsAlerts,
   maskAccount,
   mandateChip,
   needsAttention,
@@ -19,7 +20,7 @@ import { MandateRow } from '../../../src/features/subsync/MandateRow';
 import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
 import { SummaryCard } from '../../../src/features/subsync/SummaryCard';
 import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
-import { AlertCard, AppBar, Button, Card, EmptyState, ErrorBanner, FilterChips, Icon, SectionHeader, Skeleton, StatusChip, Text } from '../../../src/ui';
+import { AlertCard, AppBar, Button, Card, EmptyState, ErrorBanner, FilterChips, Icon, SectionHeader, Skeleton, StatusChip, Text, useToast } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';
 import { formatDate, shiftMonth, toWib, monthKey } from '../../../src/utils/date';
 import { formatPercent, formatRp } from '../../../src/utils/money';
@@ -27,6 +28,7 @@ import { formatPercent, formatRp } from '../../../src/utils/money';
 /** M-03 Dashboard SubSync · Figma 2-266, empty state 10-82 (M03-1…M03-6, M14-1). */
 export default function SubsyncDashboard() {
   const router = useRouter();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
   const now = getNow();
   const today = todayKey(now);
@@ -50,6 +52,17 @@ export default function SubsyncDashboard() {
     const a = accounts.data?.find((x) => x.accountId === accountId);
     return a ? maskAccount(a.accountNumber) : '';
   };
+  // PRD §5.3 "Saldo kurang (pengingat)": saldo rekening sumber vs debet 7 hari ke depan.
+  const low = useMemo(
+    () =>
+      lowFundsAlerts(
+        soon,
+        (id) => mandates.data?.find((m) => m.mandateId === id)?.accountId,
+        (id) => accounts.data?.find((a) => a.accountId === id)?.balance
+      ),
+    [soon, mandates.data, accounts.data]
+  );
+  const topUp = () => toast.show('Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.', 'info');
   const list = (mandates.data ?? []).filter((m) => m.status !== 'TERMINATED' && (filter === 'ALL' || m.category === filter));
   const noMandates = mandates.isSuccess && (mandates.data ?? []).filter((m) => m.status !== 'TERMINATED').length === 0;
 
@@ -102,11 +115,23 @@ export default function SubsyncDashboard() {
         ) : (
           <>
             {/* M03-3 Perlu dicek */}
-            {attention.length ? (
+            {attention.length || low.length ? (
               <View style={{ gap: 12 }}>
                 <SectionHeader title="Perlu dicek" />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: SCREEN_PADDING }} style={{ marginHorizontal: -SCREEN_PADDING }}>
                   <View style={{ width: SCREEN_PADDING - 12 }} />
+                  {low.map((a) => (
+                    <AlertCard
+                      key={`low-${a.mandateId}-${a.dueDate}`}
+                      kind="lowFunds"
+                      title={`Saldo kurang ${formatRp(a.shortfall)} untuk ${a.name} ${formatDate(a.dueDate, { withYear: false })}`}
+                      subtitle={`Tagihan ${formatRp(a.total)} · isi saldo sebelum tanggal debet`}
+                      actions={[
+                        { label: 'Top up / Transfer', primary: true, onPress: topUp },
+                        { label: 'Cek', onPress: () => openDetail(a.mandateId) },
+                      ]}
+                    />
+                  ))}
                   {attention.flatMap((i) => {
                     const cards = [];
                     if (i.priceHike?.detected) {
@@ -152,7 +177,13 @@ export default function SubsyncDashboard() {
                       approx={i.billingNature === 'DYNAMIC'}
                       divider={idx < soon.length - 1}
                       onPress={() => openDetail(i.mandateId)}
-                      chip={i.priceHike?.detected ? { label: 'Tarif naik', tone: 'warning' } : { label: countdownLabel(i.effectiveDueDate, today), tone: 'info' }}
+                      chip={
+                        low.some((a) => a.mandateId === i.mandateId)
+                          ? { label: 'Saldo kurang', tone: 'danger' }
+                          : i.priceHike?.detected
+                            ? { label: 'Tarif naik', tone: 'warning' }
+                            : { label: countdownLabel(i.effectiveDueDate, today), tone: 'info' }
+                      }
                     />
                   ))}
                 </Card>

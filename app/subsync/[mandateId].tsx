@@ -8,6 +8,8 @@ import { PauseMandateDialog, type PauseTarget } from '../../src/features/subsync
 import { maskAccount } from '../../src/features/subsync/derive';
 import { failureLabel, isInsufficient, mandateNumberOf, txChip, txDateTime } from '../../src/features/subsync/history';
 import { useAcknowledgePriceHike, useAccounts, useMandateDetail, usePreferences, useUpdateMandateStatus } from '../../src/hooks/queries';
+import { useLowFunds } from '../../src/hooks/useLowFunds';
+import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../src/theme';
 import { AppBar, BillerLogo, BottomSheet, Button, Card, ErrorBanner, Icon, ListItem, Skeleton, StatusChip, Text, useToast, type IconName } from '../../src/ui';
 import { getNow } from '../../src/utils/clock';
@@ -36,8 +38,11 @@ export default function MandateDetailScreen() {
   const detail = useMandateDetail(id);
   const accounts = useAccounts();
   const prefs = usePreferences();
+  // I-C: status debet bisa berubah di BE (batch 05.15, retry oleh Ops) saat layar ini terbuka.
+  const refreshControl = useScreenRefresh([detail, accounts]);
   const update = useUpdateMandateStatus();
   const ack = useAcknowledgePriceHike();
+  const lowAlerts = useLowFunds();
 
   const [pause, setPause] = useState<PauseTarget | null>(null);
   const [cancel, setCancel] = useState<CancelTarget | null>(null);
@@ -88,8 +93,11 @@ export default function MandateDetailScreen() {
   const balance = accounts.data?.find((a) => a.accountId === m.accountId)?.balance;
   const shortfall = failing && balance !== undefined ? Decimal.max(0, total.minus(balance)) : new Decimal(0);
   const lowFunds = failing && last && isInsufficient(last) && shortfall.gt(0);
-  const retryAt = failing && last ? new Date(new Date(last.executedAt).getTime() + 86_400_000) : null;
-  const retryPassed = !!retryAt && retryAt.getTime() <= now.getTime();
+  // BR-09: hanya RETRY_QUEUE yang dicoba ulang, dan itu dipicu Admin Ops (tanpa jadwal tetap). BR-07: saldo kurang tidak dicoba ulang.
+  const queued = failing && last?.status === 'RETRY_QUEUE';
+  // PRD §5.3 / User-Flow B4: pengingat saldo kurang sebelum debet (7 hari ke depan), di luar alur gagal M-16.
+  const upcomingLow = active && !failing ? lowAlerts.find((a) => a.mandateId === m.mandateId) : undefined;
+  const topUp = () => toast.show('Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.', 'info');
 
   const reminder = prefs.data ? toReminderChoice(prefs.data.daysBefore, prefs.data.isEnabled) : null;
   const history = m.amountHistory ?? [];
@@ -120,7 +128,7 @@ export default function MandateDetailScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <AppBar title="Detail Langganan" back actions={[{ icon: 'more', label: 'Menu lainnya', onPress: () => setMenu(true) }]} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 120, gap: 16 }}>
+      <ScrollView refreshControl={refreshControl} contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 120, gap: 16 }}>
         {/* Header */}
         {failing ? (
           <Card elevated style={{ padding: 16, gap: 14 }}>
@@ -139,7 +147,7 @@ export default function MandateDetailScreen() {
               <Text variant="h1" style={{ fontVariant: ['tabular-nums'] }}>
                 {formatRp(total)}
               </Text>
-              <StatusChip label={lowFunds ? 'Menunggu Top-Up' : 'Menunggu Percobaan Ulang'} tone="warning" />
+              <StatusChip label={queued ? 'Dicoba ulang' : lowFunds ? 'Saldo kurang' : 'Gagal bayar'} tone={queued ? 'warning' : 'danger'} />
             </View>
           </Card>
         ) : (
@@ -155,7 +163,7 @@ export default function MandateDetailScreen() {
             </Text>
             <Text variant="caption" color={palette.gray600} align="center">
               Didebet tiap tgl {m.billingCycleDay}
-              {m.status !== 'TERMINATED' ? ` · berikutnya ${formatDate(nextDue)}` : ''}
+              {active ? ` · berikutnya ${formatDate(nextDue)}` : ''}
             </Text>
           </Card>
         )}
@@ -163,17 +171,17 @@ export default function MandateDetailScreen() {
         {/* Alert kontekstual */}
         {failing ? (
           <>
-            {retryAt ? (
-              <Notice tone="warning" icon="clock" title={lowFunds ? 'Menunggu Top-Up' : 'Menunggu percobaan ulang'}>
-                {retryPassed
-                  ? 'Percobaan ulang otomatis sedang diproses. Hasilnya kami kabari lewat notifikasi.'
-                  : `Percobaan ulang otomatis ${formatDate(retryAt) === formatDate(new Date(now.getTime() + 86_400_000)) ? 'besok, ' : ''}${formatDate(retryAt)} pukul 05.05 WIB.`}
+            {queued ? (
+              <Notice tone="warning" icon="clock" title="Menunggu percobaan ulang">
+                Pembayaran ini masuk antrean dan akan dicoba ulang oleh BNI. Hasilnya kami kabari lewat notifikasi.
               </Notice>
             ) : null}
-            <Notice tone="danger" icon="alertCircle" title={lowFunds ? 'Saldo tidak mencukupi' : 'Pembayaran tertunda'}>
+            <Notice tone="danger" icon="alertCircle" title={lowFunds ? 'Saldo tidak mencukupi' : queued ? 'Pembayaran tertunda' : 'Autodebet gagal'}>
               {lowFunds
-                ? 'Autodebet hari ini dibatalkan agar saldo tidak minus. Tidak ada dana yang terpotong.'
-                : 'Biller sedang bermasalah sehingga debet belum berhasil. Kami coba ulang otomatis, dan tidak ada dana yang terpotong.'}
+                ? `Autodebet bulan ini dibatalkan agar saldo tidak minus dan tidak dicoba ulang otomatis. Tidak ada dana yang terpotong. Isi saldo sebelum ${formatDate(nextDue)} agar debet berikutnya berhasil.`
+                : queued
+                  ? 'Biller sedang bermasalah sehingga debet belum berhasil. Tidak ada dana yang terpotong.'
+                  : `${failureLabel(last!)}. Debet bulan ini tidak dicoba ulang otomatis, dan tidak ada dana yang terpotong.`}
             </Notice>
             {lowFunds && balance !== undefined ? (
               <Card elevated style={{ padding: 16, gap: 8 }}>
@@ -194,6 +202,11 @@ export default function MandateDetailScreen() {
           </>
         ) : (
           <>
+            {upcomingLow ? (
+              <Notice tone="danger" icon="wallet" title={`Saldo kurang ${formatRp(upcomingLow.shortfall)}`} action={{ label: 'Top up / Transfer', onPress: topUp }}>
+                {`Debet ${formatDate(upcomingLow.dueDate)} sebesar ${formatRp(upcomingLow.total)} belum tertutup saldo ${maskAccount(m.account.accountNumber)}. Bila tetap kurang di hari debet, autodebet dibatalkan dan tidak dicoba ulang otomatis.`}
+              </Notice>
+            ) : null}
             {hike ? (
               <Notice tone="warning" icon="trendUp" title={`Tarif naik ${formatPercent(hike.increasePercent)}`} action={{ label: ack.isPending ? 'Menyimpan…' : 'Tetap Lanjutkan', onPress: () => void keepHike() }}>
                 {formatRp(hike.previousAmount)} → {formatRp(hike.currentAmount)} mulai debet berikutnya. Setujui atau jeda dulu.
@@ -218,7 +231,7 @@ export default function MandateDetailScreen() {
           <InfoRow k="Rekening sumber" v={`${formatAccountType(m.account.accountType).replace(/^BNI /, '')} ${maskAccount(m.account.accountNumber)}`} />
           <InfoRow k="Pengingat" v={reminder ? reminderLabel(reminder) : '…'} onPress={() => router.push('/subsync/settings')} />
           <InfoRow k="Peringatan tarif naik" v={prefs.data ? (prefs.data.alertOnPriceHike ? 'Aktif' : 'Nonaktif') : '…'} onPress={() => router.push('/subsync/settings')} />
-          <InfoRow k="Mandat terverifikasi" v={m.isBiometricVerified ? `Face ID · ${formatDate(m.createdAt)}` : 'Belum'} color={m.isBiometricVerified ? statusTones.success.fg : undefined} />
+          <InfoRow k="Mandat terverifikasi" v={m.isBiometricVerified ? `Biometrik · ${formatDate(m.createdAt)}` : 'Belum'} color={m.isBiometricVerified ? statusTones.success.fg : undefined} />
           <InfoRow k="No. mandat" v={number} last />
         </Card>
 
@@ -260,13 +273,13 @@ export default function MandateDetailScreen() {
           {m.recentTransactions.length === 0 ? (
             <Card style={{ padding: 16 }}>
               <Text variant="bodySm" color={palette.gray600}>
-                Belum ada pembayaran. Debet pertama {formatDate(nextDue)}.
+                Belum ada pembayaran.{active ? ` Debet pertama ${formatDate(nextDue)}.` : ''}
               </Text>
             </Card>
           ) : failing && last ? (
             <Card elevated style={{ padding: 16, gap: 16 }}>
               <TimelineRow dot={palette.dangerStrong} title="Autodebet gagal" sub={`${txDateTime(last.executedAt)}${last.failureReason || last.failureCode ? ` · ${failureLabel(last)}` : ''}`} />
-              {retryAt ? <TimelineRow dot={palette.gray300} title="Percobaan ulang terjadwal" sub={`${formatDate(retryAt)}, 05.05 WIB`} /> : null}
+              {queued ? <TimelineRow dot={palette.gray300} title="Menunggu percobaan ulang" sub="Dicoba ulang oleh BNI · hasilnya dikabari lewat notifikasi" /> : null}
             </Card>
           ) : (
             <Card elevated style={{ paddingHorizontal: 16 }}>
@@ -302,7 +315,7 @@ export default function MandateDetailScreen() {
           <Button label="Daftar Ulang" size="L" onPress={() => router.push({ pathname: '/subsync/activate/[billerId]', params: { billerId: String(m.billerId) } })} />
         ) : lowFunds ? (
           <View style={{ gap: 12 }}>
-            <Button label="Top Up / Pindah Saldo Sekarang" icon="wallet" size="L" onPress={() => toast.show('Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.', 'info')} />
+            <Button label="Top Up / Pindah Saldo Sekarang" icon="wallet" size="L" onPress={topUp} />
           </View>
         ) : (
           <View style={styles.footerRow}>

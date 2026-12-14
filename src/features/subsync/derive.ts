@@ -4,6 +4,7 @@
  */
 import { categoryLabels, type CategoryKey, type StatusTone } from '../../theme';
 import type { CalendarView } from '../../data/types';
+import Decimal from 'decimal.js';
 import { DAYS_ID, MONTHS_ID_SHORT, diffDays, parseMonthKey, toDateKey, toWib } from '../../utils/date';
 
 export type CalendarItem = CalendarView['items'][number];
@@ -72,6 +73,43 @@ export function dueWithin(items: CalendarItem[], today: string, days: number): C
       return n >= 0 && n <= days;
     })
     .sort((a, b) => a.effectiveDueDate.localeCompare(b.effectiveDueDate));
+}
+
+export interface LowFundsAlert {
+  mandateId: number;
+  name: string;
+  dueDate: string;
+  /** Tagihan + biaya admin */
+  total: string;
+  /** Bagian tagihan ini yang tidak tertutup saldo (> 0) */
+  shortfall: string;
+}
+
+/**
+ * PRD §5.3 "Saldo kurang (pengingat)" / BR-07: debet dalam jendela `soon` (hasil `dueWithin`) yang tidak
+ * tertutup saldo rekening sumbernya. Saldo dipakai berurutan per rekening sesuai tanggal debet, jadi
+ * kekurangan tagihan kedua sudah memperhitungkan tagihan pertama. Mandat tanpa rekening/saldo yang
+ * diketahui dilewati; item gagal/antrean ulang ditangani alur M-16.
+ */
+export function lowFundsAlerts(
+  soon: CalendarItem[],
+  accountIdOf: (mandateId: number) => number | undefined,
+  balanceOf: (accountId: number) => string | undefined
+): LowFundsAlert[] {
+  const used = new Map<number, Decimal>();
+  const out: LowFundsAlert[] = [];
+  for (const i of soon) {
+    if (i.paymentStatus === 'FAILED' || i.paymentStatus === 'RETRY_QUEUE') continue;
+    const acc = accountIdOf(i.mandateId);
+    const bal = acc === undefined ? undefined : balanceOf(acc);
+    if (acc === undefined || bal === undefined) continue;
+    const total = new Decimal(i.estimatedTotal);
+    const need = (used.get(acc) ?? new Decimal(0)).plus(total);
+    used.set(acc, need);
+    const short = Decimal.min(total, Decimal.max(0, need.minus(bal)));
+    if (short.gt(0)) out.push({ mandateId: i.mandateId, name: i.displayName, dueDate: i.effectiveDueDate, total: total.toFixed(2), shortfall: short.toFixed(2) });
+  }
+  return out;
 }
 
 /** Dua bulan berturut-turut dibutuhkan bila jendela 7 hari melewati akhir bulan. */

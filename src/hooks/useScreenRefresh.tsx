@@ -11,6 +11,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, RefreshControl } from 'react-native';
 import { palette } from '../theme';
 
+/** `staleTime` default React Query app (dipakai `_layout.tsx`). */
+export const QUERY_STALE_MS = 15_000;
+
 export function useAppStateFocus() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -19,7 +22,15 @@ export function useAppStateFocus() {
   }, []);
 }
 
-type Refetchable = Pick<UseQueryResult, 'refetch' | 'isStale'> & { isEnabled?: boolean };
+type Refetchable = Pick<UseQueryResult, 'refetch' | 'dataUpdatedAt' | 'isError'> & { isEnabled?: boolean };
+
+/**
+ * Dihitung saat fokus, bukan dari `isStale` hasil render terakhir: layar di belakang tumpukan tidak
+ * di-render ulang, jadi `isStale` miliknya bisa tetap `false` walau datanya sudah lama (I-E).
+ */
+function needsRefetch(q: Refetchable): boolean {
+  return q.isError || Date.now() - q.dataUpdatedAt >= QUERY_STALE_MS;
+}
 
 export function useScreenRefresh(queries: Refetchable[]) {
   const ref = useRef(queries);
@@ -34,7 +45,7 @@ export function useScreenRefresh(queries: Refetchable[]) {
         mounted.current = true;
         return;
       }
-      for (const q of ref.current) if (q.isStale && q.isEnabled !== false) void q.refetch();
+      for (const q of ref.current) if (q.isEnabled !== false && needsRefetch(q)) void q.refetch();
     }, [])
   );
 
