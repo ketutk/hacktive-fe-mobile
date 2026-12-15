@@ -50,12 +50,20 @@ export async function configurePush(): Promise<void> {
   }
 }
 
-/** Minta izin bila belum pernah ditanya. Mengembalikan `true` bila notifikasi boleh tampil. */
-export async function ensurePushPermission(): Promise<boolean> {
+const PERMISSION_ASKED_PREF = 'push_permission_asked';
+
+/**
+ * Mengembalikan `true` bila notifikasi boleh tampil. Dialog sistem hanya ditampilkan sekali per
+ * instalasi (`ask`), supaya nasabah yang memilih "Don't allow" tidak ditanya lagi setiap buka kunci.
+ * Izin bisa diberikan belakangan lewat Pengaturan Android; registrasi berikutnya akan mengambilnya.
+ */
+export async function ensurePushPermission(ask = true): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
-  if (!current.canAskAgain) return false;
+  if (!ask || !current.canAskAgain) return false;
+  if (await tokenStorage.getPref(PERMISSION_ASKED_PREF)) return false;
+  await tokenStorage.setPref(PERMISSION_ASKED_PREF, '1');
   const asked = await Notifications.requestPermissionsAsync();
   return asked.granted;
 }
@@ -111,7 +119,9 @@ export async function scheduleLocalPush(
 ): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   await configurePush();
-  if (!(await ensurePushPermission())) return false;
+  // Menu dev: boleh menampilkan dialog izin lagi (Android masih mengizinkan sekali lagi).
+  const perm = await Notifications.getPermissionsAsync();
+  if (!perm.granted && !(perm.canAskAgain && (await Notifications.requestPermissionsAsync()).granted)) return false;
   await Notifications.scheduleNotificationAsync({
     content: { ...content, sound: 'default' },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId },
@@ -119,15 +129,36 @@ export async function scheduleLocalPush(
   return true;
 }
 
-/** Dipanggil saat logout, selagi access token masih berlaku. Gagal tidak menghalangi logout. */
+/** Batas waktu `DELETE` saat keluar, supaya tombol Keluar tidak menunggu 15 detik di jaringan lambat. */
+const DEACTIVATE_TIMEOUT_MS = 5_000;
+
+/**
+ * Dipanggil saat logout / "Masuk dengan email", selagi sesi masih ada. Bila BE gagal dihubungi,
+ * token dimatikan di sisi perangkat (`forgetPushToken`) supaya push nasabah ini tidak tampil lagi.
+ */
 export async function unregisterPushToken(): Promise<void> {
   const id = await tokenStorage.getPushDeviceTokenId();
   if (id === null) return;
   try {
-    await repos.notifications.deactivateDeviceToken(id);
-  } catch {
-    // Token yang tertinggal aktif hanya membuat push terkirim ke perangkat yang sudah keluar.
-  } finally {
+    await repos.notifications.deactivateDeviceToken(id, { timeoutMs: DEACTIVATE_TIMEOUT_MS });
     await tokenStorage.setPushDeviceTokenId(null);
+  } catch {
+    await forgetPushToken();
+  }
+}
+
+/**
+ * Sesi berakhir tanpa logout (refresh token kedaluwarsa/dicabut): BE tidak bisa dipanggil lagi atas
+ * nama nasabah ini, jadi token FCM/APNs perangkat dicabut. Push berikutnya ke token Expo lama ditolak
+ * (`DeviceNotRegistered`) dan tidak tampil di layar kunci. Login berikutnya mendaftarkan token baru.
+ */
+export async function forgetPushToken(): Promise<void> {
+  if ((await tokenStorage.getPushDeviceTokenId()) === null) return;
+  await tokenStorage.setPushDeviceTokenId(null);
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
+  try {
+    await Notifications.unregisterForNotificationsAsync();
+  } catch {
+    // Tanpa FCM/APNs tidak ada yang perlu dicabut.
   }
 }

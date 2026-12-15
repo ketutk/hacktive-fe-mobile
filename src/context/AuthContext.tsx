@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { setOnSessionExpiredHandler } from '../api/client';
 import type { CustomerProfile } from '../api/auth.api';
 import { repos } from '../data';
 import { biometricGate } from '../services/biometric-gate';
-import { unregisterPushToken } from '../services/push.service';
+import { forgetPushToken, unregisterPushToken } from '../services/push.service';
 import { tokenStorage } from '../services/token-storage';
 import { isNetworkError } from '../utils/errors';
 
@@ -45,13 +45,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [needsBiometricOnboarding, setNeedsOnboarding] = useState(false);
 
   const [sessionExpired, setSessionExpired] = useState(false);
+  // true selama nasabah sendiri yang mengakhiri sesi (Keluar / Masuk dengan email): token yang ternyata
+  // sudah kedaluwarsa saat itu bukan alasan menampilkan "Sesi berakhir".
+  const endingSession = useRef(false);
 
   // Tampilkan sheet di layar yang sedang dibuka; pindah ke login baru setelah pengguna mengonfirmasi.
   const handleSessionExpired = useCallback(() => {
+    if (endingSession.current) return;
     setSessionExpired(true);
   }, []);
 
   const acknowledgeSessionExpired = useCallback(() => {
+    void forgetPushToken();
     qc.clear();
     setSessionExpired(false);
     setNeedsOnboarding(false);
@@ -88,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         await tokenStorage.clearSession();
+        await forgetPushToken();
         if (active) {
           setUser(null);
           setIsLocked(false);
@@ -135,6 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Gangguan koneksi bukan alasan menghapus sesi; biarkan layar menampilkan pesannya.
       if (isNetworkError(e)) throw e;
       await tokenStorage.clearSession();
+      await forgetPushToken();
       setUser(null);
       setIsLocked(false);
       return false;
@@ -142,9 +149,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [qc, appLockEnabled]);
 
   const unlockFallbackToPassword = useCallback(async () => {
-    await tokenStorage.clearSession();
-    setUser(null);
-    setIsLocked(false);
+    endingSession.current = true;
+    try {
+      // Bisa jadi nasabah lain yang akan masuk: push milik sesi ini dihentikan dulu.
+      await unregisterPushToken();
+      await tokenStorage.clearSession();
+    } finally {
+      endingSession.current = false;
+      setSessionExpired(false);
+      setUser(null);
+      setIsLocked(false);
+    }
   }, []);
 
   const setAppLock = useCallback(async (enabled: boolean) => {
@@ -166,12 +181,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [qc]);
 
   const logout = useCallback(async () => {
+    endingSession.current = true;
     try {
-      // I-02/I-12: nonaktifkan token push selagi access token masih berlaku.
+      // I-02/I-12: nonaktifkan token push selagi access token masih berlaku. Refresh token dibaca
+      // sesudahnya karena DELETE bisa memicu refresh (rotasi token).
       await unregisterPushToken();
       const refreshToken = await tokenStorage.getRefreshToken();
       await repos.auth.logout(refreshToken ?? '').catch(() => {});
     } finally {
+      endingSession.current = false;
+      setSessionExpired(false);
       await tokenStorage.clearSession();
       qc.clear();
       setUser(null);

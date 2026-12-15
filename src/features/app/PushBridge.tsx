@@ -2,12 +2,12 @@
  * I-12: jembatan push notification ↔ app.
  *  - Setelah login (bukan terkunci, onboarding biometrik selesai): minta izin dan daftarkan token.
  *  - Notifikasi diketuk (app terbuka, di latar, atau dibuka dari mati): buka layar tujuan.
- *    Bila app terkunci, tujuan disimpan dan dibuka setelah buka kunci.
+ *    Bila app terkunci, tujuan disimpan dan dibuka setelah buka kunci; dibuang bila sesi berakhir.
  *  - Notifikasi masuk saat app terbuka: muat ulang inbox & badge.
  */
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
-import { useRouter, type Href } from 'expo-router';
+import { useRouter, useSegments, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
@@ -20,21 +20,31 @@ export function PushBridge() {
   return <PushBridgeNative />;
 }
 
+/** Ketukan yang menunggu sampai app siap (terbuka kuncinya dan sudah di luar layar login). */
+interface PendingTap {
+  href: Href;
+  notificationId?: number;
+}
+
 function PushBridgeNative() {
-  const { user, isLocked, needsBiometricOnboarding } = useAuth();
+  const { user, isLoading, isLocked, needsBiometricOnboarding } = useAuth();
   const router = useRouter();
+  const segments = useSegments() as string[];
   const qc = useQueryClient();
   const registeredFor = useRef<number | null>(null);
   const handled = useRef<string | null>(null);
-  const [pending, setPending] = useState<Href | null>(null);
+  const [pending, setPending] = useState<PendingTap | null>(null);
   const ready = !!user && !isLocked;
+  // Sesi benar-benar tidak ada (logout, "Masuk dengan email", sesi berakhir, atau belum pernah login).
+  // Beda dengan terkunci: `lock()` juga mengosongkan `user`, tetapi sesinya masih milik nasabah yang sama.
+  const signedOut = !isLoading && !user && !isLocked;
 
   useEffect(() => {
     void configurePush();
   }, []);
 
-  // Daftar token sekali per nasabah per sesi app. Ditunda sampai sheet onboarding biometrik selesai
-  // supaya dialog izin sistem tidak menumpuk di atasnya.
+  // Daftar token sekali per nasabah per sesi. Ditunda sampai sheet onboarding biometrik selesai
+  // supaya dialog izin sistem tidak menumpuk di atasnya. Kunci app tidak memicu pendaftaran ulang.
   useEffect(() => {
     if (!ready || needsBiometricOnboarding || !user) return;
     if (registeredFor.current === user.userId) return;
@@ -44,19 +54,13 @@ function PushBridgeNative() {
     });
   }, [ready, needsBiometricOnboarding, user]);
 
-  // Keluar (logout / sesi dibersihkan): lupakan registrasi dan tujuan yang tertunda, supaya nasabah
-  // berikutnya di HP ini tidak dibawa ke struk milik orang lain. Hanya saat transisi masuk → keluar,
-  // bukan saat bootstrap (user masih null ketika app dibuka dari ketukan notifikasi).
-  const hadUser = useRef(false);
+  // Tujuan yang tertunda hanya untuk nasabah yang sesinya sedang terkunci. Begitu sesi hilang, nasabah
+  // berikutnya di HP ini tidak boleh dibawa ke struk milik orang lain.
   useEffect(() => {
-    if (user) {
-      hadUser.current = true;
-    } else if (hadUser.current) {
-      hadUser.current = false;
-      registeredFor.current = null;
-      setPending(null);
-    }
-  }, [user]);
+    if (!signedOut) return;
+    registeredFor.current = null;
+    setPending(null);
+  }, [signedOut]);
 
   // Ketukan notifikasi, termasuk yang membuka app dari keadaan mati.
   const response = Notifications.useLastNotificationResponse();
@@ -66,24 +70,23 @@ function PushBridgeNative() {
     if (handled.current === key) return;
     handled.current = key;
     const data = parsePushData(response.notification.request.content.data);
-    setPending(hrefForPush(data));
-    if (data.notificationId) {
+    setPending({ href: hrefForPush(data), notificationId: data.notificationId });
+  }, [response]);
+
+  // Buka tujuan setelah penjaga rute memindahkan layar login → beranda, lalu tandai dibaca. Tidak ada
+  // panggilan BE sebelum kunci dibuka.
+  const inAuth = segments[0] === '(auth)' || segments.length === 0;
+  useEffect(() => {
+    if (!pending || !ready || inAuth) return;
+    setPending(null);
+    router.push(pending.href);
+    if (pending.notificationId) {
       void repos.notifications
-        .markRead(data.notificationId)
+        .markRead(pending.notificationId)
         .then(() => qc.invalidateQueries({ queryKey: ['notifications'] }))
         .catch(() => {});
     }
-  }, [response, qc]);
-
-  useEffect(() => {
-    if (!pending || !ready) return;
-    // Beri waktu penjaga rute memindahkan layar login → home lebih dulu.
-    const t = setTimeout(() => {
-      router.push(pending);
-      setPending(null);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [pending, ready, router]);
+  }, [pending, ready, inAuth, router, qc]);
 
   // Notifikasi tiba saat app di depan: inbox dan badge langsung ikut.
   useEffect(() => {

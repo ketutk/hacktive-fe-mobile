@@ -140,8 +140,10 @@ export const notificationsApi = {
   },
 
   /** Menonaktifkan token (BE tidak menghapus baris). Dipakai saat logout. */
-  async deactivateDeviceToken(deviceTokenId: number): Promise<DeviceTokenDTO> {
-    const res = await apiClient.delete<ApiSuccessResponse<DeviceTokenDTO>>(`/notifications/device-tokens/${deviceTokenId}`);
+  async deactivateDeviceToken(deviceTokenId: number, opts?: { timeoutMs?: number }): Promise<DeviceTokenDTO> {
+    const res = await apiClient.delete<ApiSuccessResponse<DeviceTokenDTO>>(`/notifications/device-tokens/${deviceTokenId}`, {
+      timeout: opts?.timeoutMs,
+    });
     return res.data.data;
   },
 };

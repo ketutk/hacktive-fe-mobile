@@ -88,7 +88,7 @@ export interface NotificationsRepo {
   /** I-12: daftarkan token push perangkat ini untuk nasabah yang login. */
   registerDeviceToken(body: RegisterDeviceTokenRequest): Promise<DeviceTokenDTO>;
   /** I-12/I-02: nonaktifkan token saat logout supaya push tidak dikirim ke perangkat yang sudah keluar. */
-  deactivateDeviceToken(deviceTokenId: number): Promise<DeviceTokenDTO>;
+  deactivateDeviceToken(deviceTokenId: number, opts?: { timeoutMs?: number }): Promise<DeviceTokenDTO>;
 }
 
 export interface TransactionsRepo {
