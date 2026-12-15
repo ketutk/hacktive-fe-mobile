@@ -57,11 +57,15 @@ npm install
 cp .env.example .env
 ```
 
-Build dev client sekali (ulangi bila dependensi native berubah):
+Build dev client sekali (ulangi bila dependensi native berubah, terakhir: `expo-notifications` di I-12):
 
 ```bash
 npx expo run:android
 ```
+
+`expo prebuild` membuat ulang folder `android/` dan menghapus `android/local.properties`. Bila build gagal dengan "SDK location not found", set `ANDROID_HOME` (macOS: `$HOME/Library/Android/sdk`).
+
+Push notification dari server butuh `google-services.json` (FCM) di build. Tanpa file itu app tetap jalan: izin notifikasi diminta, token push dilewati, dan notifikasi tetap terbaca di inbox.
 
 Setelah itu cukup jalankan Metro. Variabel `EXPO_PUBLIC_*` ditanam saat bundling, jadi setiap `.env` berubah, jalankan ulang dengan `--clear`:
 
@@ -124,7 +128,7 @@ Tekan lama logo wondr di layar login atau di Beranda. Menu hanya ada bila modul 
 | Persona | Masuk sebagai Dimas atau Ratna |
 | Hari ini | Geser tanggal app (−1, +1, +7 hari, Asli) untuk menguji pengingat dan jatuh tempo |
 | Skenario | Tarif naik, Debet gagal (saldo kurang), Riwayat 6 bulan, Rekening kedua, Saldo kurang, Biller perbaikan, Nasabah baru (tanpa mandat), Biller timeout, Langganan duplikat, Biometrik gagal, Koneksi putus, Sesi berakhir |
-| Simulasi | Notifikasi push: pengingat debet, debet berhasil, tarif naik |
+| Simulasi | Push simulasi (kartu di dalam app): pengingat debet, debet berhasil, tarif naik. **Notifikasi HP dari inbox (5 dtk)**: notifikasi Android sungguhan berisi data seperti push BE, untuk menguji ketuk → struk/detail langganan |
 | Reset data mock | Kembali ke data awal |
 
 ## Pemeriksaan

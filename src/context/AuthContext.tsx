@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { setOnSessionExpiredHandler } from '../api/client';
 import type { CustomerProfile } from '../api/auth.api';
 import { repos } from '../data';
 import { biometricGate } from '../services/biometric-gate';
+import { forgetPushToken, unregisterPushToken } from '../services/push.service';
 import { tokenStorage } from '../services/token-storage';
 import { isNetworkError } from '../utils/errors';
 
@@ -44,13 +45,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [needsBiometricOnboarding, setNeedsOnboarding] = useState(false);
 
   const [sessionExpired, setSessionExpired] = useState(false);
+  // true selama nasabah sendiri yang mengakhiri sesi (Keluar / Masuk dengan email): token yang ternyata
+  // sudah kedaluwarsa saat itu bukan alasan menampilkan "Sesi berakhir".
+  const endingSession = useRef(false);
 
   // Tampilkan sheet di layar yang sedang dibuka; pindah ke login baru setelah pengguna mengonfirmasi.
   const handleSessionExpired = useCallback(() => {
+    if (endingSession.current) return;
     setSessionExpired(true);
   }, []);
 
   const acknowledgeSessionExpired = useCallback(() => {
+    void forgetPushToken();
     qc.clear();
     setSessionExpired(false);
     setNeedsOnboarding(false);
@@ -67,10 +73,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     (async () => {
       try {
-        const lock = await tokenStorage.getAppLockEnabled();
-        if (active) setAppLockEnabled(lock);
         const refreshToken = await tokenStorage.getRefreshToken();
         if (!refreshToken) return;
+        const lock = await tokenStorage.getAppLockEnabled(await tokenStorage.getSessionUserId());
+        if (active) setAppLockEnabled(lock);
         // Kunci aktif = tetap terkunci, walau biometrik kini tidak tersedia (mis. sidik jari dihapus dari
         // perangkat): layar Login lalu menawarkan "Masuk dengan email". Dulu sesi dipulihkan langsung
         // sehingga siapa pun yang membuka app bisa masuk tanpa verifikasi.
@@ -79,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         const me = await repos.auth.getMe();
+        await tokenStorage.setSessionUserId(me.user.userId);
         if (active) setUser(me.user);
       } catch (e) {
         if (isNetworkError(e)) {
@@ -87,6 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         await tokenStorage.clearSession();
+        await forgetPushToken();
         if (active) {
           setUser(null);
           setIsLocked(false);
@@ -108,6 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         deviceInfo: tokenStorage.getDeviceInfoLabel(),
       });
       await tokenStorage.setTokens(res.accessToken, res.refreshToken);
+      await tokenStorage.setSessionUserId(res.user.userId);
+      setAppLockEnabled(await tokenStorage.getAppLockEnabled(res.user.userId));
       qc.clear();
       const onboarded = await tokenStorage.getPref(onboardedKey(res.user.userId));
       setNeedsOnboarding(!onboarded);
@@ -126,6 +136,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const me = await repos.auth.getMe();
+      // Instalasi lama belum menyimpan pemilik sesi.
+      await tokenStorage.setSessionUserId(me.user.userId);
       qc.clear();
       setUser(me.user);
       setIsLocked(false);
@@ -134,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Gangguan koneksi bukan alasan menghapus sesi; biarkan layar menampilkan pesannya.
       if (isNetworkError(e)) throw e;
       await tokenStorage.clearSession();
+      await forgetPushToken();
       setUser(null);
       setIsLocked(false);
       return false;
@@ -141,15 +154,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [qc, appLockEnabled]);
 
   const unlockFallbackToPassword = useCallback(async () => {
-    await tokenStorage.clearSession();
-    setUser(null);
-    setIsLocked(false);
+    endingSession.current = true;
+    try {
+      // Bisa jadi nasabah lain yang akan masuk: push milik sesi ini dihentikan dulu.
+      await unregisterPushToken();
+      await tokenStorage.clearSession();
+    } finally {
+      endingSession.current = false;
+      setSessionExpired(false);
+      setUser(null);
+      setIsLocked(false);
+    }
   }, []);
 
-  const setAppLock = useCallback(async (enabled: boolean) => {
-    await tokenStorage.setAppLockEnabled(enabled);
-    setAppLockEnabled(enabled);
-  }, []);
+  // Hanya untuk nasabah yang sedang login (sheet onboarding biometrik).
+  const setAppLock = useCallback(
+    async (enabled: boolean) => {
+      if (!user) return;
+      await tokenStorage.setAppLockEnabled(user.userId, enabled);
+      setAppLockEnabled(enabled);
+    },
+    [user]
+  );
 
   const completeBiometricOnboarding = useCallback(async () => {
     if (user) await tokenStorage.setPref(onboardedKey(user.userId), '1');
@@ -165,10 +191,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [qc]);
 
   const logout = useCallback(async () => {
+    endingSession.current = true;
     try {
+      // I-02/I-12: nonaktifkan token push selagi access token masih berlaku. Refresh token dibaca
+      // sesudahnya karena DELETE bisa memicu refresh (rotasi token).
+      await unregisterPushToken();
       const refreshToken = await tokenStorage.getRefreshToken();
       await repos.auth.logout(refreshToken ?? '').catch(() => {});
     } finally {
+      endingSession.current = false;
+      setSessionExpired(false);
       await tokenStorage.clearSession();
       qc.clear();
       setUser(null);

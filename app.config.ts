@@ -41,6 +41,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-local-authentication',
     'expo-sharing',
+    // I-12: izin POST_NOTIFICATIONS (Android 13+) dan konfigurasi push. FCM butuh google-services.json.
+    'expo-notifications',
     [
       'expo-build-properties',
       {
