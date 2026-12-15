@@ -10,6 +10,7 @@ import { resolveMockModules, resolveUseMock } from '../src/data/config';
 import { errorMessage, isFieldError } from '../src/utils/errors';
 import { ApiError } from '../src/api/errors';
 import { failureLabel, isInsufficient, mandateNumberOf, receiptNumber } from '../src/features/subsync/history';
+import { hrefForPush, parsePushData } from '../src/features/app/pushRouting';
 
 store.latencyScale = 0;
 let fails = 0;
@@ -162,6 +163,17 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   await throwsCode('session expired', () => r.subscriptions.list(), 'UNAUTHORIZED');
   eq('expired handler fired once', expiredCalls, 1);
   eq('expired scenario is one-shot', store.scenarios.sessionExpired, false);
+
+  // I-12: data push BE → layar tujuan (sama dengan aturan inbox)
+  const hp = (d: unknown) => hrefForPush(parsePushData(d));
+  eq('I-12 push → struk', hp({ notificationId: 9, referenceType: 'TRANSACTION', referenceId: '12' }), { pathname: '/subsync/receipt/[txId]', params: { txId: '12' } });
+  eq('I-12 push → mandat', hp({ referenceType: 'MANDATE', referenceId: 3 }), { pathname: '/subsync/[mandateId]', params: { mandateId: '3' } });
+  eq('I-12 push → inbox', [hp({ referenceType: 'MANDATE', referenceId: null }), hp({ referenceType: 'TRANSACTION', referenceId: 'abc' }), hp(null), hp({ referenceType: 'SYSTEM', referenceId: '1' })], ['/subsync/notifications', '/subsync/notifications', '/subsync/notifications', '/subsync/notifications']);
+  eq('I-12 notificationId', [parsePushData({ notificationId: '7' }).notificationId, parsePushData({ notificationId: 0 }).notificationId, parsePushData({}).notificationId], [7, undefined, undefined]);
+  const pushLogin = await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
+  const reg = await r.notifications.registerDeviceToken({ deviceId: 'wondr-android-x', expoPushToken: 'ExponentPushToken[abc]', platform: 'ANDROID' });
+  eq('I-12 mock register', [reg.userId === pushLogin.user.userId, reg.isActive], [true, true]);
+  eq('I-12 mock deactivate', (await r.notifications.deactivateDeviceToken(reg.deviceTokenId)).isActive, false);
 
   console.log(fails === 0 ? '\nALL PASS' : '\n' + fails + ' FAILED');
   process.exit(fails ? 1 : 0);

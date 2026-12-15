@@ -9,6 +9,7 @@ const KEYS = {
   DEVICE_ID: 'subsync_device_id',
   BIOMETRIC_ENROLLED_USER: 'subsync_bio_enrolled_user_id',
   APP_LOCK_ENABLED: 'subsync_app_lock_enabled',
+  PUSH_TOKEN_ID: 'subsync_push_device_token_id',
 } as const;
 
 const SECURE_OPTS: SecureStore.SecureStoreOptions = {
@@ -90,6 +91,18 @@ export const tokenStorage = {
       Platform.OS === 'ios' ? 'iOS' : Platform.OS === 'android' ? 'Android' : 'Web';
     const os = `${osLabel} ${Device.osVersion ?? ''}`.trim();
     return `${model} (${os})`.slice(0, 150);
+  },
+
+  /** I-12: `deviceTokenId` dari `PUT /notifications/device-tokens`, untuk dinonaktifkan saat logout. */
+  async getPushDeviceTokenId(): Promise<number | null> {
+    const raw = await getItem(KEYS.PUSH_TOKEN_ID);
+    const parsed = raw ? Number(raw) : NaN;
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  },
+
+  async setPushDeviceTokenId(id: number | null): Promise<void> {
+    if (id === null) await deleteItem(KEYS.PUSH_TOKEN_ID);
+    else await setItem(KEYS.PUSH_TOKEN_ID, String(id));
   },
 
   async getBiometricEnrolledUserId(): Promise<number | null> {

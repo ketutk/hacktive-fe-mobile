@@ -4,6 +4,7 @@ import { setOnSessionExpiredHandler } from '../api/client';
 import type { CustomerProfile } from '../api/auth.api';
 import { repos } from '../data';
 import { biometricGate } from '../services/biometric-gate';
+import { unregisterPushToken } from '../services/push.service';
 import { tokenStorage } from '../services/token-storage';
 import { isNetworkError } from '../utils/errors';
 
@@ -166,6 +167,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      // I-02/I-12: nonaktifkan token push selagi access token masih berlaku.
+      await unregisterPushToken();
       const refreshToken = await tokenStorage.getRefreshToken();
       await repos.auth.logout(refreshToken ?? '').catch(() => {});
     } finally {

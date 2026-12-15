@@ -74,6 +74,28 @@ export interface NotificationListParams {
   limit?: number;
 }
 
+export type DevicePlatform = 'ANDROID' | 'IOS';
+
+/** `PUT /notifications/device-tokens`. BE: upsert per token lalu per (user, deviceId). */
+export interface RegisterDeviceTokenRequest {
+  deviceId: string;
+  /** Format `ExponentPushToken[...]` / `ExpoPushToken[...]` (divalidasi BE). */
+  expoPushToken: string;
+  platform: DevicePlatform;
+  deviceName?: string;
+}
+
+export interface DeviceTokenDTO {
+  deviceTokenId: number;
+  userId: number;
+  deviceId: string;
+  expoPushToken: string;
+  platform: DevicePlatform;
+  deviceName: string | null;
+  isActive: boolean;
+  lastUsedAt: string | null;
+}
+
 export const notificationsApi = {
   async list(params?: NotificationListParams): Promise<NotificationListResult> {
     const res = await apiClient.get<
@@ -109,6 +131,17 @@ export const notificationsApi = {
 
   async getUpcomingPreview(): Promise<UpcomingPreviewDTO> {
     const res = await apiClient.get<ApiSuccessResponse<UpcomingPreviewDTO>>('/notifications/upcoming-preview');
+    return res.data.data;
+  },
+
+  async registerDeviceToken(body: RegisterDeviceTokenRequest): Promise<DeviceTokenDTO> {
+    const res = await apiClient.put<ApiSuccessResponse<DeviceTokenDTO>>('/notifications/device-tokens', body);
+    return res.data.data;
+  },
+
+  /** Menonaktifkan token (BE tidak menghapus baris). Dipakai saat logout. */
+  async deactivateDeviceToken(deviceTokenId: number): Promise<DeviceTokenDTO> {
+    const res = await apiClient.delete<ApiSuccessResponse<DeviceTokenDTO>>(`/notifications/device-tokens/${deviceTokenId}`);
     return res.data.data;
   },
 };
