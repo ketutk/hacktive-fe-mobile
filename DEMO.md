@@ -50,7 +50,7 @@ Semua langkah dan angka di bawah diuji 15 Des 2026 di emulator Android (dev buil
 | 1 | Welcome | Ceritakan masalahnya: tagihan rutin tersebar dan sering lupa. `[Login]` | Form "Masuk ke wondr" |
 | 2 | Login | `dimas.aditya@gmail.com` / `Password123!` → `[Masuk]` | Tawaran "Masuk lebih cepat dengan Sidik jari?" |
 | 3 | Sheet | `[Aktifkan Sidik jari]`, lalu `[Daftarkan sekarang]` → sentuh sidik jari | Kunci perangkat terdaftar untuk menyetujui autodebet |
-| 3a | Dialog sistem | Izin notifikasi → **Allow** | Tidak ada yang berubah di layar. Tanpa Firebase, token push tidak didapat dan app tetap jalan |
+| 3a | Dialog sistem | Izin notifikasi → **Allow** | Tidak ada yang berubah di layar. Token push didaftarkan ke BE (butuh build dengan Firebase; tanpa itu app tetap jalan) |
 | 4 | Beranda | Tunjukkan saldo dan kartu tagihan | **BNI Taplus Muda Rp8.500.000** · "Tagihan rutinmu bulan ini **Rp244.490** · Aman" |
 | 5 | Beranda | `[SubSync]` (badge BARU) | Dashboard: estimasi Desember **Rp244.490**, **2 langganan aktif**: Spotify Rp54.990 (tgl 25), Netflix Rp186.000 (tgl 28) |
 
@@ -152,7 +152,7 @@ Langkah operator `demo:admin` tidak berlaku di mode mock.
 |---|---|
 | C1–C8 Web Admin (Budi) | Di luar scope. Diganti perintah operator `demo:admin` |
 | A5 price hike YouTube | Butuh BE-06 (deteksi kenaikan tarif). Di mode mock: menu dev → Skenario → Tarif naik |
-| Push notification dari server (M-13) | App sudah siap (I-12: izin, daftar token, ketuk → struk/detail, logout menonaktifkan token), tetapi push sungguhan butuh `google-services.json` (FCM) di build dan `EXPO_PUSH_ENABLED=true` di BE. Diganti inbox Notifikasi; di mode mock bisa ditunjukkan dengan menu dev → Notifikasi HP |
+| Push notification dari server (M-13) | Sejak 15 Des 2026 bisa (FCM terpasang, diuji di emulator: BE `reminders` → notifikasi HP → ketuk → detail, tercatat dibaca). Syarat: dev client dibangun ulang dengan `google-services.json`, BE dijalankan dengan `EXPO_PUSH_ENABLED=true`, perangkat punya Google Play Services. Belum masuk naskah karena belum digladikan di perangkat demo; cadangan: inbox Notifikasi, atau menu dev → Notifikasi HP di mode mock |
 | "Sudah dibayar" di kalender | Masih Rp0 sampai BE-08 tersedia. Jangan menyorot kartu ini |
 | Jam aktif kembali biller perbaikan | Butuh BE-14. Saat ini teks umum "Coba lagi nanti" |
 | Jam di inbox | Tampil 7 jam lebih awal (KNOWN-ISSUES #12). Jangan menyorot jamnya |
