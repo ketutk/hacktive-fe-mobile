@@ -238,6 +238,18 @@ async function main() {
     else add('BE-13', 'GET /subscriptions/manual-reminders', r.status === 200 && Array.isArray(data(r)) ? { status: 'ok' } : { status: 'warn', note: `${r.status} ${code(r) ?? ''}`.trim() });
   }
 
+  // ---------- BE-14 ----------
+  {
+    const list: any[] = data(await call('GET', '/billers?limit=100')) ?? [];
+    const down: any[] = data(await call('GET', '/billers?status=MAINTENANCE&limit=100')) ?? [];
+    const all = [...list, ...down];
+    if (!all.length) add('BE-14', 'billers.maintenanceUntil', { status: 'skip', note: 'katalog kosong' });
+    else {
+      const bad = all.filter((b) => has(b, 'maintenanceUntil') && b.maintenanceUntil !== null && Number.isNaN(Date.parse(b.maintenanceUntil)));
+      add('BE-14', 'billers.maintenanceUntil', verdict(all.every((b) => has(b, 'maintenanceUntil')) ? 1 : 0, bad.map((b) => `${b.billerCode}: ${b.maintenanceUntil}`).slice(0, 2)));
+    }
+  }
+
   // ---------- SEED ----------
   {
     const failed = txs.filter((t) => t.status === 'FAILED').length;
@@ -259,6 +271,7 @@ const TICKETS: Array<[string, string]> = [
   ['BE-10', 'mandateNumber + tx.referenceNumber/failureCode'],
   ['BE-12', 'inquiry.billingCycleDay'],
   ['BE-13', 'GET /subscriptions/manual-reminders'],
+  ['BE-14', 'billers.maintenanceUntil'],
   ['seed', 'data demo persona (SEED.md)'],
 ];
 

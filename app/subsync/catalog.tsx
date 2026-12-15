@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BillerCategory, CustomerBiller } from '../../src/api/billers.api';
-import { billerSubtitle } from '../../src/features/subsync/activation';
+import { billerSubtitle, maintenanceMessage } from '../../src/features/subsync/activation';
+import { getNow } from '../../src/utils/clock';
 import { CATEGORY_FILTERS } from '../../src/features/subsync/derive';
 import { useBillers, useMandates } from '../../src/hooks/queries';
 import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
@@ -54,7 +55,7 @@ export default function CatalogScreen() {
   const failed = active.isError ? active.error : null;
 
   const open = (b: CustomerBiller) => {
-    if (b.status === 'MAINTENANCE') return toast.show('Layanan sedang dalam perbaikan. Coba lagi nanti.', 'info');
+    if (b.status === 'MAINTENANCE') return toast.show(maintenanceMessage(b, getNow()), 'info');
     const mandateId = registered.get(b.billerId);
     if (mandateId) return router.push({ pathname: '/subsync/[mandateId]', params: { mandateId: String(mandateId) } });
     router.push({ pathname: '/subsync/activate/[billerId]', params: { billerId: String(b.billerId) } });

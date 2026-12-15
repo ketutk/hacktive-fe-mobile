@@ -157,10 +157,17 @@ export default function MandateDetailScreen() {
               {m.billerName}
             </Text>
             <StatusChip label={status.label} tone={status.tone} style={{ alignSelf: 'center' }} />
-            <Text variant="display" style={{ marginTop: 4 }}>
-              {m.billingNature === 'DYNAMIC' ? '±' : ''}
-              {formatRp(amount)}
-            </Text>
+            {m.billingNature === 'DYNAMIC' && Number(amount) === 0 ? (
+              // KNOWN-ISSUES #15: BE belum menyimpan nominal inquiry untuk mandat DYNAMIC baru.
+              <Text variant="h3" style={{ marginTop: 4 }}>
+                Menunggu tagihan
+              </Text>
+            ) : (
+              <Text variant="display" style={{ marginTop: 4 }}>
+                {m.billingNature === 'DYNAMIC' ? '±' : ''}
+                {formatRp(amount)}
+              </Text>
+            )}
             <Text variant="caption" color={palette.gray600} align="center">
               Didebet tiap tgl {m.billingCycleDay}
               {active ? ` · berikutnya ${formatDate(nextDue)}` : ''}
@@ -312,7 +319,7 @@ export default function MandateDetailScreen() {
       {/* Kontrol per status */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
         {m.status === 'TERMINATED' ? (
-          <Button label="Daftar Ulang" size="L" onPress={() => router.push({ pathname: '/subsync/activate/[billerId]', params: { billerId: String(m.billerId) } })} />
+          <Button label="Daftar Ulang" size="L" onPress={() => router.push({ pathname: '/subsync/activate/[billerId]', params: { billerId: String(m.billerId), ref: m.customerRefNumber } })} />
         ) : lowFunds ? (
           <View style={{ gap: 12 }}>
             <Button label="Top Up / Pindah Saldo Sekarang" icon="wallet" size="L" onPress={topUp} />

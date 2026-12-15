@@ -7,7 +7,7 @@ import type { BillInquiryResult } from '../../../src/api/billers.api';
 import { validateCustomerRef } from '../../../src/api/billers.api';
 import { ActivationErrorCard, type ActivationErrorKind } from '../../../src/features/subsync/ActivationErrorCard';
 import { ConfirmMandateSheet, type VerifyMethod } from '../../../src/features/subsync/ConfirmMandateSheet';
-import { billerSubtitle, billingDayFor, refInputFor } from '../../../src/features/subsync/activation';
+import { billerSubtitle, billingDayFor, maintenanceMessage, refInputFor } from '../../../src/features/subsync/activation';
 import { maskAccount } from '../../../src/features/subsync/derive';
 import { useAccounts, useBiller, useCreateManualReminder, useInquiry, useMandates, usePreferences, useRegisterMandate } from '../../../src/hooks/queries';
 import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
@@ -26,7 +26,8 @@ export default function ActivateScreen() {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { billerId: raw } = useLocalSearchParams<{ billerId: string }>();
+  // `ref`: diisi dari "Daftar Ulang" di detail mandat yang sudah dihentikan.
+  const { billerId: raw, ref: refParam } = useLocalSearchParams<{ billerId: string; ref?: string }>();
   const billerId = Number(raw);
 
   const biller = useBiller(billerId);
@@ -37,7 +38,7 @@ export default function ActivateScreen() {
   const register = useRegisterMandate();
   const manualReminder = useCreateManualReminder();
 
-  const [ref, setRef] = useState('');
+  const [ref, setRef] = useState(typeof refParam === 'string' ? refParam : '');
   const [result, setResult] = useState<BillInquiryResult | null>(null);
   const [inquiryError, setInquiryError] = useState<unknown>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -79,12 +80,14 @@ export default function ActivateScreen() {
       {
         onSuccess: (r) => setResult(r),
         onError: (e) => {
+          // Biller masuk maintenance setelah halaman dibuka: muat ulang statusnya supaya halaman berganti ke banner perbaikan.
+          if (errorCode(e) === 'BILLER_IN_MAINTENANCE') void biller.refetch();
           if (errorCode(e) === 'PARTNER_TIMEOUT') setFailure({ kind: 'timeout', origin: 'inquiry', at: formatTime(getNow()) });
           else setInquiryError(e);
         },
       }
     );
-  }, [b, valid, trimmed, inquiry]);
+  }, [b, valid, trimmed, inquiry, biller]);
 
   const submit = useCallback(
     async (auth: BiometricAuthPayload, method: VerifyMethod) => {
@@ -109,7 +112,10 @@ export default function ActivateScreen() {
     const code = errorCode(e);
     if (code === 'PARTNER_TIMEOUT') setFailure({ kind: 'timeout', origin: 'register', at: formatTime(getNow()) });
     else if (code === 'MANDATE_ALREADY_EXISTS') setFailure({ kind: 'duplicate', origin: 'register', at: formatTime(getNow()) });
-    else toast.show(errorMessage(e), 'error');
+    else {
+      if (code === 'BILLER_IN_MAINTENANCE') void biller.refetch();
+      toast.show(errorMessage(e), 'error');
+    }
   };
 
   const existing = (mandates.data ?? []).find((m) => m.billerId === billerId && m.customerRefNumber === trimmed && m.status !== 'TERMINATED');
@@ -157,7 +163,7 @@ export default function ActivateScreen() {
         ) : biller.isError || !b || !input ? (
           <Banner tone="danger" title="Layanan tidak ditemukan" message={biller.isError ? errorDetail(biller.error) : 'Layanan ini tidak tersedia.'} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
         ) : b.status !== 'ACTIVE' ? (
-          <Banner tone="warning" title={`${b.displayName} sedang perbaikan`} message="Layanan sedang dalam perbaikan. Coba lagi nanti." actionLabel="Kembali ke katalog" onAction={() => router.back()} />
+          <Banner tone="warning" title={`${b.displayName} sedang perbaikan`} message={maintenanceMessage(b, getNow())} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
         ) : (
           <View style={{ gap: 20 }}>
             <View style={styles.head}>

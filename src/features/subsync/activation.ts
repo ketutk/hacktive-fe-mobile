@@ -4,7 +4,7 @@
  */
 import type { BillerCategory, CustomerBiller } from '../../api/billers.api';
 import { categoryLabels } from '../../theme';
-import { clampBillingDay, toWib } from '../../utils/date';
+import { clampBillingDay, diffDays, formatDate, formatTime, toDateKey, toWib } from '../../utils/date';
 
 export const BILLER_CATEGORY_LABEL: Record<BillerCategory, string> = {
   STREAMING: categoryLabels.STREAMING,
@@ -72,4 +72,15 @@ export function billingDayFor(b: Pick<CustomerBiller, 'billerCode'>, now: Date, 
   if (known) return known;
   const t = toWib(now);
   return clampBillingDay(t.year, t.month, Math.min(t.day, 28));
+}
+
+/**
+ * Pesan biller MAINTENANCE untuk nasabah. `maintenanceUntil` (be-spec/BE-14.md) dipakai bila ada dan
+ * masih di masa depan; tanpa itu, teks umum seperti sebelumnya.
+ */
+export function maintenanceMessage(b: Pick<CustomerBiller, 'maintenanceUntil'>, now: Date): string {
+  const until = b.maintenanceUntil ? new Date(b.maintenanceUntil) : null;
+  if (!until || Number.isNaN(until.getTime()) || until.getTime() <= now.getTime()) return 'Layanan sedang dalam perbaikan. Coba lagi nanti.';
+  const sameDay = diffDays(toDateKey(toWib(now)), toDateKey(toWib(until))) === 0;
+  return `Layanan sedang dalam perbaikan dan diperkirakan aktif kembali ${sameDay ? '' : `${formatDate(until)} `}pukul ${formatTime(until)}.`;
 }

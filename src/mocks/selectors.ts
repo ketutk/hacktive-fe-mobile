@@ -48,7 +48,9 @@ export function accountsOf(userId: number): CustomerAccount[] {
 }
 
 export function billersAll(): CustomerBiller[] {
-  return store.scenarios.maintenanceBiller ? [...store.state.billers, MAINTENANCE_BILLER] : store.state.billers;
+  // be-spec/BE-14.md: mock menjadwalkan aktif kembali 2 jam dari "sekarang" (jam app).
+  const maintenance = { ...MAINTENANCE_BILLER, maintenanceUntil: new Date(getNow().getTime() + 2 * 3_600_000).toISOString() };
+  return store.scenarios.maintenanceBiller ? [...store.state.billers, maintenance] : store.state.billers;
 }
 
 export function billerById(id: number): CustomerBiller | undefined {
