@@ -180,8 +180,11 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   // Kunci app per nasabah: pilihan Ratna tidak mengubah kunci Dimas di HP yang sama.
   await SecureStore.setItemAsync('subsync_app_lock_enabled', 'true'); // instalasi lama
   eq('app lock legacy fallback', [await tokenStorage.getAppLockEnabled(null), await tokenStorage.getAppLockEnabled(1)], [true, true]);
-  await tokenStorage.setAppLockEnabled(1, true);
+  // Nasabah 1 memilih kunci di build lama (tidak ditawari ulang); nasabah 2 memilih "Nanti saja" di build baru.
   await tokenStorage.setAppLockEnabled(2, false);
+  eq('app lock build lama tetap', [await tokenStorage.getAppLockEnabled(1), await tokenStorage.getAppLockEnabled(2), await tokenStorage.getAppLockEnabled(null)], [true, false, true]);
+  await SecureStore.setItemAsync('subsync_app_lock_enabled', 'false');
+  await tokenStorage.setAppLockEnabled(1, true);
   eq('app lock per nasabah', [await tokenStorage.getAppLockEnabled(1), await tokenStorage.getAppLockEnabled(2), await tokenStorage.getAppLockEnabled(3), await tokenStorage.getAppLockEnabled(null)], [true, false, false, false]);
   await tokenStorage.setTokens('a', 'r');
   await tokenStorage.setSessionUserId(1);

@@ -8,7 +8,10 @@ const KEYS = {
   REFRESH_TOKEN: 'subsync_refresh_token',
   DEVICE_ID: 'subsync_device_id',
   BIOMETRIC_ENROLLED_USER: 'subsync_bio_enrolled_user_id',
-  /** Lama: satu nilai untuk seluruh HP. Hanya dibaca sebagai cadangan, dihapus saat ada pilihan per nasabah. */
+  /**
+   * Lama: satu nilai untuk seluruh HP. Hanya dibaca sebagai cadangan dan tidak pernah ditulis lagi. Sengaja
+   * tidak dihapus: nasabah yang memilih di build lama tidak ditawari ulang, jadi tanpa nilai ini kuncinya mati.
+   */
   APP_LOCK_ENABLED: 'subsync_app_lock_enabled',
   /** userId pemilik sesi tersimpan, supaya kunci app nasabah itu diketahui sebelum `/auth/me`. */
   SESSION_USER: 'subsync_session_user_id',
@@ -147,7 +150,6 @@ export const tokenStorage = {
 
   async setAppLockEnabled(userId: number, enabled: boolean): Promise<void> {
     await setItem(`${KEYS.APP_LOCK_ENABLED}_u${userId}`, enabled ? 'true' : 'false');
-    await deleteItem(KEYS.APP_LOCK_ENABLED);
   },
 
   /** Preferensi kecil non-rahasia (mis. onboarding biometrik sudah ditawarkan). Nama: [A-Za-z0-9_]. */
