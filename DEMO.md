@@ -6,7 +6,7 @@ Naskah ini menggantikan urutan demo di `02-User-Flow.md` §E. Bedanya:
 - **Tanpa Web Admin.** Web Admin di luar scope. Pekerjaan Admin Ops (scheduler, retry, status biller) dijalankan operator dengan `npm run demo:admin` di laptop.
 - **Fitur yang belum didukung BE tidak didemokan.** Daftarnya ada di [bagian akhir](#yang-tidak-didemokan).
 
-Semua langkah dan angka di bawah diuji 15 Des 2026 di emulator Android (dev build, mode API). Datanya dari skema Oracle hasil `db:setup` yang baru, dengan BE `c4fd672`.
+Semua langkah dan angka di bawah diuji 15 Des 2026 di emulator Android (dev build, mode API). Datanya dari skema Oracle hasil `db:setup` yang baru, dengan BE `c4fd672`. BE terbaru `dc9212c` (PR BE #12 dan #13) dicek ulang di hari yang sama: login, refresh token, logout, dan langkah 7 (biller perbaikan bertahan, tidak diaktifkan ulang oleh cron baru) tetap sesuai. Bagian lain tidak memakai kode yang berubah.
 
 ## Peran
 

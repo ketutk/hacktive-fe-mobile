@@ -5,7 +5,7 @@
 | Untuk | Backend developer `hacktive-be-core` |
 | Dari | Tim FE mobile (`hacktive-fe-mobile-sample`, branch `feat/subsync-ui`) |
 | Versi | 6 Des 2026 · Fase 2 backlog |
-| Acuan kode BE | `hacktive-be-core@main` (`2a21556`, 8 Des 2026), dibaca tanpa diubah. Setup DB kini lewat `npm run db:setup`; Docker dan `01_schema.sql` sudah dihapus BE dev |
+| Acuan kode BE | `hacktive-be-core@main` (`2a21556`, 8 Des 2026), dibaca tanpa diubah. **15 Des 2026:** rujukan `file:baris` disesuaikan dengan `dc9212c` (setelah PR BE #10, #12, #13); `contract:check` di versi ini tetap 0/10. Setup DB kini lewat `npm run db:setup`; Docker dan `01_schema.sql` sudah dihapus BE dev |
 | Ringkasan lama | `../BE-HANDOFF.md` di folder capstone (versi ringkas; folder ini versi terperinci) |
 
 FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah ini. Di mode API, field yang belum ada diganti fallback dan ditandai `TODO(BE-xx)` di kode FE. Bentuk JSON di setiap tiket **sama persis dengan yang dipakai mock FE** (`src/mocks/`) dan tipe FE (`src/api/*.api.ts`, `src/data/types.ts`). Kalau BE mengubah nama atau bentuk field, kabari tim FE supaya mock dan tipe ikut diubah.
@@ -36,7 +36,7 @@ BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal
 ## Konvensi BE yang wajib diikuti (dari kode yang ada)
 
 - **Struktur modul:** `src/<module>/{route,controller,model,service}.ts`. Entity TypeORM, skema Zod, dan interface DTO ada di `*.model.ts`. Mapper DTO berupa fungsi privat di service (contoh: `toMandateDTO` di `src/subscriptions/subscriptions.service.ts:43`).
-- **Skema DB:** `synchronize: false` (`db/data-source.ts:16`). Perubahan skema **hanya lewat migrasi** di `db/migrations/` (`.requirements/CODING_RULES.md:17`). Migrasi baru wajib didaftarkan di array `migrations` pada `db/data-source.ts`, lalu samakan `.requirements/DATABASE_SCHEMA.md`. Sejak `2a21556` migrasi adalah **satu-satunya** sumber skema (`01_schema.sql` sudah dihapus); `npm run db:setup` menjalankannya untuk developer baru.
+- **Skema DB:** `synchronize: false` (`db/data-source.ts:17`). Perubahan skema **hanya lewat migrasi** di `db/migrations/` (`.requirements/CODING_RULES.md:17`). Migrasi baru wajib didaftarkan di array `migrations` pada `db/data-source.ts`, lalu samakan `.requirements/DATABASE_SCHEMA.md`. Sejak `2a21556` migrasi adalah **satu-satunya** sumber skema (`01_schema.sql` sudah dihapus); `npm run db:setup` menjalankannya untuk developer baru.
 - **Gaya DDL migrasi:** idempoten. Untuk tabel dan index pakai `CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS` (didukung Oracle 23, pola `1733100000000-InitialSchema.ts`). Untuk `ALTER TABLE … ADD`/`DROP` kolom atau constraint, cek dulu `user_tab_cols` / `user_constraints` lalu `EXECUTE IMMEDIATE` hanya bila perlu (pola `1733300000000-RemoveZombieInactivityTracking.ts`). `down()` harus membalik semuanya.
 - **Boolean Oracle:** `CHAR(1)` `'Y'/'N'` dengan `CHECK` dan `oracleBooleanTransformer` (`lib/oracle-transformers.ts`).
 - **Uang:** `NUMBER(15,2)` di DB, dikirim sebagai **string 2 desimal** di JSON (`"186000.00"`), dihitung dengan `lib/money.ts` (decimal.js). Jangan pakai `number` untuk uang.
