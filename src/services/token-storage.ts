@@ -8,7 +8,10 @@ const KEYS = {
   REFRESH_TOKEN: 'subsync_refresh_token',
   DEVICE_ID: 'subsync_device_id',
   BIOMETRIC_ENROLLED_USER: 'subsync_bio_enrolled_user_id',
+  /** Lama: satu nilai untuk seluruh HP. Hanya dibaca sebagai cadangan, dihapus saat ada pilihan per nasabah. */
   APP_LOCK_ENABLED: 'subsync_app_lock_enabled',
+  /** userId pemilik sesi tersimpan, supaya kunci app nasabah itu diketahui sebelum `/auth/me`. */
+  SESSION_USER: 'subsync_session_user_id',
   PUSH_TOKEN_ID: 'subsync_push_device_token_id',
 } as const;
 
@@ -67,8 +70,9 @@ export const tokenStorage = {
     await Promise.all([
       deleteItem(KEYS.ACCESS_TOKEN),
       deleteItem(KEYS.REFRESH_TOKEN),
+      deleteItem(KEYS.SESSION_USER),
     ]);
-    // Keep DEVICE_ID and APP_LOCK_ENABLED stable across logins so biometric keys map cleanly.
+    // DEVICE_ID dan pilihan kunci app per nasabah tetap disimpan antar-login.
   },
 
   /**
@@ -120,13 +124,30 @@ export const tokenStorage = {
     await setItem(KEYS.BIOMETRIC_ENROLLED_USER, String(userId));
   },
 
-  async getAppLockEnabled(): Promise<boolean> {
-    const raw = await getItem(KEYS.APP_LOCK_ENABLED);
+  async getSessionUserId(): Promise<number | null> {
+    const raw = await getItem(KEYS.SESSION_USER);
+    const parsed = raw ? Number(raw) : NaN;
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  },
+
+  async setSessionUserId(userId: number): Promise<void> {
+    await setItem(KEYS.SESSION_USER, String(userId));
+  },
+
+  /**
+   * Kunci app (buka dengan biometrik) milik nasabah `userId`. Pilihan satu nasabah tidak mengubah
+   * nasabah lain di HP yang sama. Tanpa pilihan per nasabah (instalasi lama, atau pemilik sesi belum
+   * diketahui), nilai lama untuk seluruh HP dipakai.
+   */
+  async getAppLockEnabled(userId: number | null): Promise<boolean> {
+    const own = userId === null ? null : await getItem(`${KEYS.APP_LOCK_ENABLED}_u${userId}`);
+    const raw = own ?? (await getItem(KEYS.APP_LOCK_ENABLED));
     return raw === 'true';
   },
 
-  async setAppLockEnabled(enabled: boolean): Promise<void> {
-    await setItem(KEYS.APP_LOCK_ENABLED, enabled ? 'true' : 'false');
+  async setAppLockEnabled(userId: number, enabled: boolean): Promise<void> {
+    await setItem(`${KEYS.APP_LOCK_ENABLED}_u${userId}`, enabled ? 'true' : 'false');
+    await deleteItem(KEYS.APP_LOCK_ENABLED);
   },
 
   /** Preferensi kecil non-rahasia (mis. onboarding biometrik sudah ditawarkan). Nama: [A-Za-z0-9_]. */

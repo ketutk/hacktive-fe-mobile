@@ -11,6 +11,8 @@ import { errorMessage, isFieldError } from '../src/utils/errors';
 import { ApiError } from '../src/api/errors';
 import { failureLabel, isInsufficient, mandateNumberOf, receiptNumber } from '../src/features/subsync/history';
 import { hrefForPush, parsePushData } from '../src/features/app/pushRouting';
+import { tokenStorage } from '../src/services/token-storage';
+import * as SecureStore from 'expo-secure-store';
 
 store.latencyScale = 0;
 let fails = 0;
@@ -174,6 +176,18 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   const reg = await r.notifications.registerDeviceToken({ deviceId: 'wondr-android-x', expoPushToken: 'ExponentPushToken[abc]', platform: 'ANDROID' });
   eq('I-12 mock register', [reg.userId === pushLogin.user.userId, reg.isActive], [true, true]);
   eq('I-12 mock deactivate', (await r.notifications.deactivateDeviceToken(reg.deviceTokenId)).isActive, false);
+
+  // Kunci app per nasabah: pilihan Ratna tidak mengubah kunci Dimas di HP yang sama.
+  await SecureStore.setItemAsync('subsync_app_lock_enabled', 'true'); // instalasi lama
+  eq('app lock legacy fallback', [await tokenStorage.getAppLockEnabled(null), await tokenStorage.getAppLockEnabled(1)], [true, true]);
+  await tokenStorage.setAppLockEnabled(1, true);
+  await tokenStorage.setAppLockEnabled(2, false);
+  eq('app lock per nasabah', [await tokenStorage.getAppLockEnabled(1), await tokenStorage.getAppLockEnabled(2), await tokenStorage.getAppLockEnabled(3), await tokenStorage.getAppLockEnabled(null)], [true, false, false, false]);
+  await tokenStorage.setTokens('a', 'r');
+  await tokenStorage.setSessionUserId(1);
+  eq('session owner', await tokenStorage.getSessionUserId(), 1);
+  await tokenStorage.clearSession();
+  eq('session owner cleared, lock kept', [await tokenStorage.getSessionUserId(), await tokenStorage.getAppLockEnabled(1)], [null, true]);
 
   console.log(fails === 0 ? '\nALL PASS' : '\n' + fails + ' FAILED');
   process.exit(fails ? 1 : 0);

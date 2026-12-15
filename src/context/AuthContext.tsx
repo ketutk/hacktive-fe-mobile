@@ -73,10 +73,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     (async () => {
       try {
-        const lock = await tokenStorage.getAppLockEnabled();
-        if (active) setAppLockEnabled(lock);
         const refreshToken = await tokenStorage.getRefreshToken();
         if (!refreshToken) return;
+        const lock = await tokenStorage.getAppLockEnabled(await tokenStorage.getSessionUserId());
+        if (active) setAppLockEnabled(lock);
         // Kunci aktif = tetap terkunci, walau biometrik kini tidak tersedia (mis. sidik jari dihapus dari
         // perangkat): layar Login lalu menawarkan "Masuk dengan email". Dulu sesi dipulihkan langsung
         // sehingga siapa pun yang membuka app bisa masuk tanpa verifikasi.
@@ -85,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         const me = await repos.auth.getMe();
+        await tokenStorage.setSessionUserId(me.user.userId);
         if (active) setUser(me.user);
       } catch (e) {
         if (isNetworkError(e)) {
@@ -115,6 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         deviceInfo: tokenStorage.getDeviceInfoLabel(),
       });
       await tokenStorage.setTokens(res.accessToken, res.refreshToken);
+      await tokenStorage.setSessionUserId(res.user.userId);
+      setAppLockEnabled(await tokenStorage.getAppLockEnabled(res.user.userId));
       qc.clear();
       const onboarded = await tokenStorage.getPref(onboardedKey(res.user.userId));
       setNeedsOnboarding(!onboarded);
@@ -133,6 +136,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const me = await repos.auth.getMe();
+      // Instalasi lama belum menyimpan pemilik sesi.
+      await tokenStorage.setSessionUserId(me.user.userId);
       qc.clear();
       setUser(me.user);
       setIsLocked(false);
@@ -162,10 +167,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const setAppLock = useCallback(async (enabled: boolean) => {
-    await tokenStorage.setAppLockEnabled(enabled);
-    setAppLockEnabled(enabled);
-  }, []);
+  // Hanya untuk nasabah yang sedang login (sheet onboarding biometrik).
+  const setAppLock = useCallback(
+    async (enabled: boolean) => {
+      if (!user) return;
+      await tokenStorage.setAppLockEnabled(user.userId, enabled);
+      setAppLockEnabled(enabled);
+    },
+    [user]
+  );
 
   const completeBiometricOnboarding = useCallback(async () => {
     if (user) await tokenStorage.setPref(onboardedKey(user.userId), '1');
