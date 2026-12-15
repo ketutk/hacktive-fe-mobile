@@ -23,6 +23,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     package: 'id.co.bni.wondr.subsync.lite',
+    // I-12: konfigurasi Firebase (FCM) untuk push Android. Dari project Firebase `subsync-22d30`.
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/android-icon-foreground.png',

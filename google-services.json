@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "462738114413",
+    "project_id": "subsync-22d30",
+    "storage_bucket": "subsync-22d30.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:462738114413:android:2729d3ebdb8c0ac79bfc64",
+        "android_client_info": {
+          "package_name": "id.co.bni.wondr.subsync.lite"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeFAZMqMQX2J1Fn26zU45aINF-PxoZBsA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

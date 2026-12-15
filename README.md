@@ -57,7 +57,7 @@ npm install
 cp .env.example .env
 ```
 
-Build dev client sekali (ulangi bila dependensi native berubah, terakhir: `expo-notifications` di I-12):
+Build dev client sekali (ulangi bila dependensi native atau konfigurasi native berubah, terakhir: Firebase/FCM untuk push, 15 Des 2026):
 
 ```bash
 npx expo run:android
@@ -65,7 +65,18 @@ npx expo run:android
 
 `expo prebuild` membuat ulang folder `android/` dan menghapus `android/local.properties`. Bila build gagal dengan "SDK location not found", set `ANDROID_HOME` (macOS: `$HOME/Library/Android/sdk`).
 
-Push notification dari server butuh `google-services.json` (FCM) di build. Tanpa file itu app tetap jalan: izin notifikasi diminta, token push dilewati, dan notifikasi tetap terbaca di inbox.
+### Push notification (FCM)
+
+Push dari server di Android lewat jalur BE → Expo Push Service → FCM → HP. Sudah disiapkan:
+- `google-services.json` (project Firebase `subsync-22d30`, package `id.co.bni.wondr.subsync.lite`) ada di root repo dan dipakai `app.config.ts` (`android.googleServicesFile`). Untuk build EAS bisa diganti lewat env `GOOGLE_SERVICES_JSON`. File ini konfigurasi klien, bukan rahasia server.
+- Kunci service account FCM V1 sudah diunggah ke EAS (`@core3threes-team/wondr-subsync-lite`, `eas credentials -p android`). Kunci itu rahasia: **jangan** disimpan di repo.
+- BE mengirim push sungguhan hanya bila `EXPO_PUSH_ENABLED=true` (tanpa itu push hanya dicatat di memori BE). Contoh tanpa mengubah `.env`: `EXPO_PUSH_ENABLED=true npm run dev` di repo BE.
+
+Cara uji: login di app (izin notifikasi → Allow), lalu `npm run demo:admin -- reminders YYYY-MM-22` dengan app di latar. Ketuk notifikasi → detail langganan, notifikasi tercatat dibaca.
+
+Catatan:
+- Emulator harus memakai image **Google Play** (punya Google Play Services). Di emulator, koneksi FCM kadang macet sehingga push tertahan walau Expo menjawab `ok`; matikan-nyalakan Wi-Fi/data emulator (`adb shell svc wifi disable && adb shell svc wifi enable`) untuk menyegarkannya.
+- Tanpa `google-services.json` di build, app tetap jalan: token push dilewati dan notifikasi tetap terbaca di inbox.
 
 Setelah itu cukup jalankan Metro. Variabel `EXPO_PUBLIC_*` ditanam saat bundling, jadi setiap `.env` berubah, jalankan ulang dengan `--clear`:
 
