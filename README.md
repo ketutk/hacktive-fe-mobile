@@ -15,6 +15,7 @@ Semua layar bisa berjalan dengan **data mock** (tanpa BE) atau **BE asli**.
 
 | Dokumen | Isi |
 |---|---|
+| [`DEMO.md`](./DEMO.md) | Naskah demo ± 8 menit dengan data seed BE (mode API), persiapan, perintah operator, cadangan mode mock |
 | [`BUILD_AND_RUN.md`](./BUILD_AND_RUN.md) | Rincian build dev client Android/iOS/EAS, tabel `EXPO_PUBLIC_API_BASE_URL` per perangkat, troubleshooting |
 | [`be-spec/`](./be-spec/README.md) | Spesifikasi gap BE (BE-01…BE-13), data seed demo, dan [`KNOWN-ISSUES.md`](./be-spec/KNOWN-ISSUES.md) (temuan BE) |
 | [`MVP_FEATURES.md`](./MVP_FEATURES.md) | Lingkup MVP awal (sebagian sudah usang, rujukan sejarah) |
@@ -156,13 +157,13 @@ npm run dev
 
 `db:setup` = buat user Oracle + migrasi + seed. Seed bersifat idempoten: menjalankannya lagi **tidak** mengembalikan data yang sudah berubah (lihat [Reset data demo](#reset-data-demo)).
 
-Setelah `git pull` di repo BE, jalankan `npm run db:migration` bila ada migrasi baru di `db/migrations/`. Contoh: PR BE #10 (belum di-merge per 14 Des 2026) menambah kolom jadwal maintenance di `BILLERS`; tanpa migrasi itu BE akan error saat membaca tabel biller.
+Setelah `git pull` di repo BE, jalankan `npm run db:migration` bila ada migrasi baru di `db/migrations/`. Contoh: PR BE #10 (masuk `main` BE `c4fd672`) menambah kolom jadwal maintenance di `BILLERS`; tanpa migrasi itu BE akan error saat membaca tabel biller.
 
 PR yang sama menambah `npm run db:seed:bulk` (opsional, setelah `db:seed`): 46 biller tambahan (sebagian MAINTENANCE/INACTIVE), 50 nasabah dengan riwayat 6 bulan. Berguna untuk menguji katalog dan riwayat yang panjang. Akun demo di bawah tidak berubah.
 
 ### Memicu job Admin Ops
 
-Web Admin di luar scope, jadi scheduler dan retry dipicu lewat skrip ini (login sebagai `budi.ops`; ubah dengan `API_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`):
+Web Admin di luar scope, jadi scheduler dan retry dipicu lewat skrip ini (login sebagai `budi.ops`; ubah dengan `API_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`). `API_URL` menyertakan `/api/v1`, mis. `API_URL=http://localhost:3002/api/v1` untuk BE kedua:
 
 | Perintah | Fungsi |
 |---|---|

@@ -14,7 +14,7 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 
 | ID | Prioritas | Judul | Layar | Bergantung pada | Cek FE |
 |---|---|---|---|---|---|
-| [BE-01](BE-01.md) | High | `db:init` gagal di DB kosong: tablespace `USERS` tidak dibuat (sebagian selesai; sisa diperbaiki di PR BE #10, belum di-merge) | Semua (setup lokal) | — | `infra` |
+| [BE-01](BE-01.md) | High | `db:init` gagal di DB kosong: tablespace `USERS` tidak dibuat (✅ selesai 15 Des 2026: PR BE #10 masuk `main` `c4fd672`) | Semua (setup lokal) | — | `infra` |
 | [BE-08](BE-08.md) | High | Ringkasan bulan & status bayar di kalender | M-02, M-03, M-04 | — | `BE-08` |
 | [BE-04](BE-04.md) | Medium | Toggle global "e-receipt" | M-10 | — | `BE-04` |
 | ~~[BE-05](BE-05.md)~~ | — | **Dibatalkan 9 Des 2026**: fitur jarang dipakai ditiadakan | — | — | — |
@@ -31,7 +31,7 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 
 BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal, pengingat hanya global).
 
-**Urutan kerja yang disarankan:** BE-01 → BE-08 → BE-04 → BE-06 → BE-07, BE-09, BE-10, BE-12 → BE-13, BE-14 → SEED → BE-11. BE-11 sebaiknya dicicil di tiap tiket karena aturan sinkronisasi Postman (lihat di bawah).
+**Urutan kerja yang disarankan:** BE-08 → BE-04 → BE-06 → BE-07, BE-09, BE-10, BE-12 → BE-13, BE-14 → SEED → BE-11. BE-11 sebaiknya dicicil di tiap tiket karena aturan sinkronisasi Postman (lihat di bawah).
 
 ## Konvensi BE yang wajib diikuti (dari kode yang ada)
 
