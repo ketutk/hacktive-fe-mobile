@@ -60,6 +60,8 @@ export const apiRepos: Repos = {
     getPreferences: () => notificationsApi.getPreferences(),
     updatePreferences: (body) => notificationsApi.updatePreferences(body),
     getUpcomingPreview: () => notificationsApi.getUpcomingPreview(),
+    registerDeviceToken: (body) => notificationsApi.registerDeviceToken(body),
+    deactivateDeviceToken: (id, opts) => notificationsApi.deactivateDeviceToken(id, opts),
   },
   transactions: {
     list: (params) => transactionsApi.list(params),

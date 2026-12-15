@@ -50,6 +50,7 @@ Semua langkah dan angka di bawah diuji 15 Des 2026 di emulator Android (dev buil
 | 1 | Welcome | Ceritakan masalahnya: tagihan rutin tersebar dan sering lupa. `[Login]` | Form "Masuk ke wondr" |
 | 2 | Login | `dimas.aditya@gmail.com` / `Password123!` → `[Masuk]` | Tawaran "Masuk lebih cepat dengan Sidik jari?" |
 | 3 | Sheet | `[Aktifkan Sidik jari]`, lalu `[Daftarkan sekarang]` → sentuh sidik jari | Kunci perangkat terdaftar untuk menyetujui autodebet |
+| 3a | Dialog sistem | Izin notifikasi → **Allow** | Tidak ada yang berubah di layar. Tanpa Firebase, token push tidak didapat dan app tetap jalan |
 | 4 | Beranda | Tunjukkan saldo dan kartu tagihan | **BNI Taplus Muda Rp8.500.000** · "Tagihan rutinmu bulan ini **Rp244.490** · Aman" |
 | 5 | Beranda | `[SubSync]` (badge BARU) | Dashboard: estimasi Desember **Rp244.490**, **2 langganan aktif**: Spotify Rp54.990 (tgl 25), Netflix Rp186.000 (tgl 28) |
 
@@ -141,7 +142,7 @@ Dengan narasi, perkiraannya 8–10 menit. Kalau waktunya kurang, lewati bagian 4
 
 - **Hari ini:** menggeser tanggal untuk pengingat.
 - **Skenario:** menyiapkan kenaikan tarif, saldo kurang, atau biller perbaikan.
-- **Simulasi:** mengirim push simulasi.
+- **Simulasi:** mengirim push simulasi, atau **Notifikasi HP dari inbox (5 dtk)**: notifikasi Android sungguhan dari notifikasi inbox terbaru yang belum dibaca. Tekan Home, ketuk notifikasinya: struk atau detail langganan terbuka (setelah buka kunci bila app terkunci).
 
 Langkah operator `demo:admin` tidak berlaku di mode mock.
 
@@ -151,7 +152,7 @@ Langkah operator `demo:admin` tidak berlaku di mode mock.
 |---|---|
 | C1–C8 Web Admin (Budi) | Di luar scope. Diganti perintah operator `demo:admin` |
 | A5 price hike YouTube | Butuh BE-06 (deteksi kenaikan tarif). Di mode mock: menu dev → Skenario → Tarif naik |
-| Push notification (M-13) | I-12 belum dikerjakan (butuh EAS + HP fisik). Diganti inbox Notifikasi |
+| Push notification dari server (M-13) | App sudah siap (I-12: izin, daftar token, ketuk → struk/detail, logout menonaktifkan token), tetapi push sungguhan butuh `google-services.json` (FCM) di build dan `EXPO_PUSH_ENABLED=true` di BE. Diganti inbox Notifikasi; di mode mock bisa ditunjukkan dengan menu dev → Notifikasi HP |
 | "Sudah dibayar" di kalender | Masih Rp0 sampai BE-08 tersedia. Jangan menyorot kartu ini |
 | Jam aktif kembali biller perbaikan | Butuh BE-14. Saat ini teks umum "Coba lagi nanti" |
 | Jam di inbox | Tampil 7 jam lebih awal (KNOWN-ISSUES #12). Jangan menyorot jamnya |

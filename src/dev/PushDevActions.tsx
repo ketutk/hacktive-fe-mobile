@@ -4,6 +4,7 @@
  */
 import { useEffect } from 'react';
 import { repos } from '../data';
+import { scheduleLocalPush } from '../services/push.service';
 import { DEV_MENU_ENABLED, useDevMenu } from './DevMenu';
 import { usePush, useToast } from '../ui';
 import { getNow } from '../utils/clock';
@@ -64,6 +65,27 @@ export function PushDevActions() {
             body: `Tarif ${m.billerName} naik ${formatPercent(m.priceHike.increasePercent)} (${formatRp(m.priceHike.previousAmount)} → ${formatRp(m.priceHike.currentAmount)}). Cek sebelum tanggal ${m.billingCycleDay}.`,
             href: { pathname: '/subsync/[mandateId]', params: { mandateId: String(m.mandateId) } },
           });
+        }),
+      }),
+      registerAction({
+        key: 'push-os',
+        label: 'Notifikasi HP dari inbox (5 dtk)',
+        onPress: guard(async () => {
+          // Notifikasi inbox terbaru yang belum dibaca, dikirim dengan `data` persis seperti push BE.
+          const n = (await repos.notifications.list({ isRead: false, limit: 20 })).items.find(
+            (x) => x.referenceType === 'TRANSACTION' || x.referenceType === 'MANDATE'
+          );
+          if (!n) return void toast.show('Tidak ada notifikasi belum dibaca yang punya tujuan.', 'info');
+          const ok = await scheduleLocalPush(
+            {
+              title: n.title,
+              body: n.body,
+              data: { notificationId: n.notificationId, category: n.category, eventType: n.eventType, referenceType: n.referenceType, referenceId: n.referenceId, metadata: n.metadata },
+            },
+            5,
+            n.category === 'TRANSACTION' ? 'subsync-transactions' : n.category === 'SUBSCRIPTION' ? 'subsync-alerts' : 'default'
+          );
+          toast.show(ok ? 'Notifikasi muncul 5 detik lagi. Tekan Home untuk mencobanya dari luar app.' : 'Izin notifikasi belum diberikan.', ok ? 'success' : 'error');
         }),
       }),
     ];

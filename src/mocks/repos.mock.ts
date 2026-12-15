@@ -510,6 +510,19 @@ const notifications: NotificationsRepo = {
       });
     return { preferences: prefs, items };
   },
+
+  // Mode mock tidak punya server push; cukup kembalikan bentuk DTO supaya alur FE sama.
+  async registerDeviceToken(body) {
+    await delay(150);
+    const user = await requireUser();
+    return { deviceTokenId: 1, userId: user.userId, deviceId: body.deviceId, expoPushToken: body.expoPushToken, platform: body.platform, deviceName: body.deviceName ?? null, isActive: true, lastUsedAt: getNow().toISOString() };
+  },
+
+  async deactivateDeviceToken(deviceTokenId) {
+    await delay(150);
+    const user = await requireUser();
+    return { deviceTokenId, userId: user.userId, deviceId: '', expoPushToken: '', platform: 'ANDROID', deviceName: null, isActive: false, lastUsedAt: null };
+  },
 };
 
 const transactions: TransactionsRepo = {

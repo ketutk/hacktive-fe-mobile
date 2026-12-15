@@ -6,6 +6,7 @@ import React, { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { GlobalErrorBridge, globalQueryCache } from '../src/features/app/GlobalErrorBridge';
+import { PushBridge } from '../src/features/app/PushBridge';
 import { SessionExpiredSheet } from '../src/features/app/SessionExpiredSheet';
 import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
@@ -71,6 +72,7 @@ export default function RootLayout() {
                 <PushDevActions />
                 <GlobalErrorBridge />
                 <AuthNavigationGuard />
+                <PushBridge />
                 <SessionExpiredSheet />
               </DevMenuProvider>
             </PushProvider>

@@ -3,11 +3,13 @@ import type { LoginRequest, LoginResponse, CustomerProfile } from '../api/auth.a
 import type { BillInquiryResult, BillerCategory, CustomerBiller } from '../api/billers.api';
 import type { PaginationMeta } from '../api/errors';
 import type {
+  DeviceTokenDTO,
   NotificationCategory,
   NotificationDTO,
   NotificationListParams,
   NotificationListResult,
   NotificationPreferenceDTO,
+  RegisterDeviceTokenRequest,
   UpcomingPreviewDTO,
   UpdatePreferencesRequest,
 } from '../api/notifications.api';
@@ -83,6 +85,10 @@ export interface NotificationsRepo {
   getPreferences(): Promise<NotificationPreferenceDTO>;
   updatePreferences(body: UpdatePreferencesRequest): Promise<NotificationPreferenceDTO>;
   getUpcomingPreview(): Promise<UpcomingPreviewDTO>;
+  /** I-12: daftarkan token push perangkat ini untuk nasabah yang login. */
+  registerDeviceToken(body: RegisterDeviceTokenRequest): Promise<DeviceTokenDTO>;
+  /** I-12/I-02: nonaktifkan token saat logout supaya push tidak dikirim ke perangkat yang sudah keluar. */
+  deactivateDeviceToken(deviceTokenId: number, opts?: { timeoutMs?: number }): Promise<DeviceTokenDTO>;
 }
 
 export interface TransactionsRepo {
