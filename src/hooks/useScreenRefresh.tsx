@@ -28,7 +28,7 @@ type Refetchable = Pick<UseQueryResult, 'refetch' | 'dataUpdatedAt' | 'isError'>
  * Dihitung saat fokus, bukan dari `isStale` hasil render terakhir: layar di belakang tumpukan tidak
  * di-render ulang, jadi `isStale` miliknya bisa tetap `false` walau datanya sudah lama (I-E).
  */
-function needsRefetch(q: Refetchable): boolean {
+export function needsRefetch(q: Refetchable): boolean {
   return q.isError || Date.now() - q.dataUpdatedAt >= QUERY_STALE_MS;
 }
 

@@ -1,7 +1,9 @@
 import { Tabs } from 'expo-router';
+import { useRef } from 'react';
 import { View } from 'react-native';
 import { palette, sizes, typography } from '../../../src/theme';
 import { useNotifications } from '../../../src/hooks/queries';
+import { needsRefetch } from '../../../src/hooks/useScreenRefresh';
 import { Icon, type IconName } from '../../../src/ui';
 
 const TABS: Array<{ name: string; title: string; icon: IconName }> = [
@@ -13,9 +15,20 @@ const TABS: Array<{ name: string; title: string; icon: IconName }> = [
 
 /** Tab bar SubSync (PRD §5.1): Ringkasan · Kalender · Notifikasi · Pengaturan. */
 export default function SubsyncTabsLayout() {
-  const unread = useNotifications().data?.unreadCount ?? 0;
+  const notifications = useNotifications();
+  const notificationsRef = useRef(notifications);
+  notificationsRef.current = notifications;
+  const unread = notifications.data?.unreadCount ?? 0;
   return (
     <Tabs
+      // Badge ikut segar saat tab mana pun difokuskan (Q-07): dulu hanya layar Notifikasi yang memuat
+      // ulang daftar ini, jadi pengingat baru tidak menaikkan badge sampai inbox dibuka.
+      screenListeners={{
+        focus: () => {
+          const q = notificationsRef.current;
+          if (needsRefetch(q)) void q.refetch();
+        },
+      }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gray900,

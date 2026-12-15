@@ -30,7 +30,7 @@ Semua langkah dan angka di bawah diuji 15 Des 2026 di emulator Android (dev buil
    adb shell pm clear id.co.bni.wondr.subsync.lite
    ```
 4. **Buka app sekali sebelum demo**, lalu bereskan tiga hal ini:
-   - Izin *nearby devices* muncul: pilih **Don't allow**. Tidak dibutuhkan karena app memakai `adb reverse`.
+   - Izin *nearby devices* muncul (setelah `pm clear` bisa dua kali berturut-turut): pilih **Don't allow** setiap kali. Tidak dibutuhkan karena app memakai `adb reverse`.
    - Tutup intro menu dev Expo, lalu buka menu dev (`adb shell input keyevent 82`) dan matikan **Tools button**. Tombol roda gigi itu menutupi tombol Keluar di Beranda.
    - Layar login email harus menampilkan "Server terhubung · database connected".
 5. **Sidik jari:** emulator harus sudah punya PIN layar dan satu sidik jari terdaftar (Settings → Security). Saat demo, "tempelkan jari" dengan:
@@ -124,6 +124,16 @@ Tanggal di riwayat dan struk adalah tanggal perintah dijalankan, bukan tanggal 2
 | 1 | Operator | `npm run demo:admin -- biller 4 MAINTENANCE` | Status IndiHome `MAINTENANCE` |
 | 2 | Presenter | SubSync → `[Tambah Autodebet]` → `[Indihome Fiber]` | Label "Sedang perbaikan" dan toast "Layanan sedang dalam perbaikan. Coba lagi nanti." |
 | 3 | Operator | `npm run demo:admin -- biller 4 ACTIVE` | Kembali normal |
+
+## Waktu (gladi 15 Des 2026)
+
+Gladi di emulator, tanpa narasi, memakan sekitar 6 menit:
+
+| Bagian | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Detik | 41 | 64 | 51 | 26 | ± 70 | 96 | 18 |
+
+Dengan narasi, perkiraannya 8–10 menit. Kalau waktunya kurang, lewati bagian 4 dan 7. Respons BE paling lama ada di cek tagihan (inquiry), sekitar 1–4 detik; isi jeda itu dengan menjelaskan validasi ID.
 
 ## Cadangan bila BE bermasalah saat demo
 
