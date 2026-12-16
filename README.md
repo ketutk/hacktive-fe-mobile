@@ -195,6 +195,7 @@ Web Admin di luar scope, jadi scheduler dan retry dipicu lewat skrip ini (login 
 | `npm run demo:admin -- retry-queue` | Coba ulang semua transaksi `RETRY_QUEUE` |
 | `npm run demo:admin -- retry 2` | Coba ulang satu transaksi |
 | `npm run demo:admin -- biller 1 MAINTENANCE` | Ubah status biller (`ACTIVE`, `INACTIVE`, `MAINTENANCE`) |
+| `npm run demo:admin -- biller 1 MAINTENANCE 3h` | `MAINTENANCE` dengan jadwal aktif kembali (BE-14): jam dari sekarang (`3h`) atau waktu ISO, mis. `2026-12-17T08:00:00+07:00` |
 
 Tanpa tanggal, `reminders`/`debits` memakai hari ini (WIB). Batch debet melewati mandat yang sudah lunas bulan itu, jadi menjalankan ulang tidak mendebet dua kali. BE tidak mencoba ulang `RETRY_QUEUE` sendiri ([`KNOWN-ISSUES.md`](./be-spec/KNOWN-ISSUES.md) #14).
 
