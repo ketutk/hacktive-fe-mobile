@@ -14,7 +14,7 @@ Mock FE (`src/mocks/store.ts`, `src/mocks/selectors.ts`) bisa menampilkan kenaik
 - Keputusan produk: identitas, kode biller, dan nominal seed yang sudah ada **tidak diubah**. Semua di bawah ini **tambahan**.
 - Idempoten dengan pola `findOne` → `save` yang sudah dipakai `seed.ts` (kunci alami di kolom "Kunci idempoten").
 - Tanggal dihitung **relatif terhadap waktu seed dijalankan** (`now`) agar demo selalu segar. Kunci idempoten transaksi memakai bulan relatif (lihat catatan di bawah).
-- Membutuhkan kolom dari BE-04, BE-06, BE-10, dan BE-12. Bagian yang bergantung pada tiket yang belum selesai dilewati dulu.
+- Membutuhkan kolom dari BE-06, BE-10, dan BE-12 (BE-04 dibatalkan 16 Des 2026). Bagian yang bergantung pada tiket yang belum selesai dilewati dulu.
 
 ## 1. Biller tambahan
 | billerCode | displayName | category | nature | fixedAmount | bniFee | regex | status | defaultBillingDay | Untuk state |
@@ -75,7 +75,7 @@ Catatan beda dengan mock: mock memakai Netflix untuk skenario kenaikan tarif. Di
 - Notifikasi seed lama berbahasa Inggris dibiarkan.
 
 ## 6. Preferensi
-Baris preferensi Dimas dan Ratna yang ada tidak diubah. Kolom baru BE-04 terisi default `'Y'` dari migrasi.
+Baris preferensi Dimas dan Ratna yang ada tidak diubah. (Kolom BE-04 tidak lagi diminta: BE-04 dibatalkan 16 Des 2026.)
 
 ## 7. Skrip QA (bukan seed)
 Saldo Ratna di bawah tagihan PLN untuk state M-16. Jangan dimasukkan ke seed karena mengubah data yang ada. Simpan sebagai `db/seeds/qa/low-balance-ratna.sql`:

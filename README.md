@@ -5,7 +5,7 @@ Aplikasi mobile **wondr SubSync** (React Native + Expo Router) untuk nasabah BNI
 Fitur utama:
 - Login email/kata sandi, buka kunci biometrik, sesi dengan refresh token.
 - Beranda wondr (rekening, promo SubSync).
-- Dashboard SubSync, kalender tagihan, inbox, pengaturan pengingat & e-receipt.
+- Dashboard SubSync, kalender tagihan, inbox, pengaturan pengingat & peringatan kenaikan tarif.
 - Katalog biller, cek tagihan (inquiry), aktivasi mandat dengan tanda tangan biometrik.
 - Detail mandat: jeda, lanjutkan, hentikan, status debet gagal/dicoba ulang, riwayat, struk.
 

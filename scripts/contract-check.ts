@@ -97,15 +97,9 @@ async function main() {
   const txRes = await call('GET', '/transactions?limit=50');
   const txs: any[] = Array.isArray(data(txRes)) ? data(txRes) : [];
 
-  // ---------- BE-04 ----------
+  // BE-04 (sendEReceipt) dibatalkan 16 Des 2026 atas kesepakatan FE–BE; BE-05 dibatalkan 9 Des 2026.
   const prefsRes = await call('GET', '/notifications/preferences');
   const prefs = data(prefsRes);
-  {
-    // alertOnInactivity dihapus (keputusan 9 Des 2026, BE-05 dibatalkan): tinggal sendEReceipt.
-    const present = has(prefs, 'sendEReceipt') ? 1 : 0;
-    const problems = present && typeof prefs.sendEReceipt !== 'boolean' ? ['sendEReceipt bukan boolean'] : [];
-    add('BE-04', 'preferences.sendEReceipt', verdict(present, problems));
-  }
 
 
   // ---------- BE-06 ----------
@@ -174,7 +168,6 @@ async function main() {
         daysBefore: prefs.daysBefore,
         isEnabled: prefs.isEnabled,
         alertOnPriceHike: prefs.alertOnPriceHike,
-        ...(typeof prefs.sendEReceipt === 'boolean' ? { sendEReceipt: prefs.sendEReceipt } : {}),
       });
       note = restore.status < 300 ? 'daysBefore=4 diterima (preferensi dikembalikan)' : `daysBefore=4 diterima, GAGAL mengembalikan preferensi (${restore.status})`;
     }
@@ -263,7 +256,6 @@ async function main() {
 }
 
 const TICKETS: Array<[string, string]> = [
-  ['BE-04', 'preferences.sendEReceipt'],
   ['BE-06', 'mandat.priceHike + POST …/price-hike/acknowledge'],
   ['BE-07', 'detail.amountHistory'],
   ['BE-08', 'calendar.totalPaid … fundingSummary + item.paymentStatus'],

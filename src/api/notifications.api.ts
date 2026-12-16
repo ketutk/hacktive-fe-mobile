@@ -34,8 +34,6 @@ export interface NotificationPreferenceDTO {
   daysBefore: number;
   isEnabled: boolean;
   alertOnPriceHike: boolean;
-  /** be-spec/BE-04.md */
-  sendEReceipt?: boolean;
   updatedAt: string;
 }
 
@@ -44,8 +42,6 @@ export interface UpdatePreferencesRequest {
   daysBefore: number;
   isEnabled: boolean;
   alertOnPriceHike: boolean;
-  /** be-spec/BE-04.md: opsional; BE lama mengabaikannya. */
-  sendEReceipt?: boolean;
 }
 
 export interface UpcomingPreviewItemDTO {

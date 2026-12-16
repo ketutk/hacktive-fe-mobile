@@ -455,7 +455,7 @@ const notifications: NotificationsRepo = {
     const user = await requireUser();
     let pref = store.state.preferences.find((p) => p.userId === user.userId);
     if (!pref) {
-      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, sendEReceipt: true, updatedAt: getNow().toISOString() };
+      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: getNow().toISOString() };
       store.state.preferences.push(pref);
     }
     return { ...pref };
@@ -470,15 +470,10 @@ const notifications: NotificationsRepo = {
     }
     let pref = store.state.preferences.find((p) => p.userId === user.userId);
     if (!pref) {
-      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, sendEReceipt: true, updatedAt: '' };
+      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: '' };
       store.state.preferences.push(pref);
     }
-    // be-spec/BE-04.md: field opsional yang tidak dikirim mempertahankan nilai tersimpan.
-    const { sendEReceipt, ...required } = body;
-    Object.assign(pref, required, {
-      ...(sendEReceipt !== undefined ? { sendEReceipt } : {}),
-      updatedAt: getNow().toISOString(),
-    });
+    Object.assign(pref, body, { updatedAt: getNow().toISOString() });
     return { ...pref };
   },
 
