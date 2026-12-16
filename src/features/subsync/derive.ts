@@ -59,9 +59,25 @@ export function mandateChip(item: Pick<CalendarItem, 'status' | 'priceHike'> & {
   return { label: 'Aktif', tone: 'success' };
 }
 
-/** Item "Perlu dicek": tarif naik (hanya langganan aktif). */
+/** Debet bulan ini gagal atau masih dicoba ulang (BE-08 `paymentStatus`). */
+export function paymentFailed(item: Pick<CalendarItem, 'paymentStatus'>): boolean {
+  return item.paymentStatus === 'FAILED' || item.paymentStatus === 'RETRY_QUEUE';
+}
+
+/**
+ * Item "Perlu dicek" (hanya langganan aktif): tarif naik atau debet bulan ini gagal/dicoba ulang.
+ * Satu aturan untuk Ringkasan dan kartu SubSync di Beranda supaya hitungannya sama.
+ */
 export function needsAttention(item: CalendarItem): boolean {
-  return item.status === 'ACTIVE' && !!item.priceHike?.detected;
+  return item.status === 'ACTIVE' && (!!item.priceHike?.detected || paymentFailed(item));
+}
+
+/**
+ * Jumlah kartu di carousel "Perlu dicek": saldo kurang + kenaikan tarif + debet gagal.
+ * Satu langganan bisa punya lebih dari satu kartu. Chip "N dicek" di Beranda memakai angka ini.
+ */
+export function attentionCount(items: readonly CalendarItem[], low: readonly LowFundsAlert[]): number {
+  return items.filter(needsAttention).reduce((n, i) => n + (i.priceHike?.detected ? 1 : 0) + (paymentFailed(i) ? 1 : 0), low.length);
 }
 
 /** Debet dalam `days` hari ke depan (inklusif hari ini), belum lunas, langganan aktif. */

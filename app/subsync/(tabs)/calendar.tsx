@@ -85,6 +85,7 @@ export default function CalendarScreen() {
   }
 
   function detailSubtitle(i: CalendarItem): string {
+    if (i.status === 'PAUSED') return 'Dijeda · tidak didebet sampai dilanjutkan';
     if (i.billingNature === 'DYNAMIC' && reminderDays !== null) {
       const official = shiftDateKey(i.effectiveDueDate, -reminderDays);
       return `Nominal resmi keluar ${formatDate(official, { withYear: false })} (H-${reminderDays})`;

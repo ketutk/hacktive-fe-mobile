@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useCalendar } from '../../hooks/queries';
+import { attentionCount } from '../subsync/derive';
 import { useLowFunds } from '../../hooks/useLowFunds';
 import { palette, radius } from '../../theme';
 import { Icon, MoneyText, Skeleton, Text } from '../../ui';
@@ -9,10 +10,8 @@ export function SubsyncPromoCard({ onPress }: { onPress: () => void }) {
   const cal = useCalendar();
   const items = cal.data?.items ?? [];
   const low = useLowFunds();
-  // Q-A: saldo kurang untuk debet 7 hari ke depan juga "perlu dicek" (sebelumnya chip tetap "Aman").
-  const attention = items.filter(
-    (i) => i.priceHike?.detected || i.paymentStatus === 'FAILED' || i.paymentStatus === 'RETRY_QUEUE' || low.some((a) => a.mandateId === i.mandateId)
-  ).length;
+  // Sama dengan jumlah kartu "Perlu dicek" di Ringkasan (Q-A: saldo kurang 7 hari ke depan ikut dihitung).
+  const attention = attentionCount(items, low);
   const empty = cal.isSuccess && items.length === 0;
 
   return (

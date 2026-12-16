@@ -4,11 +4,12 @@ import { Button } from '../Button';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 
-export type AlertKind = 'priceHike' | 'lowFunds';
+export type AlertKind = 'priceHike' | 'lowFunds' | 'failed';
 
 const KIND: Record<AlertKind, { bg: string; icon: IconName; iconColor: string }> = {
   priceHike: { bg: palette.warningBg, icon: 'trendUp', iconColor: palette.warning },
   lowFunds: { bg: palette.dangerBg, icon: 'wallet', iconColor: palette.dangerStrong },
+  failed: { bg: palette.dangerBg, icon: 'alertCircle', iconColor: palette.dangerStrong },
 };
 
 export interface AlertAction {
@@ -17,7 +18,7 @@ export interface AlertAction {
   primary?: boolean;
 }
 
-/** Kartu Smart Alert di carousel "Perlu dicek" (kenaikan tarif, saldo kurang). */
+/** Kartu Smart Alert di carousel "Perlu dicek" (kenaikan tarif, saldo kurang, debet gagal). */
 export function AlertCard({
   kind,
   title,

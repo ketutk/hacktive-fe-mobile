@@ -12,6 +12,7 @@ import {
   maskAccount,
   mandateChip,
   needsAttention,
+  paymentFailed,
   todayKey,
   windowSpansNextMonth,
   type CalendarItem,
@@ -144,6 +145,22 @@ export default function SubsyncDashboard() {
                           actions={[
                             { label: 'Cek', primary: true, onPress: () => openDetail(i.mandateId) },
                             { label: 'Jeda', onPress: () => setPause(pauseOf(i)) },
+                          ]}
+                        />
+                      );
+                    }
+                    if (paymentFailed(i)) {
+                      const retrying = i.paymentStatus === 'RETRY_QUEUE';
+                      const txId = i.transactionId;
+                      cards.push(
+                        <AlertCard
+                          key={`failed-${i.mandateId}`}
+                          kind="failed"
+                          title={retrying ? `Debet ${i.displayName} sedang dicoba ulang` : `Debet ${i.displayName} gagal`}
+                          subtitle={`Tagihan ${formatRp(i.estimatedTotal)} · ${retrying ? 'akan dicoba ulang otomatis' : 'belum terbayar bulan ini'}`}
+                          actions={[
+                            { label: 'Cek', primary: true, onPress: () => openDetail(i.mandateId) },
+                            ...(txId ? [{ label: 'Lihat struk', onPress: () => router.push({ pathname: '/subsync/receipt/[txId]', params: { txId: String(txId) } }) }] : []),
                           ]}
                         />
                       );
