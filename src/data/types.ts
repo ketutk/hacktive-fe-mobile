@@ -72,9 +72,9 @@ export interface SubscriptionsRepo {
   getCalendar(month?: string): Promise<CalendarView>;
   getDetail(mandateId: number): Promise<MandateDetailView>;
   updateStatus(mandateId: number, status: MandateStatus, reason?: string): Promise<MandateView>;
-  /** be-spec/BE-06.md "Tetap Lanjutkan". Mode API: route belum ada → ApiError NOT_IMPLEMENTED. */
+  /** be-spec/BE-06.md "Tetap Lanjutkan" (BE d8bc68d). Server lama tanpa route → ApiError NOT_IMPLEMENTED. */
   acknowledgePriceHike(mandateId: number): Promise<MandateView>;
-  /** be-spec/BE-13.md. Mode API: route belum ada → ApiError NOT_IMPLEMENTED. */
+  /** be-spec/BE-13.md (BE d8bc68d). Server lama tanpa route → ApiError NOT_IMPLEMENTED. */
   createManualReminder(body: ManualReminderRequest): Promise<ManualReminderDTO>;
 }
 

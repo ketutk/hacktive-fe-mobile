@@ -130,12 +130,17 @@ export default function ActivateScreen() {
 
   const saveManualReminder = async () => {
     if (!b) return;
-    // be-spec/BE-13.md. Selama BE belum punya endpoint-nya (NOT_IMPLEMENTED), cukup konfirmasi lokal seperti sebelumnya.
+    // be-spec/BE-13.md (BE d8bc68d): pengingat benar-benar disimpan BE dan dikirim scheduler. Konfirmasi hanya
+    // ditampilkan bila tersimpan; server lama (NOT_IMPLEMENTED) atau error lain → pesan error, bukan "dicatat".
     try {
       await manualReminder.mutateAsync({ billerId: b.billerId, customerRefNumber: trimmed, dueDay: billingDay });
     } catch (e) {
-      const code = errorCode(e);
-      if (code !== 'NOT_IMPLEMENTED' && code !== 'MANUAL_REMINDER_ALREADY_EXISTS') return void toast.show(errorMessage(e), 'error');
+      if (errorCode(e) === 'MANUAL_REMINDER_ALREADY_EXISTS') {
+        toast.show(errorMessage(e), 'info');
+        router.dismissTo('/subsync');
+        return;
+      }
+      return void toast.show(errorMessage(e), 'error');
     }
     toast.show(`Pengingat manual dicatat. Kami ingatkan ${reminderLabel(reminder)} sebelum tanggal tagih.`);
     router.dismissTo('/subsync');
