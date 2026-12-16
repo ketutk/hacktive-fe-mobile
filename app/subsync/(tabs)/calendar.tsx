@@ -104,7 +104,9 @@ export default function CalendarScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Bulan sebelumnya" onPress={() => go(-1)} style={styles.arrow} hitSlop={6}>
             <Icon name="back" size={20} />
           </Pressable>
-          <Text variant="title" style={{ flexShrink: 1, textAlign: 'center' }} numberOfLines={1} accessibilityLiveRegion="polite">
+          {/* Nama bulan tidak boleh menyusut: di iOS (font lebih lebar) "Desember 2026" terpotong jadi "Desem…".
+              Yang mengalah adalah pemilih Bulan/Daftar (ScrollView horizontal). */}
+          <Text variant="title" style={{ flexShrink: 0, textAlign: 'center' }} numberOfLines={1} accessibilityLiveRegion="polite">
             {formatMonth(month)}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Bulan berikutnya" onPress={() => go(1)} style={styles.arrow} hitSlop={6}>
