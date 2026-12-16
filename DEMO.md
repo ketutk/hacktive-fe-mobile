@@ -122,8 +122,8 @@ Tanggal di riwayat dan struk adalah tanggal perintah dijalankan, bukan tanggal 2
 
 | # | Siapa | Aksi | Yang terlihat |
 |---|---|---|---|
-| 1 | Operator | `npm run demo:admin -- biller 4 MAINTENANCE` | Status IndiHome `MAINTENANCE` |
-| 2 | Presenter | SubSync → `[Tambah Autodebet]` → `[Indihome Fiber]` | Label "Sedang perbaikan" dan toast "Layanan sedang dalam perbaikan. Coba lagi nanti." |
+| 1 | Operator | `npm run demo:admin -- biller 4 MAINTENANCE 3h` | Status IndiHome `MAINTENANCE`, dijadwalkan aktif kembali 3 jam lagi (BE-14) |
+| 2 | Presenter | SubSync → `[Tambah Autodebet]` → `[Indihome Fiber]` | Label "Sedang perbaikan" dan toast "Layanan sedang dalam perbaikan dan diperkirakan aktif kembali pukul HH.MM WIB." Tanpa `3h`, toast berbunyi "… Coba lagi nanti." |
 | 3 | Operator | `npm run demo:admin -- biller 4 ACTIVE` | Kembali normal |
 
 ## Waktu (gladi 15 Des 2026)

@@ -6,7 +6,8 @@
 //   npm run demo:admin -- debits [YYYY-MM-DD]        batch debet hari H (cron 05.15 WIB)
 //   npm run demo:admin -- retry-queue                coba ulang semua transaksi RETRY_QUEUE
 //   npm run demo:admin -- retry <transactionId>      coba ulang satu transaksi
-//   npm run demo:admin -- biller <billerId> <ACTIVE|INACTIVE|MAINTENANCE>
+//   npm run demo:admin -- biller <billerId> <ACTIVE|INACTIVE|MAINTENANCE> [aktifKembali]
+//     aktifKembali (BE-14, hanya MAINTENANCE): jam dari sekarang (mis. 3h) atau waktu ISO dengan zona.
 //
 // Env: API_URL (default http://localhost:3000/api/v1), ADMIN_USERNAME, ADMIN_PASSWORD (default akun seed).
 
@@ -20,7 +21,8 @@ const USAGE = `Pemakaian: npm run demo:admin -- <perintah>
   debits [YYYY-MM-DD]      jalankan batch debet hari H (default: hari ini WIB)
   retry-queue              coba ulang semua transaksi RETRY_QUEUE
   retry <transactionId>    coba ulang satu transaksi
-  biller <billerId> <${BILLER_STATUSES.join('|')}>`;
+  biller <billerId> <${BILLER_STATUSES.join('|')}> [aktifKembali]
+                           aktifKembali hanya untuk MAINTENANCE: "3h" (3 jam lagi) atau ISO, mis. 2026-12-17T08:00:00+07:00`;
 
 async function call(method, path, body, token) {
   let res;
@@ -47,7 +49,7 @@ function isDate(s) {
 }
 
 async function main() {
-  const [cmd, a1, a2] = process.argv.slice(2);
+  const [cmd, a1, a2, a3] = process.argv.slice(2);
   if (!cmd || cmd === '-h' || cmd === '--help') {
     console.log(USAGE);
     return;
@@ -65,7 +67,15 @@ async function main() {
   } else if (cmd === 'biller') {
     const status = (a2 ?? '').toUpperCase();
     if (!/^\d+$/.test(a1 ?? '') || !BILLER_STATUSES.includes(status)) fail(`Format: biller <billerId> <${BILLER_STATUSES.join('|')}>.`);
-    req = ['PATCH', `/admin/billers/${a1}/status`, { status }];
+    const body = { status };
+    if (a3) {
+      if (status !== 'MAINTENANCE') fail('aktifKembali hanya untuk status MAINTENANCE.');
+      const hours = /^(\d+)h$/.exec(a3);
+      const at = hours ? new Date(Date.now() + Number(hours[1]) * 3_600_000) : new Date(a3);
+      if (Number.isNaN(at.getTime())) fail(`aktifKembali tidak dikenali: "${a3}". Pakai mis. 3h atau 2026-12-17T08:00:00+07:00.`);
+      body.reactivateAt = at.toISOString();
+    }
+    req = ['PATCH', `/admin/billers/${a1}/status`, body];
   } else {
     fail(`Perintah tidak dikenal: ${cmd}\n\n${USAGE}`);
   }
