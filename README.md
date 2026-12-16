@@ -15,7 +15,7 @@ Semua layar bisa berjalan dengan **data mock** (tanpa BE) atau **BE asli**.
 
 | Dokumen | Isi |
 |---|---|
-| [`DEMO.md`](./DEMO.md) | Naskah demo ± 8 menit dengan data seed BE (mode API), persiapan, perintah operator, cadangan mode mock |
+| [`DEMO.md`](./DEMO.md) | Naskah demo ± 9 menit dengan data seed BE `d8bc68d` (mode API), persiapan, perintah operator, cadangan mode mock |
 | [`BUILD_AND_RUN.md`](./BUILD_AND_RUN.md) | Rincian build dev client Android/iOS/EAS, tabel `EXPO_PUBLIC_API_BASE_URL` per perangkat, troubleshooting |
 | [`be-spec/`](./be-spec/README.md) | Spesifikasi gap BE (BE-01…BE-13), data seed demo, dan [`KNOWN-ISSUES.md`](./be-spec/KNOWN-ISSUES.md) (temuan BE) |
 | [`MVP_FEATURES.md`](./MVP_FEATURES.md) | Lingkup MVP awal (sebagian sudah usang, rujukan sejarah) |

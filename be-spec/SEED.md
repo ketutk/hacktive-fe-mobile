@@ -1,5 +1,7 @@
 # SEED · Data seed demo agar mode API setara mock
 
+> **Status 16 Des 2026:** seed BE `d8bc68d` sudah memuat isi spek ini (biller YouTube & Vidio, rekening kedua Dimas, 10 mandat termasuk kenaikan tarif YouTube dan IndiHome dijeda, riwayat 6 bulan, debet gagal Netflix, notifikasi berbahasa Indonesia). `contract:check`: `seed ✅ (10 mandat, hike=ya, FAILED=1)`. Sisa catatan seed ada di [KNOWN-ISSUES](KNOWN-ISSUES.md) #21 (kenaikan tarif tidak pulih), #23 (Spotify lunas sebelum tanggal tagih), #24 (tanggal dan kunci debet gagal Netflix), #25 (nominal PLN Dimas). Naskah demo memakai seed ini: [`DEMO.md`](../DEMO.md). Bagian di bawah dipertahankan sebagai acuan.
+
 ## Mengapa
 Seed BE sekarang (`db/seeds/seed.ts`) hanya berisi:
 - Dimas (Spotify, Netflix) dan Ratna (PLN);
