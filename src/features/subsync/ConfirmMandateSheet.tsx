@@ -45,7 +45,7 @@ export function ConfirmMandateSheet({
   const { user } = useAuth();
   const label = biometricGate.label();
   /** Label di awal kalimat ("Sidik jari …"); `label()` Android huruf kecil untuk dipakai di tengah kalimat. */
-  const Label = label.charAt(0).toUpperCase() + label.slice(1);
+  const Label = biometricGate.title();
   const [phase, setPhase] = useState<Phase>('confirm');
   const [attempts, setAttempts] = useState(0);
   /** Biometrik tidak tersedia/terdaftar di perangkat: bukan percobaan gagal, jadi penghitung & "Coba Lagi" disembunyikan (T-2). */
@@ -154,12 +154,12 @@ export function ConfirmMandateSheet({
             </Text>
           </View>
           <View style={{ alignItems: 'center', marginVertical: 16, gap: 8 }}>
-            <BioOrb state={phase === 'success' ? 'success' : phase === 'scanning' || phase === 'submitting' ? 'scanning' : 'idle'} icon={label === 'Face ID' ? 'faceId' : 'fingerprint'} />
+            <BioOrb state={phase === 'success' ? 'success' : phase === 'scanning' || phase === 'submitting' ? 'scanning' : 'idle'} icon={biometricGate.icon()} />
             <Text variant="caption" color={palette.gray600} accessibilityLiveRegion="polite">
               {phase === 'scanning' ? `Memindai ${label}…` : phase === 'submitting' ? 'Membuat mandat…' : phase === 'success' ? 'Terverifikasi' : 'Menunggu verifikasi'}
             </Text>
           </View>
-          <Button label={`Verifikasi dengan ${label}`} icon={label === 'Face ID' ? 'faceId' : 'fingerprint'} onPress={verify} loading={locked} disabled={locked} size="L" />
+          <Button label={`Verifikasi dengan ${label}`} icon={biometricGate.icon()} onPress={verify} loading={locked} disabled={locked} size="L" />
           <Pressable accessibilityRole="button" onPress={openPin} disabled={locked} style={styles.pinLink}>
             <Text variant="bodySm" color={palette.gray600}>
               Pakai PIN wondr
@@ -170,7 +170,7 @@ export function ConfirmMandateSheet({
 
       {phase === 'failed' ? (
         <View style={{ alignItems: 'center' }}>
-          <BioOrb state="failed" icon={label === 'Face ID' ? 'faceId' : 'fingerprint'} />
+          <BioOrb state="failed" icon={biometricGate.icon()} />
           <Text variant="h3" style={{ marginTop: 12, marginBottom: 12 }}>
             Verifikasi gagal
           </Text>

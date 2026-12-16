@@ -65,7 +65,10 @@ export default function LoginFormScreen() {
           }}
           onBlur={() => setEmailTouched(true)}
           autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
           autoComplete="email"
+          textContentType="username"
           keyboardType="email-address"
           placeholder="nama@email.com"
           error={emailError}

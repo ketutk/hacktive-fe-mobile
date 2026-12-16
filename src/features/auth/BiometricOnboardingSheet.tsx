@@ -7,7 +7,7 @@ import { BiometricPrompt, BottomSheet, Button, Icon, Text, useToast, type Biomet
 
 /**
  * Tawaran setelah login email pertama (M01-5 lalu M01-6):
- *  1. Aktifkan masuk dengan Face ID/sidik jari (unlock lokal, Q1).
+ *  1. Aktifkan masuk dengan Face ID/Touch ID/sidik jari (unlock lokal, Q1).
  *  2. Daftarkan kunci biometrik perangkat untuk menandatangani mandat (dipakai di M-07; bisa dilewati).
  * Bila perangkat belum punya biometrik terdaftar, kunci aplikasi tidak dinyalakan (T-7): tampil penjelasan,
  * lalu tawaran ditutup untuk sesi ini saja (tidak ditandai selesai, jadi muncul lagi di login berikutnya).
@@ -19,7 +19,7 @@ export function BiometricOnboardingSheet() {
   const [step, setStep] = useState<'unlock' | 'unavailable' | 'enroll'>('unlock');
   const [prompt, setPrompt] = useState<BiometricPromptState>('idle');
   const label = biometricGate.label();
-  const Label = label === 'Face ID' ? 'Face ID' : 'Sidik jari';
+  const Label = biometricGate.title();
 
   if (!user || !needsBiometricOnboarding) return null;
 
@@ -68,7 +68,7 @@ export function BiometricOnboardingSheet() {
       >
         <View style={{ alignItems: 'center', gap: 12 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: palette.teal100, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={step === 'enroll' ? 'shieldCheck' : label === 'Face ID' ? 'faceId' : 'fingerprint'} size={36} color={palette.teal700} />
+            <Icon name={step === 'enroll' ? 'shieldCheck' : biometricGate.icon()} size={36} color={palette.teal700} />
           </View>
           <Text variant="h3" align="center">
             {step === 'unlock'

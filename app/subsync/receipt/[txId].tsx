@@ -45,6 +45,7 @@ export default function ReceiptScreen() {
       ],
       // T-6: idempotency key adalah data teknis BE, tidak ditampilkan ke nasabah.
       footer: `No. mandat ${mandate.data ? mandateNumberOf(mandate.data) : `#${r.mandateId}`}`,
+      fileName: `Struk-${receiptNumber(r)}`,
     };
   }, [r, mandate.data]);
 
