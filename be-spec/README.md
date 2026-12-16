@@ -5,7 +5,7 @@
 | Untuk | Backend developer `hacktive-be-core` |
 | Dari | Tim FE mobile (`hacktive-fe-mobile-sample`, branch `feat/subsync-ui`) |
 | Versi | 6 Des 2026 · Fase 2 backlog |
-| Acuan kode BE | `hacktive-be-core@main` (`2a21556`, 8 Des 2026), dibaca tanpa diubah. **15 Des 2026:** rujukan `file:baris` disesuaikan dengan `dc9212c` (setelah PR BE #10, #12, #13); `contract:check` di versi ini tetap 0/10. **16 Des 2026:** BE `d8bc68d` (PR BE #14 "mobile revisions") memenuhi BE-06, 07, 08, 09, 10, 12, 13, 14 dan seed; `contract:check` **9/10** (sisa BE-04). Status temuan lain di [KNOWN-ISSUES](KNOWN-ISSUES.md). Setup DB kini lewat `npm run db:setup`; Docker dan `01_schema.sql` sudah dihapus BE dev |
+| Acuan kode BE | `hacktive-be-core@main` (`2a21556`, 8 Des 2026), dibaca tanpa diubah. **15 Des 2026:** rujukan `file:baris` disesuaikan dengan `dc9212c` (setelah PR BE #10, #12, #13); `contract:check` di versi ini tetap 0/10. **16 Des 2026:** BE `d8bc68d` (PR BE #14 "mobile revisions") memenuhi BE-06, 07, 08, 09, 10, 12, 13, 14 dan seed; `contract:check` **9/10** (sisa BE-04); BE-04 kemudian dibatalkan (kesepakatan FE–BE), sehingga `contract:check` **9/9**. Status temuan lain di [KNOWN-ISSUES](KNOWN-ISSUES.md). Setup DB kini lewat `npm run db:setup`; Docker dan `01_schema.sql` sudah dihapus BE dev |
 | Ringkasan lama | `../BE-HANDOFF.md` di folder capstone (versi ringkas; folder ini versi terperinci) |
 
 FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah ini. Di mode API, field yang belum ada diganti fallback dan ditandai `TODO(BE-xx)` di kode FE. Bentuk JSON di setiap tiket **sama persis dengan yang dipakai mock FE** (`src/mocks/`) dan tipe FE (`src/api/*.api.ts`, `src/data/types.ts`). Kalau BE mengubah nama atau bentuk field, kabari tim FE supaya mock dan tipe ikut diubah.
@@ -16,7 +16,7 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 |---|---|---|---|---|---|
 | [BE-01](BE-01.md) | High | `db:init` gagal di DB kosong: tablespace `USERS` tidak dibuat (✅ selesai 15 Des 2026: PR BE #10 masuk `main` `c4fd672`) | Semua (setup lokal) | — | `infra` |
 | [BE-08](BE-08.md) | High | Ringkasan bulan & status bayar di kalender (✅ `d8bc68d`) | M-02, M-03, M-04 | — | `BE-08` |
-| [BE-04](BE-04.md) | Medium | Toggle global "e-receipt" (⬜ belum di `d8bc68d`) | M-10 | — | `BE-04` |
+| ~~[BE-04](BE-04.md)~~ | — | **Dibatalkan 16 Des 2026** (kesepakatan FE–BE): toggle e-receipt dihapus dari app | — | — | — |
 | ~~[BE-05](BE-05.md)~~ | — | **Dibatalkan 9 Des 2026**: fitur jarang dipakai ditiadakan | — | — | — |
 | [BE-06](BE-06.md) | Medium | Price hike tersimpan + "Tetap Lanjutkan" (✅ `d8bc68d`) | M-03, M-09, M-11 | — | `BE-06` |
 | [BE-07](BE-07.md) | Low | Riwayat nominal 6 bulan per mandat (✅ `d8bc68d`) | M-09 | — | `BE-07` |
@@ -25,13 +25,13 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 | [BE-12](BE-12.md) | Low | Tanggal tagih pada hasil inquiry (✅ `d8bc68d`) | M-06, M-07 | — | `BE-12` |
 | [BE-13](BE-13.md) | Low | Pengingat manual saat biller tidak merespons (✅ `d8bc68d`) | M-17 | BE-09 | `BE-13` |
 | [BE-14](BE-14.md) | Low | Perkiraan aktif kembali biller MAINTENANCE untuk nasabah (✅ `d8bc68d`) | M-05, M-06 | PR BE #10 | `BE-14` |
-| [BE-11](BE-11.md) | Medium | Postman, dokumen integrasi, tes | — | semua di atas | — |
-| [SEED](SEED.md) | Medium | Data seed demo agar mode API setara mock (✅ `d8bc68d`; sisa KNOWN-ISSUES #21, #23–#25) | Semua | BE-04…BE-13 | `seed` |
+| [BE-11](BE-11.md) | Medium | Postman, dokumen integrasi, tes (✅ `d8bc68d`) | — | semua di atas | — |
+| [SEED](SEED.md) | Medium | Data seed demo agar mode API setara mock (✅ `d8bc68d`; sisa KNOWN-ISSUES #21, #23–#25) | Semua | BE-06…BE-13 | `seed` |
 | [KNOWN-ISSUES](KNOWN-ISSUES.md) | — | Temuan BE di luar gap fitur | — | — | — |
 
-BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal, pengingat hanya global).
+BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal, pengingat hanya global). BE-05 dibatalkan 9 Des 2026, BE-04 dibatalkan 16 Des 2026. **Dengan `d8bc68d`, semua tiket yang masih berlaku sudah selesai** (`contract:check` 9/9); sisa permintaan ke BE ada di [KNOWN-ISSUES](KNOWN-ISSUES.md) (#18 dan seed).
 
-**Urutan kerja yang disarankan:** BE-08 → BE-04 → BE-06 → BE-07, BE-09, BE-10, BE-12 → BE-13, BE-14 → SEED → BE-11. BE-11 sebaiknya dicicil di tiap tiket karena aturan sinkronisasi Postman (lihat di bawah).
+**Urutan kerja yang disarankan:** BE-08 → BE-06 → BE-07, BE-09, BE-10, BE-12 → BE-13, BE-14 → SEED → BE-11. BE-11 sebaiknya dicicil di tiap tiket karena aturan sinkronisasi Postman (lihat di bawah).
 
 ## Konvensi BE yang wajib diikuti (dari kode yang ada)
 
@@ -63,7 +63,7 @@ API_URL=http://localhost:3000/api/v1 npm run contract:check
 ```
 
 ```text
-BE-04  preferences.sendEReceipt                       ⬜ belum
+BE-06  mandat.priceHike + POST …/price-hike/acknowledge  ✅
 BE-08  calendar.totalPaid … fundingSummary            ✅
 ...
 ```

@@ -88,7 +88,7 @@ Header detail Netflix menulis "Jatuh tempo 14 Des" karena tanggal transaksi gaga
 
 | # | Layar | Aksi | Yang terlihat |
 |---|---|---|---|
-| 1 | Tab `[Pengaturan]` | Tunjukkan pilihan H-7…Nonaktif, peringatan kenaikan tarif, e-receipt | Default **H-3**: "Kami kabari 3 hari sebelum saldo terpotong." |
+| 1 | Tab `[Pengaturan]` | Tunjukkan pilihan H-7…Nonaktif dan peringatan kenaikan tarif | Default **H-3**: "Kami kabari 3 hari sebelum saldo terpotong." |
 | 2 | | (Opsional) pilih H-5 → `[Simpan]`, lalu kembalikan ke **H-3** → `[Simpan]` | Toast "Preferensi disimpan" |
 
 Pengingat harus kembali ke **H-3** supaya langkah 5 cocok.
@@ -179,7 +179,6 @@ Langkah operator `demo:admin` tidak berlaku di mode mock.
 |---|---|
 | C1–C8 Web Admin (Budi) | Di luar scope. Diganti perintah operator `demo:admin` |
 | Push di layar kunci | Teks push dari BE masih berbahasa Inggris dengan nominal mentah ("Price Hike Alert: …", "Rp 1852500.00 will be debited…", KNOWN-ISSUES #18). Push sampai ke HP Android (FCM, BE dengan `EXPO_PUSH_ENABLED=true`), tetapi tunjukkan inbox di app saja |
-| Toggle "E-receipt setelah debet" | Masih tersimpan lokal di app sampai BE-04 tersedia. Jangan dijanjikan mematikan notifikasi struk |
 | ID pelanggan tidak terdaftar (M-04) | Mock mitra BE selalu menemukan tagihan untuk ID yang formatnya benar (KNOWN-ISSUES #11) |
 | Aktivasi biller yang sudah terdaftar dengan ID kedua | Baris "Terdaftar" di katalog membuka detail langganan yang ada. Karena itu aktivasi didemokan dengan Ratna (bagian 8) |
 | Debet PLN tanggal 20 | Batch tanggal 20 ikut mencoba ulang PLN Ratna sehingga bagian 7 kehilangan isinya. Bila ingin, jalankan setelah bagian 7 |

@@ -122,11 +122,10 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   await throwsCode('pref invalid', () => r.notifications.updatePreferences({ daysBefore: 20, isEnabled: true, alertOnPriceHike: true }), 'VALIDATION_ERROR');
   const up = await r.notifications.updatePreferences({ daysBefore: 7, isEnabled: false, alertOnPriceHike: false });
   eq('pref saved', [up.daysBefore, up.isEnabled], [7, false]);
-  // be-spec/BE-09 + BE-04
+  // be-spec/BE-09
   await throwsCode('pref BE-09 rejects 4', () => r.notifications.updatePreferences({ daysBefore: 4, isEnabled: true, alertOnPriceHike: true }), 'VALIDATION_ERROR');
-  const t1 = await r.notifications.updatePreferences({ daysBefore: 5, isEnabled: true, alertOnPriceHike: true, sendEReceipt: false });
   const t2 = await r.notifications.updatePreferences({ daysBefore: 5, isEnabled: true, alertOnPriceHike: true });
-  eq('pref BE-04 kept when omitted', [t1.sendEReceipt, t2.sendEReceipt, 'alertOnInactivity' in t2], [false, false, false]);
+  eq('pref tanpa field e-receipt (BE-04 dibatalkan)', ['sendEReceipt' in t2, 'alertOnInactivity' in t2], [false, false]);
   eq('off keeps valid daysBefore', [fromReminderChoice('off', 4), fromReminderChoice('off', 5)], [{ daysBefore: 3, isEnabled: false }, { daysBefore: 5, isEnabled: false }]);
   setScenario('history', true);
   eq('history count', (await r.transactions.list({ limit: 50 })).meta.total, 1 + 0);

@@ -228,8 +228,8 @@ export function createSeedState(now: Date = getNow()): MockState {
   ];
 
   const preferences: NotificationPreferenceDTO[] = [
-    { prefId: 1, userId: 1, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, sendEReceipt: true, updatedAt: ago(30) },
-    { prefId: 2, userId: 2, daysBefore: 2, isEnabled: true, alertOnPriceHike: true, sendEReceipt: true, updatedAt: ago(30) },
+    { prefId: 1, userId: 1, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: ago(30) },
+    { prefId: 2, userId: 2, daysBefore: 2, isEnabled: true, alertOnPriceHike: true, updatedAt: ago(30) },
   ];
 
   return {
