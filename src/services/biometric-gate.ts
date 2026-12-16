@@ -5,6 +5,7 @@
  *  - Mode native: unlock memakai expo-local-authentication, tanda tangan mandat memakai kunci
  *    hardware via `biometric.service.ts` (prompt OS tampil sendiri).
  */
+import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform } from 'react-native';
 import type { BiometricAuthPayload } from '../api/biometrics.api';
 import { ApiError } from '../api/errors';
@@ -25,6 +26,20 @@ export class BiometricError extends Error {
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** Jenis sensor perangkat. iOS bisa Face ID atau Touch ID (iPhone SE/lama); Android disebut "sidik jari". */
+export type BiometricKind = 'face' | 'touch' | 'fingerprint';
+
+const fallbackKind = (): BiometricKind => (Platform.OS === 'android' ? 'fingerprint' : 'face');
+let detectedKind: BiometricKind | null = null;
+
+async function detectKind(): Promise<BiometricKind> {
+  if (Platform.OS !== 'ios') return fallbackKind();
+  const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
+  if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) return 'face';
+  if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) return 'touch';
+  return fallbackKind();
+}
+
 function simulatedFails(): boolean {
   return isMock('subscriptions') && store.scenarios.biometricFail;
 }
@@ -40,9 +55,37 @@ export const biometricGate = {
     return isMock('subscriptions') || !isNativeBiometricsSupported();
   },
 
-  /** "Face ID" (iOS/web) atau "sidik jari" (Android). */
+  /**
+   * Deteksi jenis sensor sekali saat app mulai (dipanggil root layout sebelum layar pertama tampil),
+   * supaya `label()` tetap sinkron. Tidak pernah gagal: bila deteksi error/lama, pakai tebakan per OS.
+   */
+  async prepare(): Promise<void> {
+    if (detectedKind) return;
+    try {
+      detectedKind = await Promise.race([detectKind(), wait(1500).then(fallbackKind)]);
+    } catch {
+      detectedKind = fallbackKind();
+    }
+  },
+
+  kind(): BiometricKind {
+    return detectedKind ?? fallbackKind();
+  },
+
+  /** Untuk di tengah kalimat: "Face ID", "Touch ID", atau "sidik jari". */
   label(): string {
-    return Platform.OS === 'android' ? 'sidik jari' : 'Face ID';
+    const k = this.kind();
+    return k === 'face' ? 'Face ID' : k === 'touch' ? 'Touch ID' : 'sidik jari';
+  },
+
+  /** Untuk di awal kalimat/judul: "Face ID", "Touch ID", atau "Sidik jari". */
+  title(): string {
+    const l = this.label();
+    return l.charAt(0).toUpperCase() + l.slice(1);
+  },
+
+  icon(): 'faceId' | 'fingerprint' {
+    return this.kind() === 'face' ? 'faceId' : 'fingerprint';
   },
 
   async canUnlock(): Promise<boolean> {

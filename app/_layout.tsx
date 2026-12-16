@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { GlobalErrorBridge, globalQueryCache } from '../src/features/app/GlobalErrorBridge';
@@ -12,6 +12,7 @@ import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';
 import { QUERY_STALE_MS, useAppStateFocus } from '../src/hooks/useScreenRefresh';
+import { biometricGate } from '../src/services/biometric-gate';
 import { palette, useAppFonts } from '../src/theme';
 import { PushProvider, ToastProvider } from '../src/ui';
 
@@ -54,12 +55,18 @@ function AuthNavigationGuard() {
 
 export default function RootLayout() {
   const fontsReady = useAppFonts();
+  /** Jenis sensor (Face ID/Touch ID/sidik jari) dideteksi sebelum layar pertama, agar label tidak berganti di tengah jalan. */
+  const [bioReady, setBioReady] = useState(false);
 
   useEffect(() => {
-    if (fontsReady) SplashScreen.hideAsync().catch(() => {});
-  }, [fontsReady]);
+    void biometricGate.prepare().finally(() => setBioReady(true));
+  }, []);
 
-  if (!fontsReady) return null;
+  useEffect(() => {
+    if (fontsReady && bioReady) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady, bioReady]);
+
+  if (!fontsReady || !bioReady) return null;
 
   return (
     <SafeAreaProvider>

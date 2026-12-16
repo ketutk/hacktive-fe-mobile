@@ -3,6 +3,7 @@
  * dan melempar `ShareUnsupportedError` bila fitur belum tersedia di platform (mis. simpan gambar di web).
  */
 import * as Clipboard from 'expo-clipboard';
+import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Linking, Platform, Share } from 'react-native';
@@ -24,6 +25,8 @@ export interface ReceiptContent {
   subtitle: string;
   lines: ReceiptLine[];
   footer: string;
+  /** Nama file PDF tanpa ekstensi, mis. `Struk-SPOTIFY-20261125-0012`. Tanpa ini, nama acak dari expo-print. */
+  fileName?: string;
 }
 
 /** Ringkasan teks untuk WhatsApp / salin. */
@@ -81,9 +84,22 @@ export async function downloadPdf(c: ReceiptContent): Promise<void> {
     await Print.printAsync({ html });
     return;
   }
-  const { uri } = await Print.printToFileAsync({ html });
+  const printed = await Print.printToFileAsync({ html });
   if (!(await Sharing.isAvailableAsync())) throw new ShareUnsupportedError('Berbagi file tidak tersedia di perangkat ini.');
+  const uri = c.fileName ? await renamePdf(printed.uri, c.fileName) : printed.uri;
   await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: c.title });
+}
+
+/** Ganti nama acak (UUID) dari expo-print agar file yang disimpan pengguna mudah dikenali. Gagal → pakai nama asli. */
+async function renamePdf(uri: string, name: string): Promise<string> {
+  try {
+    const safe = name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'Struk';
+    const target = new File(Paths.cache, `${safe}.pdf`);
+    await new File(uri).move(target, { overwrite: true });
+    return target.uri;
+  } catch {
+    return uri;
+  }
 }
 
 /** Simpan/berbagi tangkapan layar struk (hanya native). */

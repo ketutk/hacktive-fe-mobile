@@ -36,7 +36,7 @@ export default function LoginScreen() {
   const [failSheet, setFailSheet] = useState(false);
   /** T-3: unlock gagal karena biometrik belum tersedia/terdaftar di perangkat, bukan karena tidak dikenali. */
   const [bioUnavailable, setBioUnavailable] = useState(false);
-  const bioLabel = biometricGate.label();
+  const bioTitle = biometricGate.title();
 
   async function onLogin() {
     if (!isLocked) {
@@ -114,29 +114,29 @@ export default function LoginScreen() {
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 20 }]}>
-        <Button label="Login" icon="faceId" onPress={() => void onLogin()} disabled={prompt !== 'idle'} testID="login-button" />
+        <Button label="Login" icon={biometricGate.icon()} onPress={() => void onLogin()} disabled={prompt !== 'idle'} testID="login-button" />
         <Text variant="caption" color={palette.gray600} align="center" style={{ marginTop: 16 }}>
           {APP_VERSION}
         </Text>
       </View>
 
-      <BiometricPrompt state={prompt} label={bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} />
+      <BiometricPrompt state={prompt} label={bioTitle} />
 
       <BottomSheet
         visible={failSheet}
         onClose={() => setFailSheet(false)}
-        title={`${bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} ${bioUnavailable ? 'belum tersedia' : 'tidak dikenali'}`}
+        title={`${bioTitle} ${bioUnavailable ? 'belum tersedia' : 'tidak dikenali'}`}
       >
         <Text variant="body" color={palette.gray600}>
           {bioUnavailable
-            ? `${bioLabel === 'Face ID' ? 'Face ID' : 'Sidik jari'} belum aktif di perangkat ini. Aktifkan di Pengaturan perangkat, atau masuk dengan email dan password yang terdaftar.`
+            ? `${bioTitle} belum aktif di perangkat ini. Aktifkan di Pengaturan perangkat, atau masuk dengan email dan password yang terdaftar.`
             : 'Coba pindai lagi, atau masuk dengan email dan password yang terdaftar.'}
         </Text>
         <View style={{ gap: 12, marginTop: 24 }}>
           {bioUnavailable ? null : (
             <Button
               label="Coba lagi"
-              icon="faceId"
+              icon={biometricGate.icon()}
               onPress={() => {
                 setFailSheet(false);
                 void onLogin();

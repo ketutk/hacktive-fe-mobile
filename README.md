@@ -65,6 +65,14 @@ npx expo run:android
 
 `expo prebuild` membuat ulang folder `android/` dan menghapus `android/local.properties`. Bila build gagal dengan "SDK location not found", set `ANDROID_HOME` (macOS: `$HOME/Library/Android/sdk`).
 
+**iOS (simulator, macOS).** Diuji 16 Des 2026 dengan Xcode 27.3, CocoaPods 1.17, simulator iPhone 18 Pro iOS 27.3. Xcode 15 terlalu lama untuk SDK 58. Setujui lisensi dulu (`sudo xcodebuild -license accept`), lalu:
+
+```bash
+LANG=en_US.UTF-8 npx expo run:ios --device "<nama atau UDID simulator>"
+```
+
+Simulator memakai BE di `localhost:3000` langsung (tanpa `adb reverse`). Face ID di simulator: daftarkan wajah lewat menu Simulator *Features → Face ID → Enrolled*, lalu *Matching Face* / *Non-matching Face* saat prompt muncul (atau `xcrun simctl spawn <UDID> notifyutil -p com.apple.BiometricKit_Sim.pearl.match`). Push sungguhan di iOS butuh kunci APNs dari Apple Developer Program berbayar; tanpa itu token tetap terdaftar ke BE tetapi Expo menolak pengiriman (`InvalidCredentials`), dan notifikasi tetap terbaca di inbox.
+
 ### Push notification (FCM)
 
 Push dari server di Android lewat jalur BE → Expo Push Service → FCM → HP. Sudah disiapkan:
