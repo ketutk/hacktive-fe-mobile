@@ -197,11 +197,11 @@ Web Admin di luar scope, jadi scheduler dan retry dipicu lewat skrip ini (login 
 | `npm run demo:admin -- biller 1 MAINTENANCE` | Ubah status biller (`ACTIVE`, `INACTIVE`, `MAINTENANCE`) |
 | `npm run demo:admin -- biller 1 MAINTENANCE 3h` | `MAINTENANCE` dengan jadwal aktif kembali (BE-14): jam dari sekarang (`3h`) atau waktu ISO, mis. `2026-12-17T08:00:00+07:00` |
 
-Tanpa tanggal, `reminders`/`debits` memakai hari ini (WIB). Batch debet melewati mandat yang sudah lunas bulan itu, jadi menjalankan ulang tidak mendebet dua kali. BE tidak mencoba ulang `RETRY_QUEUE` sendiri ([`KNOWN-ISSUES.md`](./be-spec/KNOWN-ISSUES.md) #14).
+Tanpa tanggal, `reminders`/`debits` memakai hari ini (WIB). Batch debet melewati mandat yang sudah lunas bulan itu, jadi menjalankan ulang tidak mendebet dua kali. Sejak BE `697528e`, cron `30 5 * * *` mencoba ulang `RETRY_QUEUE` setiap pagi pukul 05.30 WIB, maksimal 3 kali ([`KNOWN-ISSUES.md`](./be-spec/KNOWN-ISSUES.md) #14). Untuk demo, jalankan BE dengan `SCHEDULER_ENABLED=false` supaya cron tidak mengubah data sebelum dipicu manual ([`DEMO.md`](./DEMO.md)).
 
 ## Reset data demo
 
-Uji di mode API mengubah data BE: transaksi `RETRY_QUEUE` Ratna menjadi `SUCCESS` setelah retry, saldo berkurang setelah debet, mandat baru tertinggal. Karena seed tidak menimpa data yang sudah ada, reset berarti menghapus skema lalu menjalankan setup lagi.
+Uji di mode API mengubah data BE: transaksi `RETRY_QUEUE` Ratna menjadi `SUCCESS` setelah retry, saldo berkurang setelah debet, mandat baru tertinggal. `db:seed` ulang hanya memulihkan sebagian data demo (transaksi gagal Netflix, transaksi tertunda PLN Ratna, kenaikan tarif YouTube); saldo, mandat baru, dan transaksi lain tidak dikembalikan. Reset penuh berarti menghapus skema lalu menjalankan setup lagi, atau memakai skema baru (`ORACLE_USER=<skema_baru> npm run db:setup`).
 
 > **Menghapus semua data BE lokal**, termasuk nasabah yang didaftarkan sendiri, mandat, transaksi, notifikasi, dan kunci biometrik perangkat. Tidak bisa dibatalkan.
 
@@ -234,4 +234,4 @@ BE tidak punya API untuk mengubah saldo. Untuk menguji saldo kurang dengan data 
 printf "alter session set container=FREEPDB1;\nupdate SUBSYNC.accounts set balance = 50000 where account_number = '0987654321';\ncommit;\nexit\n" | docker exec -i <container> sqlplus -s / as sysdba
 ```
 
-Contoh alur (diuji 9 Des 2026 di skema terpisah): saldo Dimas Rp50.000, lalu `npm run demo:admin -- debits 2026-12-28` → debet Netflix `FAILED` dengan alasan "Account balance is insufficient for this debit", dan detail mandat menampilkan "Saldo tidak mencukupi". Mengisi saldo lalu menjalankan batch tanggal yang sama **tidak** mendebet ulang ([`KNOWN-ISSUES.md`](./be-spec/KNOWN-ISSUES.md) #17); pakai `npm run demo:admin -- retry <transactionId>`.
+Contoh alur (diuji 9 Des 2026 di skema terpisah): saldo Dimas Rp50.000, lalu `npm run demo:admin -- debits 2026-12-28` → debet Netflix `FAILED` dengan alasan "Account balance is insufficient for this debit", dan detail mandat menampilkan "Saldo tidak mencukupi". Sejak BE `d8bc68d` ([`KNOWN-ISSUES.md`](./be-spec/KNOWN-ISSUES.md) #17), mengisi saldo lalu menjalankan batch tanggal yang sama mencoba ulang transaksi gagal itu di baris yang sama, tanpa transaksi kedua (terbukti 17 Des dengan transaksi gagal Netflix dari seed). `npm run demo:admin -- retry <transactionId>` tetap bisa dipakai.
