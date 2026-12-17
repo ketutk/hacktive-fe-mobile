@@ -6,7 +6,7 @@ Naskah ini menggantikan urutan demo di `02-User-Flow.md` §E. Bedanya:
 - **Tanpa Web Admin.** Web Admin di luar scope. Pekerjaan Admin Ops (scheduler, retry, status biller) dijalankan operator dengan `npm run demo:admin` di laptop.
 - **Fitur yang belum didukung BE tidak didemokan.** Daftarnya ada di [bagian akhir](#yang-tidak-didemokan).
 
-Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev build, mode API) dengan BE `d8bc68d` dan skema Oracle yang baru dibuat dari `db:setup`. Angka yang berubah karena BE `697528e` (17 Des: seed #21/#23/#24, teks notifikasi #18, cron retry #14) sudah disesuaikan lewat API dengan skema baru, tetapi belum digladikan ulang di emulator. Beberapa angka bergantung pada tanggal demo (lihat [Persiapan](#persiapan-h-1-atau-30-menit-sebelum-demo) langkah 6).
+Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev build, mode API) dengan BE `d8bc68d` dan skema Oracle yang baru dibuat dari `db:setup`. Angka yang berubah karena BE `697528e` (17 Des: seed #21/#23/#24, teks notifikasi #18, cron retry #14) dan `54c20cc` (17 Des: seed retry PLN Ratna #26, tanpa perubahan angka) sudah disesuaikan lewat API dengan skema baru, tetapi belum digladikan ulang di emulator. Beberapa angka bergantung pada tanggal demo (lihat [Persiapan](#persiapan-h-1-atau-30-menit-sebelum-demo) langkah 6).
 
 ## Peran
 
@@ -26,7 +26,7 @@ Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev
      ```bash
      ORACLE_USER=SUBSYNC_DEMO PORT=3002 SCHEDULER_ENABLED=false npm run dev
      ```
-     `SCHEDULER_ENABLED=false` mematikan cron BE (05.00 pengingat, 05.15 debet, 05.30 retry). Semua job demo dipicu operator; tanpa ini, BE yang menyala melewati 05.30 sudah mencoba ulang PLN Ratna sebelum bagian 7 (KNOWN-ISSUES #26). Untuk opsi Reset, tambahkan juga `SCHEDULER_ENABLED=false` di depan `npm run dev`.
+     `SCHEDULER_ENABLED=false` mematikan cron BE (05.00 pengingat, 05.15 debet, 05.30 retry). Semua job demo dipicu operator; tanpa ini, BE yang menyala melewati 05.30 sudah mencoba ulang PLN Ratna sebelum bagian 7, sehingga kondisi "dicoba ulang" hilang. Untuk opsi Reset, tambahkan juga `SCHEDULER_ENABLED=false` di depan `npm run dev`.
      Di langkah 3, ganti `adb reverse tcp:3000 tcp:3000` dengan `adb reverse tcp:3000 tcp:3002`. Operator menambahkan `API_URL=http://localhost:3002/api/v1` di depan setiap perintah `demo:admin`.
 2. **Jalankan Metro mode API** dari folder FE. Isi `.env` dengan `EXPO_PUBLIC_USE_MOCK=false` dan `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000`, lalu:
    ```bash
@@ -180,4 +180,4 @@ Langkah operator `demo:admin` tidak berlaku di mode mock.
 | Push di layar kunci (opsional) | Sejak BE 17 Des teks push berbahasa Indonesia tanpa nominal (#18), misalnya "Pengingat debet: Netflix Standard" · "Autodebet Netflix Standard dijalankan 3 hari lagi. Pastikan saldo cukup, ya." Push butuh build dengan Firebase dan BE `EXPO_PUSH_ENABLED=true`; tanpa itu, cukup tunjukkan inbox |
 | ID pelanggan tidak terdaftar (M-04) | Mock mitra BE selalu menemukan tagihan untuk ID yang formatnya benar (KNOWN-ISSUES #11) |
 | Aktivasi biller yang sudah terdaftar dengan ID kedua | Baris "Terdaftar" di katalog membuka detail langganan yang ada. Karena itu aktivasi didemokan dengan Ratna (bagian 8) |
-| Debet PLN tanggal 20 | Transaksi `RETRY_QUEUE` PLN Ratna dari seed memakai kunci berbeda dengan scheduler, jadi batch tanggal 20 membuat debet baru, dan retry berikutnya mendebet lagi: **Ratna terdebet dua kali** (diverifikasi 17 Des, KNOWN-ISSUES #26). Jangan jalankan `debits YYYY-MM-20` sampai seed diperbaiki BE |
+| Debet PLN tanggal 20 | Sejak BE `54c20cc` aman (KNOWN-ISSUES #26 selesai): batch tanggal 20 memakai baris `RETRY_QUEUE` PLN Ratna yang sama, jadi Ratna hanya terdebet sekali (diverifikasi 17 Des). Tetap tidak didemokan karena menghapus kondisi "dicoba ulang" di bagian 7. Bila perlu, jalankan `debits YYYY-MM-20` hanya setelah bagian 7 |
