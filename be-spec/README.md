@@ -26,7 +26,7 @@ FE sudah selesai dengan data mock (Fase 1). Semua layar memakai field di bawah i
 | [BE-13](BE-13.md) | Low | Pengingat manual saat biller tidak merespons (✅ `d8bc68d`) | M-17 | BE-09 | `BE-13` |
 | [BE-14](BE-14.md) | Low | Perkiraan aktif kembali biller MAINTENANCE untuk nasabah (✅ `d8bc68d`) | M-05, M-06 | PR BE #10 | `BE-14` |
 | [BE-11](BE-11.md) | Medium | Postman, dokumen integrasi, tes (✅ `d8bc68d`) | — | semua di atas | — |
-| [SEED](SEED.md) | Medium | Data seed demo agar mode API setara mock (✅ `d8bc68d`; sisa KNOWN-ISSUES #21, #23–#25) | Semua | BE-06…BE-13 | `seed` |
+| [SEED](SEED.md) | Medium | Data seed demo agar mode API setara mock (✅ `d8bc68d`; KNOWN-ISSUES #21, #23, #24 selesai di `697528e`, #26 di `54c20cc`, #25 disengaja) | Semua | BE-06…BE-13 | `seed` |
 | [KNOWN-ISSUES](KNOWN-ISSUES.md) | — | Temuan BE di luar gap fitur | — | — | — |
 
 BE-02 dan BE-03 dibatalkan (keputusan produk: login biometrik hanya unlock lokal, pengingat hanya global). BE-05 dibatalkan 9 Des 2026, BE-04 dibatalkan 16 Des 2026. **Dengan `d8bc68d`, semua tiket yang masih berlaku sudah selesai** (`contract:check` 9/9); sisa permintaan ke BE ada di [KNOWN-ISSUES](KNOWN-ISSUES.md) (#18 dan seed).
