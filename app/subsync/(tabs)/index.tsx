@@ -157,7 +157,7 @@ export default function SubsyncDashboard() {
                           key={`failed-${i.mandateId}`}
                           kind="failed"
                           title={retrying ? `Debet ${i.displayName} sedang dicoba ulang` : `Debet ${i.displayName} gagal`}
-                          subtitle={`Tagihan ${formatRp(i.estimatedTotal)} · ${retrying ? 'masuk antrean, dicoba ulang oleh BNI' : 'belum terbayar bulan ini'}`}
+                          subtitle={`Tagihan ${formatRp(i.estimatedTotal)} · ${retrying ? 'dicoba ulang otomatis pukul 05.30 WIB' : 'belum terbayar bulan ini'}`}
                           actions={[
                             { label: 'Cek', primary: true, onPress: () => openDetail(i.mandateId) },
                             ...(txId ? [{ label: 'Lihat struk', onPress: () => router.push({ pathname: '/subsync/receipt/[txId]', params: { txId: String(txId) } }) }] : []),
