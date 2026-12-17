@@ -93,7 +93,7 @@ export default function MandateDetailScreen() {
   const balance = accounts.data?.find((a) => a.accountId === m.accountId)?.balance;
   const shortfall = failing && balance !== undefined ? Decimal.max(0, total.minus(balance)) : new Decimal(0);
   const lowFunds = failing && last && isInsufficient(last) && shortfall.gt(0);
-  // BR-09: hanya RETRY_QUEUE yang dicoba ulang, dan itu dipicu Admin Ops (tanpa jadwal tetap). BR-07: saldo kurang tidak dicoba ulang.
+  // BR-09: hanya RETRY_QUEUE yang dicoba ulang: otomatis tiap pagi 05.30 WIB (cron BE 17 Des, #14), maks. 3 kali; Admin Ops tetap bisa memicu manual. BR-07: saldo kurang tidak dicoba ulang.
   const queued = failing && last?.status === 'RETRY_QUEUE';
   // PRD §5.3 / User-Flow B4: pengingat saldo kurang sebelum debet (7 hari ke depan), di luar alur gagal M-16.
   const upcomingLow = active && !failing ? lowAlerts.find((a) => a.mandateId === m.mandateId) : undefined;
@@ -180,7 +180,7 @@ export default function MandateDetailScreen() {
           <>
             {queued ? (
               <Notice tone="warning" icon="clock" title="Menunggu percobaan ulang">
-                Pembayaran ini masuk antrean dan akan dicoba ulang oleh BNI. Hasilnya kami kabari lewat notifikasi.
+                Pembayaran ini masuk antrean dan dicoba ulang otomatis setiap pagi pukul 05.30 WIB, maksimal 3 kali. Hasilnya kami kabari lewat notifikasi.
               </Notice>
             ) : null}
             <Notice tone="danger" icon="alertCircle" title={lowFunds ? 'Saldo tidak mencukupi' : queued ? 'Pembayaran tertunda' : 'Autodebet gagal'}>
@@ -286,7 +286,7 @@ export default function MandateDetailScreen() {
           ) : failing && last ? (
             <Card elevated style={{ padding: 16, gap: 16 }}>
               <TimelineRow dot={palette.dangerStrong} title="Autodebet gagal" sub={`${txDateTime(last.executedAt)}${last.failureReason || last.failureCode ? ` · ${failureLabel(last)}` : ''}`} />
-              {queued ? <TimelineRow dot={palette.gray300} title="Menunggu percobaan ulang" sub="Dicoba ulang oleh BNI · hasilnya dikabari lewat notifikasi" /> : null}
+              {queued ? <TimelineRow dot={palette.gray300} title="Menunggu percobaan ulang" sub="Dicoba ulang otomatis pukul 05.30 WIB · hasilnya dikabari lewat notifikasi" /> : null}
             </Card>
           ) : (
             <Card elevated style={{ paddingHorizontal: 16 }}>

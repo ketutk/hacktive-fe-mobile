@@ -6,7 +6,7 @@ Naskah ini menggantikan urutan demo di `02-User-Flow.md` §E. Bedanya:
 - **Tanpa Web Admin.** Web Admin di luar scope. Pekerjaan Admin Ops (scheduler, retry, status biller) dijalankan operator dengan `npm run demo:admin` di laptop.
 - **Fitur yang belum didukung BE tidak didemokan.** Daftarnya ada di [bagian akhir](#yang-tidak-didemokan).
 
-Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev build, mode API) dengan BE `d8bc68d` dan skema Oracle yang baru dibuat dari `db:setup`. Beberapa angka bergantung pada tanggal demo (lihat [Persiapan](#persiapan-h-1-atau-30-menit-sebelum-demo) langkah 6).
+Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev build, mode API) dengan BE `d8bc68d` dan skema Oracle yang baru dibuat dari `db:setup`. Angka yang berubah karena BE `697528e` (17 Des: seed #21/#23/#24, teks notifikasi #18, cron retry #14) sudah disesuaikan lewat API dengan skema baru, tetapi belum digladikan ulang di emulator. Beberapa angka bergantung pada tanggal demo (lihat [Persiapan](#persiapan-h-1-atau-30-menit-sebelum-demo) langkah 6).
 
 ## Peran
 
@@ -24,8 +24,9 @@ Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev
      ORACLE_USER=SUBSYNC_DEMO npm run db:setup
      ```
      ```bash
-     ORACLE_USER=SUBSYNC_DEMO PORT=3002 npm run dev
+     ORACLE_USER=SUBSYNC_DEMO PORT=3002 SCHEDULER_ENABLED=false npm run dev
      ```
+     `SCHEDULER_ENABLED=false` mematikan cron BE (05.00 pengingat, 05.15 debet, 05.30 retry). Semua job demo dipicu operator; tanpa ini, BE yang menyala melewati 05.30 sudah mencoba ulang PLN Ratna sebelum bagian 7 (KNOWN-ISSUES #26). Untuk opsi Reset, tambahkan juga `SCHEDULER_ENABLED=false` di depan `npm run dev`.
      Di langkah 3, ganti `adb reverse tcp:3000 tcp:3000` dengan `adb reverse tcp:3000 tcp:3002`. Operator menambahkan `API_URL=http://localhost:3002/api/v1` di depan setiap perintah `demo:admin`.
 2. **Jalankan Metro mode API** dari folder FE. Isi `.env` dengan `EXPO_PUBLIC_USE_MOCK=false` dan `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000`, lalu:
    ```bash
@@ -48,7 +49,7 @@ Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev
    ```
 6. **Tanggal:** tanggal tagih seed adalah YouTube 12, IndiHome 15, PLN 20, Spotify 25, dan Netflix 28. Transaksi seed dibuat relatif terhadap waktu `db:setup`, jadi jalankan setup di bulan yang sama dengan demo. Di perintah operator, ganti `YYYY-MM` dengan bulan demo, misalnya `2026-12`. Kartu "Segera didebet" dan label H-x mengikuti tanggal hari ini.
 
-> Setelah gladi (Q-07), **siapkan lagi data BE dan hapus data app**. Gladi mengubah saldo, transaksi, mandat, dan menyetujui kenaikan tarif YouTube; `db:seed` saja tidak mengembalikannya.
+> Setelah gladi (Q-07), **siapkan lagi data BE dan hapus data app**. Sejak BE 17 Des, `db:seed` memulihkan kenaikan tarif YouTube dan debet gagal Netflix, tetapi tidak mengembalikan saldo, transaksi lain (debet Netflix, retry PLN Ratna), mandat, dan langganan Spotify Ratna. Jadi tetap pakai data baru.
 
 ## Alur demo
 
@@ -61,8 +62,8 @@ Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev
 | 3 | Sheet | `[Aktifkan Sidik jari]`, lalu `[Daftarkan sekarang]` | Kunci perangkat terdaftar untuk menyetujui autodebet. Belum ada pindai: sidik jari baru diminta saat membuka app lagi dan saat menyetujui mandat |
 | 3a | Dialog sistem | Izin notifikasi → **Allow** | Token push didaftarkan ke BE (butuh build dengan Firebase; tanpa itu app tetap jalan) |
 | 4 | Beranda | Tunjukkan saldo dan kartu tagihan | **BNI Taplus Muda Rp8.500.000** (geser: Taplus Rp4.200.000) · "Tagihan rutinmu bulan ini **Rp969.490** · **2 dicek**" |
-| 5 | Beranda | `[SubSync]` (badge BARU) | Dashboard: estimasi Desember **Rp969.490** · "4 langganan aktif · +Rp664.500 dari November" · "Sudah dibayar Rp56.490 dari Rp969.490 (6%)" · "Taplus Muda ••4321 · Rp8.500.000 · Cukup" |
-| 6 | Dashboard | Gulir pelan | **Perlu dicek**: "YouTube Premium naik 20,3%" dan "Debet Netflix Standard gagal". **Langgananmu**: Spotify *Lunas*, Netflix *Gagal bayar*, YouTube *Aktif*, IndiHome *Dijeda*, PLN ±Rp650.000 |
+| 5 | Beranda | `[SubSync]` (badge BARU) | Dashboard: estimasi Desember **Rp969.490** · "4 langganan aktif · +Rp664.500 dari November" · "Sudah dibayar Rp0 dari Rp969.490 (0%)" · "Taplus Muda ••4321 · Rp8.500.000 · Cukup" |
+| 6 | Dashboard | Gulir pelan | **Perlu dicek**: "YouTube Premium naik 20,3%" dan "Debet Netflix Standard gagal". **Langgananmu**: Spotify *Aktif*, Netflix *Gagal bayar*, YouTube *Aktif*, IndiHome *Dijeda*, PLN ±Rp650.000 |
 
 ### 2. Kenaikan tarif YouTube (± 1 menit)
 
@@ -82,8 +83,6 @@ Semua langkah dan angka di bawah digladikan 16 Des 2026 di emulator Android (dev
 | 4 | Detail | `[‹]` | Estimasi turun ke **Rp781.490** · "3 langganan aktif". Kartu "Perlu dicek" hilang karena langganan yang dijeda tidak dihitung |
 | 5 | Dashboard | `[Netflix Standard]` → `[Lanjutkan]` → `[‹]` | Kembali **Rp969.490** · 4 langganan aktif · kartu gagal muncul lagi |
 
-Header detail Netflix menulis "Jatuh tempo 14 Des" karena tanggal transaksi gagal di seed (KNOWN-ISSUES #24). Jangan menyorot tanggal itu.
-
 ### 4. Pengaturan pengingat (± 30 detik, opsional)
 
 | # | Layar | Aksi | Yang terlihat |
@@ -99,10 +98,10 @@ Pengingat harus kembali ke **H-3** supaya langkah 5 cocok.
 |---|---|---|---|
 | 1 | Presenter | Cerita: "Tiga hari sebelum tanggal 20, jam 05.00, sistem mengecek tagihan resmi PLN ke mitra dan mengirim pengingat." | — |
 | 2 | Operator | `npm run demo:admin -- reminders YYYY-MM-17` | `notificationsSent: 1`, `priceHikeWarnings: 1` |
-| 3 | Presenter | Tab `[Notifikasi]` | Paling atas: **"Tarif PLN Pascabayar naik"** · "PLN Pascabayar (Rp1.852.500) akan didebet tanggal 20. Saldo kamu mencukupi." · `[Lihat rincian]` `[Jeda]` |
+| 3 | Presenter | Tab `[Notifikasi]` | Paling atas: **"Tarif PLN Pascabayar naik"** · "PLN Pascabayar (Rp1.852.500) akan didebet pada 20 Des. Saldo kamu mencukupi." · `[Lihat rincian]` `[Jeda]` |
 | 4 | Presenter | Tab `[Ringkasan]` | Estimasi naik ke **Rp2.169.490** · "+Rp1.864.500 dari November". Perlu dicek: **"PLN Pascabayar naik 184,6% · Rp650.000 → Rp1.850.000 mulai 20 Des"** |
 
-Seed menyimpan nominal PLN Dimas Rp650.000, sedangkan mitra (mock) menagih Rp1.850.000. Push di layar kunci masih berbahasa Inggris (KNOWN-ISSUES #18): tunjukkan inbox di app, bukan layar kunci.
+Seed menyimpan nominal PLN Dimas Rp650.000, sedangkan mitra (mock) menagih Rp1.850.000. Inbox menampilkan nominal; push di layar kunci (bila build punya Firebase dan BE `EXPO_PUSH_ENABLED=true`) berbunyi "Tarif PLN Pascabayar naik" · "Tagihan bulan ini lebih tinggi dari biasanya. Cek rinciannya sebelum didebet." tanpa nominal (BE 17 Des, #18).
 
 ### 6. Debet otomatis hari H: Netflix (± 1 menit)
 
@@ -110,11 +109,11 @@ Seed menyimpan nominal PLN Dimas Rp650.000, sedangkan mitra (mock) menagih Rp1.8
 |---|---|---|---|
 | 1 | Presenter | Cerita: "Saldo Dimas sudah cukup. Hari H tanggal 28, jam 05.15, debet berjalan tanpa sidik jari." | — |
 | 2 | Operator | `npm run demo:admin -- debits YYYY-MM-28` | `succeeded: 1`, `totalVolumeSettled: "186000.00"` |
-| 3 | Presenter | Tarik dashboard ke bawah | "Sudah dibayar **Rp244.490** dari Rp2.169.490 (11%)" · rekening **Rp8.312.000** · Netflix *Lunas* · kartu gagal hilang |
+| 3 | Presenter | Tarik dashboard ke bawah | "Sudah dibayar **Rp188.000** dari Rp2.169.490 (9%)" · rekening **Rp8.312.000** · Netflix *Lunas* · kartu gagal hilang |
 | 4 | Presenter | Tab `[Notifikasi]` | "Netflix Standard berhasil didebet" · "Rp188.000 berhasil didebet untuk Netflix Standard. Struk tersedia." · `[Lihat struk]` |
 | 5 | Presenter | `[Lihat struk]` → `[Bagikan]` (lalu tutup) · `[Unduh PDF]` (lalu tutup) | Bukti Transaksi: **Pembayaran Berhasil** · Rp188.000 · No. referensi `NETFLIX-STD-…` · nominal Rp186.000 + admin Rp2.000 · sheet WhatsApp / Salin ringkasan · share sheet Android berisi `Struk-NETFLIX-STD-….pdf` |
 
-Tanggal di riwayat dan struk adalah tanggal perintah dijalankan, bukan tanggal 28, karena debet disimulasikan lebih awal. Jangan menjalankan `debits YYYY-MM-20` sebelum bagian 7: batch tanggal 20 juga mencoba ulang PLN Ratna.
+Tanggal di riwayat dan struk adalah tanggal perintah dijalankan, bukan tanggal 28, karena debet disimulasikan lebih awal. Riwayat Netflix bulan ini tetap satu baris: transaksi gagal dari seed berubah menjadi berhasil (kunci idempoten sama, #24). Jangan menjalankan `debits YYYY-MM-20` sebelum bagian 7: batch tanggal 20 juga mencoba ulang PLN Ratna.
 
 ### 7. Ratna: debet yang tertunda dicoba ulang (± 1,5 menit)
 
@@ -123,9 +122,9 @@ Tanggal di riwayat dan struk adalah tanggal perintah dijalankan, bukan tanggal 2
 | 1 | Presenter | Beranda `[Keluar]` → `[Keluar]` | Welcome. Sesi Dimas terkunci dengan sidik jari |
 | 2 | Presenter | `[Login]` → tekan Back di prompt sidik jari → `[Masuk dengan email]` | Form login. Sheet "Sidik jari tidak dikenali" yang muncul sesaat itu normal |
 | 3 | Presenter | `ratna.sari@gmail.com` / `Password123!` → `[Nanti saja]` → `[Lewati]` | Beranda Ratna: Taplus Bisnis **Rp18.250.000** · tagihan bulan ini **Rp1.852.500 · 1 dicek** |
-| 4 | Presenter | `[SubSync]` | Perlu dicek: **"Debet PLN Pascabayar sedang dicoba ulang"** · "Tagihan Rp1.852.500 · masuk antrean, dicoba ulang oleh BNI" |
-| 5 | Presenter | Kartu itu → `[Cek]` | Chip **Dicoba ulang** · "Menunggu percobaan ulang: Pembayaran ini masuk antrean dan akan dicoba ulang oleh BNI." · "Pembayaran tertunda: Biller sedang bermasalah sehingga debet belum berhasil. Tidak ada dana yang terpotong." |
-| 6 | Presenter | Cerita: "Biller timeout, transaksi masuk antrean. Tim BNI mencoba ulang dengan kunci idempoten yang sama, jadi tidak ada debet ganda." | — |
+| 4 | Presenter | `[SubSync]` | Perlu dicek: **"Debet PLN Pascabayar sedang dicoba ulang"** · "Tagihan Rp1.852.500 · dicoba ulang otomatis pukul 05.30 WIB" |
+| 5 | Presenter | Kartu itu → `[Cek]` | Chip **Dicoba ulang** · "Menunggu percobaan ulang: Pembayaran ini masuk antrean dan dicoba ulang otomatis setiap pagi pukul 05.30 WIB, maksimal 3 kali." · "Pembayaran tertunda: Biller sedang bermasalah sehingga debet belum berhasil. Tidak ada dana yang terpotong." |
+| 6 | Presenter | Cerita: "Biller timeout, transaksi masuk antrean. Sistem mencoba ulang otomatis tiap pagi pukul 05.30 dengan kunci idempoten yang sama, jadi tidak ada debet ganda. Untuk demo, kita jalankan sekarang." | — |
 | 7 | Operator | `npm run demo:admin -- retry-queue` | `succeededCount: 1` |
 | 8 | Presenter | Tarik layar detail ke bawah | Chip **Aktif**. Riwayat: Rp1.852.500 · **Berhasil (dicoba ulang)** |
 | 9 | Presenter | Beranda | Saldo **Rp16.397.500** · kartu tagihan **Aman** |
@@ -178,7 +177,7 @@ Langkah operator `demo:admin` tidak berlaku di mode mock.
 | Bagian | Alasan |
 |---|---|
 | C1–C8 Web Admin (Budi) | Di luar scope. Diganti perintah operator `demo:admin` |
-| Push di layar kunci | Teks push dari BE masih berbahasa Inggris dengan nominal mentah ("Price Hike Alert: …", "Rp 1852500.00 will be debited…", KNOWN-ISSUES #18). Push sampai ke HP Android (FCM, BE dengan `EXPO_PUSH_ENABLED=true`), tetapi tunjukkan inbox di app saja |
+| Push di layar kunci (opsional) | Sejak BE 17 Des teks push berbahasa Indonesia tanpa nominal (#18), misalnya "Pengingat debet: Netflix Standard" · "Autodebet Netflix Standard dijalankan 3 hari lagi. Pastikan saldo cukup, ya." Push butuh build dengan Firebase dan BE `EXPO_PUSH_ENABLED=true`; tanpa itu, cukup tunjukkan inbox |
 | ID pelanggan tidak terdaftar (M-04) | Mock mitra BE selalu menemukan tagihan untuk ID yang formatnya benar (KNOWN-ISSUES #11) |
 | Aktivasi biller yang sudah terdaftar dengan ID kedua | Baris "Terdaftar" di katalog membuka detail langganan yang ada. Karena itu aktivasi didemokan dengan Ratna (bagian 8) |
-| Debet PLN tanggal 20 | Batch tanggal 20 ikut mencoba ulang PLN Ratna sehingga bagian 7 kehilangan isinya. Bila ingin, jalankan setelah bagian 7 |
+| Debet PLN tanggal 20 | Transaksi `RETRY_QUEUE` PLN Ratna dari seed memakai kunci berbeda dengan scheduler, jadi batch tanggal 20 membuat debet baru, dan retry berikutnya mendebet lagi: **Ratna terdebet dua kali** (diverifikasi 17 Des, KNOWN-ISSUES #26). Jangan jalankan `debits YYYY-MM-20` sampai seed diperbaiki BE |

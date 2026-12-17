@@ -159,13 +159,22 @@ function parseRp(raw: string): string {
   return /^\d+\.\d{2}$/.test(raw) ? raw : raw.replace(/\./g, '').replace(',', '.');
 }
 
-/** Nama biller dari judul BE "Upcoming Auto-Debit: Spotify Premium". */
+/** Nama biller dari judul BE lama "Upcoming Auto-Debit: Spotify Premium". */
 const nameFromTitle = (title: string) => (title.includes(': ') ? title.slice(title.indexOf(': ') + 2) : title);
 
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
+
+/** `metadata.dueDate` "2026-12-28" → "28 Des". */
+function dueLabel(v: unknown): string | null {
+  const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+  return m ? `${Number(m[3])} ${MONTHS_ID_SHORT[Number(m[2]) - 1]}` : null;
+}
+
 /**
- * Judul & isi notifikasi untuk nasabah. BE (`notifications.service.ts`, `transactions.service.ts`)
- * menulis teks Inggris dengan nominal mentah ("Rp 56490.00"); FE menyusun ulang dari `metadata`
- * bila ada, lalu dari pola teks BE. Notifikasi lain ditampilkan apa adanya.
+ * Judul & isi notifikasi untuk nasabah. Sejak BE 17 Des, teks push sudah berbahasa Indonesia tanpa
+ * nominal dan `metadata` memuat `billerName` (+ `dueDate` untuk pengingat). Inbox menyusun ulang dari
+ * `metadata` agar nominal & tanggal tampil; notifikasi lama berteks Inggris ("Rp 56490.00") disusun
+ * dari pola teksnya. Notifikasi lain ditampilkan apa adanya.
  */
 export function notifText(
   n: Pick<NotificationDTO, 'eventType' | 'title' | 'body' | 'metadata'>,
@@ -181,9 +190,10 @@ export function notifText(
     const total = typeof meta.totalEstimated === 'string' ? meta.totalEstimated : m ? parseRp(m[1]) : null;
     const days = num(meta.daysBefore) ?? (m ? Number(m[2]) : null);
     if (total === null || days === null) return raw;
-    const name = billerName ?? (m ? m[3] : nameFromTitle(n.title));
-    // Tanggal tagih mandat, bukan `createdAt + daysBefore`: notifikasi seed dan job yang dipicu Ops untuk tanggal lain dibuat di luar H-X.
-    const when = mandate ? `tanggal ${mandate.billingCycleDay}` : days === 0 ? 'hari ini' : `dalam ${days} hari`;
+    const name = str(meta.billerName) ?? billerName ?? (m ? m[3] : nameFromTitle(n.title));
+    // Tanggal tagih, bukan `createdAt + daysBefore`: notifikasi seed dan job yang dipicu Ops untuk tanggal lain dibuat di luar H-X.
+    const due = dueLabel(meta.dueDate);
+    const when = due ? `pada ${due}` : mandate ? `tanggal ${mandate.billingCycleDay}` : days === 0 ? 'hari ini' : `dalam ${days} hari`;
     const lowFunds = flags.balanceSufficient === false;
     const hike = n.eventType === 'PRICE_HIKE_ALERT' || flags.priceHikeDetected === true;
     return {
@@ -197,12 +207,18 @@ export function notifText(
 
   if (n.eventType === 'DEBIT_SUCCESS' || n.eventType === 'DEBIT_FAILED') {
     const ok = n.eventType === 'DEBIT_SUCCESS';
-    const name = billerName ?? nameFromTitle(n.title);
+    const metaName = str(meta.billerName);
+    // Notifikasi seed berteks Indonesia tanpa `billerName` sudah final: tampilkan apa adanya.
+    if (!metaName && !/^Auto-Debit (Successful|Failed):/.test(n.title)) return raw;
+    const name = metaName ?? billerName ?? nameFromTitle(n.title);
     const amt = /Rp ([\d.,]+)/.exec(n.body);
     const total = typeof meta.totalDebited === 'string' ? meta.totalDebited : amt ? parseRp(amt[1]) : null;
-    if (!/^Auto-Debit (Successful|Failed):/.test(n.title) || total === null) return raw;
+    if (total === null) return raw;
     if (ok) return { title: `${name} berhasil didebet`, body: `${formatRp(total)} berhasil didebet untuk ${name}. Struk tersedia.`, lowFunds: false };
-    const label = failureLabel({ failureReason: /failed \((.+)\)\.?$/.exec(n.body)?.[1] ?? null });
+    const label = failureLabel({
+      failureCode: str(meta.failureCode) as FailureCode | null,
+      failureReason: /failed \((.+)\)\.?$/.exec(n.body)?.[1] ?? null,
+    });
     return {
       title: `${name} gagal didebet`,
       body: `Autodebet ${formatRp(total)} untuk ${name} gagal${label === FAILURE_LABELS.UNKNOWN ? '' : ` (${label.toLowerCase()})`}. Tidak ada dana yang terpotong.`,
