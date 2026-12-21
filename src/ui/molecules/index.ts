@@ -39,3 +39,17 @@ export * from './CategoryLegend';
 export * from './HeaderIconButton';
 export * from './FeatureGrid';
 export * from './subsync/MandateListCard';
+// — batch 3 —
+export * from './KeyValueRow';
+export * from './NoticeCard';
+export * from './TimelineItem';
+export * from './SuccessHero';
+export * from './PagerDots';
+export * from './auth/LoginHero';
+export * from './subsync/MandateSummaryCard';
+export * from './subsync/ShortfallCard';
+export * from './subsync/AmountHistoryChart';
+export * from './subsync/BillerHeader';
+export * from './subsync/InquiryResultCard';
+export * from './subsync/FeeSummaryCard';
+export * from './subsync/ReminderSummaryRow';

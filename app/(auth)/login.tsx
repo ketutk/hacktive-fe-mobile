@@ -1,12 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDevMenu } from '../../src/dev/DevMenu';
 import { biometricGate } from '../../src/services/biometric-gate';
-import { SCREEN_PADDING, motion, palette } from '../../src/theme';
-import { BiometricPrompt, BottomSheet, Button, DateChip, IconButton, Text, Tile, WondrLogo, useToast, type BiometricPromptState } from '../../src/ui';
+import { SCREEN_PADDING, motion, palette, space } from '../../src/theme';
+import { BiometricPrompt, Button, IconButton, Text, Tile, WondrLogo, useToast, type BiometricPromptState } from '../../src/ui';
+import { LoginHero } from '../../src/ui/molecules/auth/LoginHero';
+import { PagerDots } from '../../src/ui/molecules/PagerDots';
+import { StickyActionBar } from '../../src/ui/molecules/StickyActionBar';
+import { BiometricFailSheet } from '../../src/ui/organisms/auth/BiometricFailSheet';
+import { ScreenTemplate } from '../../src/ui/templates';
 import { errorMessage } from '../../src/utils/errors';
 import { getNow } from '../../src/utils/clock';
 import { MONTHS_ID_SHORT, daysInMonth, toWib } from '../../src/utils/date';
@@ -25,10 +29,13 @@ function periodLabel(): string {
   return `1 ${m} – ${daysInMonth(year, month)} ${m}`;
 }
 
-/** M-01 Login wondr · Figma 16-5595 (M01-1, M01-2, M01-3, M01-7). */
+/**
+ * M-01 Login wondr · Figma 16-5595 (M01-1, M01-2, M01-3, M01-7).
+ * Container: alur buka kunci biometrik + fallback email. Kerangka ScreenTemplate statis tanpa tepi atas
+ * (hero menerus ke status bar), backdrop blob, dan footer tombol Login.
+ */
 export default function LoginScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const toast = useToast();
   const devMenu = useDevMenu();
   const { isLocked, unlockWithBiometrics, unlockFallbackToPassword } = useAuth();
@@ -73,37 +80,37 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={[styles.blob, styles.blobLime]} pointerEvents="none" />
-      <View style={[styles.blob, styles.blobPink]} pointerEvents="none" />
+    <ScreenTemplate
+      mode="static"
+      edges={['bottom']}
+      background={palette.white}
+      backdrop={
+        <>
+          <View style={[styles.blob, styles.blobLime]} />
+          <View style={[styles.blob, styles.blobPink]} />
+        </>
+      }
+      footer={
+        <StickyActionBar background="transparent">
+          <Button label="Login" icon={biometricGate.icon()} onPress={() => void onLogin()} disabled={prompt !== 'idle'} testID="login-button" />
+          <Text variant="caption" color={palette.gray600} align="center" style={styles.version}>
+            {APP_VERSION}
+          </Text>
+        </StickyActionBar>
+      }
+      footerBackground="transparent"
+    >
+      <LoginHero periodLabel={periodLabel()} title={'Semua Tagihan\nRutin, Satu Kendali'} subtitle="Kenalan sama Wondr SubSync" />
 
-      <View style={[styles.hero, { paddingTop: insets.top + 40 }]}>
-        <View style={styles.heroCircle} pointerEvents="none" />
-        <DateChip label={periodLabel()} />
-        <Text variant="h1" style={styles.title}>
-          {'Semua Tagihan\nRutin, Satu Kendali'}
-        </Text>
-        <Text variant="bodySm" style={{ marginTop: 10 }}>
-          Kenalan sama Wondr SubSync
-        </Text>
-      </View>
-
-      <View style={styles.dots} accessibilityLabel="Banner 1 dari 5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <View key={i} style={[styles.dot, i === 0 && styles.dotActive]} />
-        ))}
+      <View style={styles.dots}>
+        <PagerDots count={5} index={0} />
       </View>
 
       <View style={styles.helpRow}>
         <IconButton icon="headset" label="Bantuan" onPress={() => toast.show('Butuh bantuan? Hubungi BNI Call 1500046', 'info')} />
       </View>
 
-      <Pressable
-        style={styles.logo}
-        onLongPress={devMenu.open}
-        delayLongPress={600}
-        accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)"
-      >
+      <Pressable style={styles.logo} onLongPress={devMenu.open} delayLongPress={600} accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)">
         <WondrLogo size="lg" />
       </Pressable>
 
@@ -113,62 +120,30 @@ export default function LoginScreen() {
         ))}
       </View>
 
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + 20 }]}>
-        <Button label="Login" icon={biometricGate.icon()} onPress={() => void onLogin()} disabled={prompt !== 'idle'} testID="login-button" />
-        <Text variant="caption" color={palette.gray600} align="center" style={{ marginTop: 16 }}>
-          {APP_VERSION}
-        </Text>
-      </View>
-
       <BiometricPrompt state={prompt} label={bioTitle} />
 
-      <BottomSheet
+      <BiometricFailSheet
         visible={failSheet}
         onClose={() => setFailSheet(false)}
-        title={`${bioTitle} ${bioUnavailable ? 'belum tersedia' : 'tidak dikenali'}`}
-      >
-        <Text variant="body" color={palette.gray600}>
-          {bioUnavailable
-            ? `${bioTitle} belum aktif di perangkat ini. Aktifkan di Pengaturan perangkat, atau masuk dengan email dan password yang terdaftar.`
-            : 'Coba pindai lagi, atau masuk dengan email dan password yang terdaftar.'}
-        </Text>
-        <View style={{ gap: 12, marginTop: 24 }}>
-          {bioUnavailable ? null : (
-            <Button
-              label="Coba lagi"
-              icon={biometricGate.icon()}
-              onPress={() => {
-                setFailSheet(false);
-                void onLogin();
-              }}
-            />
-          )}
-          <Button label="Masuk dengan email" variant="outline" onPress={() => void useEmail()} />
-        </View>
-      </BottomSheet>
-    </View>
+        methodTitle={bioTitle}
+        methodIcon={biometricGate.icon()}
+        unavailable={bioUnavailable}
+        onRetry={() => {
+          setFailSheet(false);
+          void onLogin();
+        }}
+        onUseEmail={() => void useEmail()}
+      />
+    </ScreenTemplate>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: palette.white, overflow: 'hidden' },
-  hero: {
-    backgroundColor: palette.lime100,
-    paddingHorizontal: SCREEN_PADDING,
-    paddingBottom: 56,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    overflow: 'hidden',
-  },
-  heroCircle: { position: 'absolute', width: 300, height: 300, borderRadius: 150, right: -80, top: -30, backgroundColor: palette.lime300 },
-  title: { marginTop: 18, fontSize: 24, lineHeight: 31 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 16 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: palette.gray300 },
-  dotActive: { backgroundColor: palette.gray900 },
-  helpRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING, marginTop: 4 },
+  dots: { marginTop: space[4] },
+  helpRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING, marginTop: space[1] },
   logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 120 },
-  tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SCREEN_PADDING + 4 },
-  bottom: { paddingHorizontal: SCREEN_PADDING, marginTop: 28 },
+  tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SCREEN_PADDING + 4, marginBottom: space[4] },
+  version: { marginTop: space[2], marginBottom: space[2] },
   blob: { position: 'absolute', borderRadius: 999 },
   blobLime: { width: 220, height: 220, left: -110, bottom: -120, backgroundColor: palette.lime400 },
   blobPink: { width: 200, height: 200, right: -90, bottom: -130, backgroundColor: palette.pink300 },

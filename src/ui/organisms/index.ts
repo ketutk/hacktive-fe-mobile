@@ -31,3 +31,15 @@ export * from './subsync/UpcomingDebits';
 export * from './subsync/SubscriptionList';
 export * from './subsync/WeekAgendaList';
 export * from './home/HomeHeader';
+// — batch 3 —
+export * from './subsync/MandateNotices';
+export * from './subsync/PaymentHistorySection';
+export * from './subsync/MandateActionBar';
+export * from './subsync/ReceiptCard';
+export * from './subsync/ReceiptShareSheet';
+export * from './subsync/AccountPicker';
+export * from './subsync/ActivationFeedback';
+export * from './subsync/ActivationActionBar';
+export * from './auth/BiometricFailSheet';
+export * from './auth/LoginForm';
+export * from './auth/ServerStatusBanner';

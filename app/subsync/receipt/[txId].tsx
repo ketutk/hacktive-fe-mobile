@@ -1,20 +1,26 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import { maskAccount } from '../../../src/features/subsync/derive';
 import { failureLabel, mandateNumberOf, receiptHeadline, receiptNumber, txDateTime } from '../../../src/features/subsync/history';
 import { useMandateDetail, useReceipt } from '../../../src/hooks/queries';
 import { ShareUnsupportedError, copyReceipt, downloadPdf, saveReceiptImage, shareToWhatsApp, type ReceiptContent } from '../../../src/services/receipt-share';
-import { SCREEN_PADDING, palette, radius, shadow, statusTones } from '../../../src/theme';
-import { AppBar, BottomSheet, Button, ErrorBanner, Icon, ListItem, Skeleton, Text, useToast, WondrLogo } from '../../../src/ui';
+import { radius, statusTones } from '../../../src/theme';
+import { AppBar, Button, Skeleton, useToast } from '../../../src/ui';
+import { QueryStateView, queryPhase } from '../../../src/ui/organisms/QueryContent';
+import { ReceiptCard } from '../../../src/ui/organisms/subsync/ReceiptCard';
+import { ReceiptShareSheet } from '../../../src/ui/organisms/subsync/ReceiptShareSheet';
+import { ScreenTemplate } from '../../../src/ui/templates';
 import { errorMessage } from '../../../src/utils/errors';
 import { formatAccountType } from '../../../src/utils/format';
 import { formatRp } from '../../../src/utils/money';
 
-/** M-12 E-Receipt / Bukti Transaksi · Figma 17-16698 (berhasil), 17-17625 (gagal) (M12-2…M12-4). */
+/**
+ * M-12 E-Receipt / Bukti Transaksi · Figma 17-16698 (berhasil), 17-17625 (gagal) (M12-2…M12-4).
+ * Container: query struk + mandat, penyusunan `ReceiptContent` (satu sumber untuk kartu, PDF, WhatsApp),
+ * dan aksi bagikan. Layar `sensitive`: nominal & rekening ditutup saat app di app switcher.
+ */
 export default function ReceiptScreen() {
-  const insets = useSafeAreaInsets();
   const toast = useToast();
   const { txId } = useLocalSearchParams<{ txId: string }>();
   const q = useReceipt(Number(txId));
@@ -58,88 +64,42 @@ export default function ReceiptScreen() {
     }
   }
 
-  const tone = r ? statusTones[receiptHeadline(r).tone] : statusTones.neutral;
-  const ok = r?.status === 'SUCCESS';
+  const phase = queryPhase(q);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      <AppBar title="Bukti Transaksi" back />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: insets.bottom + 24, gap: 16 }}>
-        {q.isError ? (
-          <ErrorBanner title="Struk belum bisa dimuat" error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isLoading || !r || !content ? (
-          <Skeleton height={460} rounded={radius.card} />
-        ) : (
-          <>
-            <View ref={shotRef} collapsable={false} style={styles.card}>
-              <View style={{ alignItems: 'center' }}>
-                <WondrLogo />
-              </View>
-              <View style={[styles.badge, { backgroundColor: ok ? palette.successBg : r.status === 'FAILED' ? palette.danger : palette.warningBg }]}>
-                <Icon name={ok ? 'check' : r.status === 'FAILED' ? 'close' : 'clock'} size={28} color={ok ? palette.success : r.status === 'FAILED' ? palette.white : palette.warning} strokeWidth={2.5} />
-              </View>
-              <Text variant="label" color={tone.fg} align="center" style={{ fontSize: 14, lineHeight: 20 }}>
-                {content.headline}
-              </Text>
-              {ok ? (
-                <Text variant="display" align="center" style={{ fontVariant: ['tabular-nums'] }}>
-                  {content.amount}
-                </Text>
-              ) : null}
-              <Text variant="bodySm" color={palette.gray600} align="center">
-                {content.subtitle}
-              </Text>
-              <View style={styles.dashed} />
-              <View style={{ gap: 12 }}>
-                {content.lines.map((l) => {
-                  const total = l.label === 'Total debet';
-                  return (
-                    <View key={l.label}>
-                      {total ? <View style={styles.sep} /> : null}
-                      <View style={styles.row}>
-                        <Text variant={total ? 'title' : 'bodySm'} color={total ? palette.gray900 : palette.gray600} style={{ flexShrink: 0 }}>
-                          {l.label}
-                        </Text>
-                        <Text variant={total ? 'title' : 'bodySm'} style={[{ flexShrink: 1, flexGrow: 1, textAlign: 'right', fontVariant: ['tabular-nums'] }, !total && { fontFamily: 'PlusJakartaSans_700Bold' }]}>
-                          {l.value}
-                        </Text>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-              <Text variant="caption" color={palette.gray600} style={{ marginTop: 4 }}>
-                {content.footer}
-              </Text>
-            </View>
-
-            <View style={styles.actions}>
-              <Button label="Bagikan" icon="share" size="L" style={{ flex: 1 }} onPress={() => setSheet(true)} />
-              <Button label="Unduh PDF" icon="download" variant="outline" size="L" style={{ flex: 1 }} onPress={() => void run(() => downloadPdf(content))} />
-            </View>
-          </>
-        )}
-      </ScrollView>
-
-      <BottomSheet visible={sheet} onClose={() => setSheet(false)} title="Bagikan struk">
-        {content ? (
-          <View>
-            <ListItem title="WhatsApp" subtitle="Kirim ringkasan struk" left={<Icon name="chat" />} chevron onPress={() => { setSheet(false); void run(() => shareToWhatsApp(content)); }} />
-            <ListItem title="Salin ringkasan" subtitle="Tempel di aplikasi lain" left={<Icon name="copy" />} chevron onPress={() => { setSheet(false); void run(() => copyReceipt(content), 'Ringkasan struk disalin.'); }} />
-            <ListItem title="Simpan gambar" subtitle="Bagikan tangkapan struk" left={<Icon name="image" />} chevron divider={false} onPress={() => { setSheet(false); void run(() => saveReceiptImage(shotRef.current)); }} />
+    <ScreenTemplate sensitive header={<AppBar title="Bukti Transaksi" back />}>
+      {phase !== 'ready' || !r || !content ? (
+        <QueryStateView
+          phase={phase === 'error' ? 'error' : 'loading'}
+          error={q.error}
+          errorTitle="Struk belum bisa dimuat"
+          onRetry={() => void q.refetch()}
+          skeleton={<Skeleton height={460} rounded={radius.card} />}
+        />
+      ) : (
+        <>
+          <ReceiptCard ref={shotRef} content={content} status={r.status} headlineColor={statusTones[receiptHeadline(r).tone].fg} />
+          <View style={styles.actions}>
+            <Button label="Bagikan" icon="share" size="L" style={styles.flex} onPress={() => setSheet(true)} />
+            <Button label="Unduh PDF" icon="download" variant="outline" size="L" style={styles.flex} onPress={() => void run(() => downloadPdf(content))} />
           </View>
-        ) : null}
-      </BottomSheet>
-    </View>
+        </>
+      )}
+
+      {content ? (
+        <ReceiptShareSheet
+          visible={sheet}
+          onClose={() => setSheet(false)}
+          onWhatsApp={() => void run(() => shareToWhatsApp(content))}
+          onCopy={() => void run(() => copyReceipt(content), 'Ringkasan struk disalin.')}
+          onSaveImage={() => void run(() => saveReceiptImage(shotRef.current))}
+        />
+      ) : null}
+    </ScreenTemplate>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.gray25 },
-  card: { backgroundColor: palette.white, borderRadius: radius.card, padding: 20, gap: 12, ...shadow.card },
-  badge: { width: 56, height: 56, borderRadius: 28, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
-  dashed: { height: 1, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: palette.gray300, marginVertical: 4 },
-  sep: { height: 1, backgroundColor: palette.gray200, marginBottom: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   actions: { flexDirection: 'row', gap: 12 },
+  flex: { flex: 1 },
 });

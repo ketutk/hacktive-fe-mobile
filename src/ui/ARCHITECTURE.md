@@ -13,7 +13,7 @@ Refactor dilakukan bertahap (batch); daftar layar yang sudah memakai template ad
 | **Templates** | `src/ui/templates/` | Kerangka layar: safe-area, slot header/subHeader/footer/floating, scroll, keyboard, PrivacyShield | Logika bisnis, query |
 | **Screens** | `app/**` (Expo Router) | Container: query/mutasi (`src/hooks/queries`), state lokal, navigasi, memetakan DTO → props | Gaya tata letak berulang (pakai template/molekul) |
 
-Logika domain murni (tanpa JSX) tetap di `src/features/**` (`derive.ts`, `history.ts`, `activation.ts`).
+Logika domain murni (tanpa JSX) tetap di `src/features/**` (`derive.ts`, `history.ts`, `activation.ts`, `mandate-detail.ts`).
 
 ### Molekul/organism lama yang tinggal di file atom (keputusan K-A)
 
@@ -32,10 +32,12 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
 
 ### Templates
 - **`ScreenTemplate`** — `header`, `subHeader`, `footer`, `floating`, `mode: 'scroll' | 'static'`, `refreshControl`,
-  `keyboard`, `sensitive`, `padded`, `gap`, `edges`, `contentInset`. Mengatur inset atas/bawah sekali untuk semua layar:
+  `keyboard`, `sensitive`, `padded`, `gap`, `edges`, `contentInset`, `footerBackground`, `backdrop`. Mengatur inset atas/bawah sekali untuk semua layar:
   inset bawah dipasang di footer bila ada, kalau tidak di ujung isi. Layar dalam tab bar memakai `edges={['top']}`.
   `floating` (aksi mengambang) ditaruh 16 di atas tepi bawah aman dan menambah ruang `FLOATING_CLEARANCE` (116)
   di ujung isi agar item terakhir tidak tertutup tombol.
+  `footerBackground` mewarnai area inset bawah di bawah footer (default = latar layar; `'transparent'` untuk layar
+  berlatar dekorasi). `backdrop` = dekorasi (blob) absolut di belakang seluruh layar, tidak menangkap sentuhan.
 - **`SurfacePanel`** — panel putih bersudut atas membulat yang mengisi sisa layar (beranda). Dipakai dengan
   `contentInset={false}`: panel yang memasang padding bawah supaya latar putihnya menerus sampai dasar.
 - **`useScreenLayout()`** — jarak standar (`horizontal`, `top`, `bottom`, `gap`) untuk organism daftar di mode `static`.
@@ -53,12 +55,26 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
   (filter kategori terkendali, skeleton/kosong/isi).
 - **`WeekAgendaList`** — tampilan "Daftar" kalender, dikelompokkan per minggu.
 - **`HomeHeader`** — header beranda: logo (tekan lama = menu dev), Keluar, sapaan, pintasan, tab.
+- Batch 3, detail langganan: **`MandateNotices`** (antre/debet gagal + `ShortfallCard`, saldo kurang, tarif naik,
+  dijeda, dihentikan), **`PaymentHistorySection`** (kosong / timeline gagal / 3 transaksi terakhir),
+  **`MandateActionBar`** (Daftar Ulang / Top Up / Jeda·Lanjutkan + Hentikan).
+- Batch 3, aktivasi: **`AccountPicker`** (rekening sumber, loading/error/pilih), **`ActivationFailure`** +
+  **`InquiryErrorBanner`**, **`ActivationActionBar`** (CTA per fase, tipe `ActivationPhase`).
+- Batch 3, struk: **`ReceiptCard`** (menerima `ref` untuk tangkapan gambar), **`ReceiptShareSheet`**.
+- Batch 3, auth: **`LoginForm`** (state + validasi email lokal, testID tetap), **`BiometricFailSheet`**
+  (gagal / belum tersedia), **`ServerStatusBanner`** (status BE, hanya dev + mode API).
 
 ### Molecules
 `SettingToggleRow`, `SkeletonRows` (`media` | `notification` | `blocks`), `InlineHint`, `StickyActionBar`,
 `NotificationItem`, `TransactionItem`, `BillerListItem`.
 Batch 2: `FloatingAction`, `InfoCard`, `StatItem`, `MonthSwitcher`, `CategoryLegend`, `HeaderIconButton`, `FeatureGrid`,
 `MandateListCard` (kartu baris `MandateRow` + pemisah; sebelumnya ditulis ulang 4×).
+Batch 3: **`KeyValueRow`** (baris label–nilai; `emphasis`, `variant: inline|list`, `truncate`, `tabular`, `onPress`;
+menggantikan 7 helper lokal termasuk di `ConfirmMandateSheet` dan `ActivationErrorCard`), `NoticeCard`,
+`TimelineItem`, `SuccessHero`, `PagerDots`, `auth/LoginHero`, dan di `subsync/`: `MandateSummaryCard`
+(union `normal` | `failing`), `ShortfallCard`, `AmountHistoryChart`, `BillerHeader`, `InquiryResultCard`,
+`FeeSummaryCard`, `ReminderSummaryRow`.
+`StickyActionBar` kini punya `elevated`, `direction: column|row`, `gap`.
 
 ## Pola layar (container)
 
@@ -81,4 +97,4 @@ export default function HistoryScreen() {
 |---|---|---|
 | 1 | notifications, history, catalog, settings | ✅ |
 | 2 | (tabs)/index, calendar, home | ✅ |
-| 3 | [mandateId], activate, receipt, success, login, login-form | — |
+| 3 | [mandateId], activate, receipt, success, login, login-form | ✅ |

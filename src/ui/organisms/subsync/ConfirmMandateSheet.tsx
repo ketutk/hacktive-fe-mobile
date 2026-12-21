@@ -11,6 +11,7 @@ import { Banner } from '../../Feedback';
 import { Icon } from '../../Icon';
 import { PinPad } from '../../domain/PinPad';
 import { Text } from '../../Text';
+import { KeyValueRow } from '../../molecules/KeyValueRow';
 
 export interface MandateSummary {
   billerName: string;
@@ -146,11 +147,11 @@ export function ConfirmMandateSheet({
             Konfirmasi Mandat Autodebet
           </Text>
           <View style={styles.summary}>
-            <Row k="Layanan" v={summary.billerName} />
-            <Row k="ID pelanggan" v={summary.customerRef} />
-            <Row k="Rekening" v={summary.accountLabel} />
-            <Row k="Tiap tanggal · nominal" v={summary.dueAndAmount} />
-            <Row k="Pengingat" v={summary.reminder} />
+            <KeyValueRow label="Layanan" value={summary.billerName} />
+            <KeyValueRow label="ID pelanggan" value={summary.customerRef} />
+            <KeyValueRow label="Rekening" value={summary.accountLabel} />
+            <KeyValueRow label="Tiap tanggal · nominal" value={summary.dueAndAmount} />
+            <KeyValueRow label="Pengingat" value={summary.reminder} />
           </View>
           <View style={styles.callout}>
             <Icon name="info" size={20} />
@@ -226,19 +227,6 @@ export function ConfirmMandateSheet({
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
-  return (
-    <View style={styles.row}>
-      <Text variant="bodySm" color={palette.gray600}>
-        {k}
-      </Text>
-      <Text variant="bodySm" style={[styles.bold, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>
-        {v}
-      </Text>
-    </View>
-  );
-}
-
 /** Lingkaran biometrik besar: menunggu / memindai (berdenyut) / sukses / gagal. */
 function BioOrb({ state, icon }: { state: 'idle' | 'scanning' | 'success' | 'failed'; icon: 'faceId' | 'fingerprint' }) {
   const pulse = useRef(new Animated.Value(0)).current;
@@ -275,7 +263,6 @@ function BioOrb({ state, icon }: { state: 'idle' | 'scanning' | 'success' | 'fai
 
 const styles = StyleSheet.create({
   summary: { backgroundColor: palette.gray25, borderRadius: radius.alert, padding: 16, gap: 10 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   bold: { fontFamily: 'PlusJakartaSans_700Bold' },
   callout: { marginTop: 12, backgroundColor: palette.lime100, borderRadius: radius.alert, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   pinLink: { alignSelf: 'center', paddingVertical: 12, minHeight: 44, justifyContent: 'center' },

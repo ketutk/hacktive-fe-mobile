@@ -13,6 +13,13 @@ export interface ScreenTemplateProps {
   subHeader?: ReactNode;
   /** Slot dasar layar (biasanya `StickyActionBar`). Template menambahkan inset bawah di sini. */
   footer?: ReactNode;
+  /** Warna area safe-area di bawah footer; samakan dengan latar footer (mis. putih). Bawaan = `background`. */
+  footerBackground?: string;
+  /**
+   * Lapisan dekoratif di belakang seluruh layar (blob/lingkaran), diposisikan absolut terhadap
+   * tepi layar (termasuk area status bar). Tidak menerima sentuhan.
+   */
+  backdrop?: ReactNode;
   /**
    * Slot aksi mengambang (biasanya `FloatingAction`), menempel di bawah di atas konten.
    * Template menaruhnya 16 di atas tepi bawah aman dan menambah ruang kosong di ujung konten
@@ -80,6 +87,8 @@ export function ScreenTemplate({
   header,
   subHeader,
   footer,
+  footerBackground,
+  backdrop,
   floating,
   mode = 'scroll',
   refreshControl,
@@ -124,11 +133,16 @@ export function ScreenTemplate({
       <View style={styles.fill}>{children}</View>
     );
 
-  const footerSlot = footer ? <View style={{ paddingBottom: safeBottom, backgroundColor: background }}>{footer}</View> : null;
+  const footerSlot = footer ? <View style={{ paddingBottom: safeBottom, backgroundColor: footerBackground ?? background }}>{footer}</View> : null;
 
   return (
     <LayoutCtx.Provider value={layout}>
       <View style={[styles.root, { paddingTop: top, backgroundColor: background }]} testID={testID}>
+        {backdrop ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            {backdrop}
+          </View>
+        ) : null}
         {header}
         {subHeader}
         {keyboard ? (
