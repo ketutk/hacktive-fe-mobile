@@ -46,7 +46,9 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
 
 ### Organisms
 - **`QueryContent<T>`** — error → loading → kosong → isi untuk satu query (`children(data)` hanya dipanggil saat siap).
-  `queryPhase()` dan `QueryStateView` dipakai ulang oleh organism daftar.
+  `queryPhase()` dan `QueryStateView` dipakai ulang oleh organism daftar. `queryPhase()` menganggap query nonaktif
+  (data belum ada) sebagai "loading", jadi layar yang menerima ID dari tautan memeriksa ID-nya sendiri dan memakai
+  `QueryStateView` fase `error` + `errorFallback` (detail langganan, struk).
 - **`NotificationList`** — FlatList inbox; satu kartu ber-bayangan digambar di belakang sel.
 - **`TransactionList`** — FlatList per kelompok bulan; tiap kelompok = label + Card.
 - **`AttentionCarousel`** — "Perlu dicek": kartu saldo kurang, tarif naik, debet gagal + aksinya (callback ke layar).
