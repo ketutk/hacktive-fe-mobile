@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDevMenu } from '../../src/dev/DevMenu';
 import { useRemoteContent } from '../../src/hooks/useRemoteContent';
@@ -16,6 +16,8 @@ import { getNow } from '../../src/utils/clock';
 import { MONTHS_ID_SHORT, daysInMonth, toWib } from '../../src/utils/date';
 
 const APP_VERSION = '1.6.1';
+/** Di bawah tinggi ini (mis. Android 360×640 dp) logo diperkecil supaya label ikon cepat tidak tertutup tombol Login. */
+const COMPACT_HEIGHT = 720;
 const QUICK_ACTIONS = [
   { icon: 'wallet', label: 'E-Wallet', color: palette.teal500 },
   { icon: 'scan', label: 'QRIS', color: palette.yellow400 },
@@ -46,6 +48,7 @@ export default function LoginScreen() {
   /** Promo dari Firestore bila aktif dan valid; selain itu banner bawaan. Tidak pernah menahan render. */
   const { data: banners } = useRemoteContent('loginBanners');
   const bioTitle = biometricGate.title();
+  const compact = useWindowDimensions().height < COMPACT_HEIGHT;
 
   async function onLogin() {
     if (!isLocked) {
@@ -108,8 +111,10 @@ export default function LoginScreen() {
         <IconButton icon="headset" label="Pusat Bantuan" onPress={() => router.push('/help')} />
       </View>
 
-      <Pressable style={styles.logo} onLongPress={devMenu.open} delayLongPress={600} accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)">
-        <WondrLogo size="lg" />
+      <Pressable style={[styles.logo, compact && styles.logoCompact]} onLongPress={devMenu.open} delayLongPress={600} accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)">
+        <View style={compact ? styles.logoScale : undefined}>
+          <WondrLogo size="lg" />
+        </View>
       </Pressable>
 
       <View style={styles.tiles}>
@@ -139,6 +144,8 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   helpRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING, marginTop: space[1] },
   logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 120 },
+  logoCompact: { minHeight: 72 },
+  logoScale: { transform: [{ scale: 0.65 }] },
   tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SCREEN_PADDING + 4, marginBottom: space[4] },
   version: { marginTop: space[2], marginBottom: space[2] },
   blob: { position: 'absolute', borderRadius: 999 },
