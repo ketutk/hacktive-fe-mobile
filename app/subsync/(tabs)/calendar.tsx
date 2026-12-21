@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Decimal } from 'decimal.js';
 import { groupByWeek, longDateLabel, mandateChip, monthGrid, shortDateLabel, todayKey, type CalendarItem } from '../../../src/features/subsync/derive';
-import { MandateRow } from '../../../src/features/subsync/MandateRow';
+import { MandateRow } from '../../../src/ui/molecules/subsync/MandateRow';
 import { useCalendar, useMandates, usePreferences } from '../../../src/hooks/queries';
 import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, categoryColors, categoryLabels, palette, radius, shadow, type CategoryKey } from '../../../src/theme';

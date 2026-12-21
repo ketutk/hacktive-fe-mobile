@@ -1,0 +1,72 @@
+# Arsitektur UI — Atomic Design
+
+Dokumen ini menjelaskan pembagian layer di `src/ui/` dan aturan tiap layer.
+Refactor dilakukan bertahap (batch); daftar layar yang sudah memakai template ada di bagian akhir.
+
+## Layer
+
+| Layer | Lokasi | Boleh | Tidak boleh |
+|---|---|---|---|
+| **Atoms** | `src/ui/*.tsx`, `src/ui/domain/*.tsx` (Text, Icon, Button, Card, StatusChip, Toggle, TextInput, Skeleton, MoneyText, BillerLogo, WondrLogo, …) | Gaya dasar dari `theme` | **Tidak diubah oleh refactor ini.** Komponen baru cukup mengimpornya. |
+| **Molecules** | `src/ui/molecules/` | Komposisi atom + interaksi lokal ringan (tekan, toggle) | Fetch/mutasi API, navigasi, akses context |
+| **Organisms** | `src/ui/organisms/` | Blok fungsional: daftar (FlatList), pola 4 keadaan query, sheet yang memanggil mutasi, provider | Menentukan tata letak layar (safe-area, header) |
+| **Templates** | `src/ui/templates/` | Kerangka layar: safe-area, slot header/subHeader/footer, scroll, keyboard, PrivacyShield | Logika bisnis, query |
+| **Screens** | `app/**` (Expo Router) | Container: query/mutasi (`src/hooks/queries`), state lokal, navigasi, memetakan DTO → props | Gaya tata letak berulang (pakai template/molekul) |
+
+Logika domain murni (tanpa JSX) tetap di `src/features/**` (`derive.ts`, `history.ts`, `activation.ts`).
+
+### Molekul/organism lama yang tinggal di file atom (keputusan K-A)
+
+Beberapa molekul sudah ada sebelum refactor dan berada satu file dengan atom
+(`Banner`/`EmptyState` di `Feedback.tsx`, `FilterChips` di `Chip.tsx`, `AppBar` di `Screen.tsx`, dll).
+Agar file atom tidak tersentuh, file itu **tidak dipindah**; barrel layer me-re-export-nya:
+
+```ts
+import { FilterChips, EmptyState } from 'src/ui/molecules';
+import { AppBar, BottomSheet } from 'src/ui/organisms';
+```
+
+`src/ui/index.ts` tetap mengekspor semuanya, jadi impor lama tetap berjalan.
+
+## Komponen baru
+
+### Templates
+- **`ScreenTemplate`** — `header`, `subHeader`, `footer`, `mode: 'scroll' | 'static'`, `refreshControl`,
+  `keyboard`, `sensitive`, `padded`, `gap`, `edges`. Mengatur inset atas/bawah sekali untuk semua layar:
+  inset bawah dipasang di footer bila ada, kalau tidak di ujung isi. Layar dalam tab bar memakai `edges={['top']}`.
+- **`useScreenLayout()`** — jarak standar (`horizontal`, `top`, `bottom`, `gap`) untuk organism daftar di mode `static`.
+- **`PrivacyShield`** — menutup layar dengan logo saat `AppState` `inactive`/`background`
+  (iOS app switcher). Android butuh FLAG_SECURE untuk perlindungan penuh (di luar cakupan).
+
+### Organisms
+- **`QueryContent<T>`** — error → loading → kosong → isi untuk satu query (`children(data)` hanya dipanggil saat siap).
+  `queryPhase()` dan `QueryStateView` dipakai ulang oleh organism daftar.
+- **`NotificationList`** — FlatList inbox; satu kartu ber-bayangan digambar di belakang sel.
+- **`TransactionList`** — FlatList per kelompok bulan; tiap kelompok = label + Card.
+
+### Molecules
+`SettingToggleRow`, `SkeletonRows` (`media` | `notification` | `blocks`), `InlineHint`, `StickyActionBar`,
+`NotificationItem`, `TransactionItem`, `BillerListItem`.
+
+## Pola layar (container)
+
+```tsx
+export default function HistoryScreen() {
+  const q = useTransactions(...);                 // data: React Query
+  const refreshControl = useScreenRefresh([q]);   // tarik-untuk-segarkan + refetch saat fokus
+  const groups = useMemo(() => toRows(q.data), [q.data]); // DTO → props presentasi
+  return (
+    <ScreenTemplate mode="static" sensitive header={<AppBar … />} subHeader={<FilterChips … />}>
+      <TransactionList groups={groups} query={q} … onPressItem={(id) => router.push(…)} />
+    </ScreenTemplate>
+  );
+}
+```
+
+## Status migrasi
+
+| Batch | Layar | Status |
+|---|---|---|
+| 1 | notifications, history, catalog, settings | ✅ |
+| 2 | (tabs)/index, calendar, home | — |
+| 3 | [mandateId], activate, receipt, success, login, login-form | — |

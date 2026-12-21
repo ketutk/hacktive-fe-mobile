@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useAuth } from '../../context/AuthContext';
-import { BiometricError, biometricGate } from '../../services/biometric-gate';
-import { palette } from '../../theme';
-import { BiometricPrompt, BottomSheet, Button, Icon, Text, useToast, type BiometricPromptState } from '../../ui';
+import { useAuth } from '../../../context/AuthContext';
+import { BiometricError, biometricGate } from '../../../services/biometric-gate';
+import { palette } from '../../../theme';
+import { BiometricPrompt, type BiometricPromptState } from '../../domain/BiometricPrompt';
+import { BottomSheet } from '../../Overlays';
+import { Button } from '../../Button';
+import { Icon } from '../../Icon';
+import { Text } from '../../Text';
+import { useToast } from '../../Toast';
 
 /**
  * Tawaran setelah login email pertama (M01-5 lalu M01-6):

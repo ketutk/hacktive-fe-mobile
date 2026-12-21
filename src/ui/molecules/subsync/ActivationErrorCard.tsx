@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { palette, radius, shadow } from '../../theme';
-import { Icon, Text, type IconName } from '../../ui';
+import { palette, radius, shadow } from '../../../theme';
+import { Icon, type IconName } from '../../Icon';
+import { Text } from '../../Text';
 
 export type ActivationErrorKind = 'timeout' | 'duplicate';
 

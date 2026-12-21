@@ -17,9 +17,9 @@ import {
   windowSpansNextMonth,
   type CalendarItem,
 } from '../../../src/features/subsync/derive';
-import { MandateRow } from '../../../src/features/subsync/MandateRow';
-import { PauseMandateDialog, type PauseTarget } from '../../../src/features/subsync/PauseMandateDialog';
-import { SummaryCard } from '../../../src/features/subsync/SummaryCard';
+import { MandateRow } from '../../../src/ui/molecules/subsync/MandateRow';
+import { PauseMandateDialog, type PauseTarget } from '../../../src/ui/organisms/subsync/PauseMandateDialog';
+import { SummaryCard } from '../../../src/ui/organisms/subsync/SummaryCard';
 import { SCREEN_PADDING, palette, radius, shadow } from '../../../src/theme';
 import { AlertCard, AppBar, Button, Card, EmptyState, ErrorBanner, FilterChips, Icon, SectionHeader, Skeleton, StatusChip, Text, useToast } from '../../../src/ui';
 import { getNow } from '../../../src/utils/clock';

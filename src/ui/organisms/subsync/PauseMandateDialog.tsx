@@ -1,9 +1,10 @@
 import { Decimal } from 'decimal.js';
-import { useUpdateMandateStatus } from '../../hooks/queries';
-import { Dialog, useToast } from '../../ui';
-import { errorMessage } from '../../utils/errors';
-import { formatRp } from '../../utils/money';
-import { formatDate } from '../../utils/date';
+import { useUpdateMandateStatus } from '../../../hooks/queries';
+import { Dialog } from '../../Overlays';
+import { useToast } from '../../Toast';
+import { errorMessage } from '../../../utils/errors';
+import { formatRp } from '../../../utils/money';
+import { formatDate } from '../../../utils/date';
 
 export interface PauseTarget {
   mandateId: number;

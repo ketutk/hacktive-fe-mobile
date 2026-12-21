@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { GlobalErrorBridge, globalQueryCache } from '../src/features/app/GlobalErrorBridge';
 import { PushBridge } from '../src/features/app/PushBridge';
-import { SessionExpiredSheet } from '../src/features/app/SessionExpiredSheet';
+import { SessionExpiredSheet } from '../src/ui/organisms/app/SessionExpiredSheet';
 import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';

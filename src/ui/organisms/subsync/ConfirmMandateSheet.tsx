@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
-import { ApiError } from '../../api/errors';
-import type { BiometricAuthPayload } from '../../api/biometrics.api';
-import { useAuth } from '../../context/AuthContext';
-import { BiometricError, biometricGate } from '../../services/biometric-gate';
-import { motion, palette, radius } from '../../theme';
-import { BottomSheet, Button, Banner, Icon, PinPad, Text } from '../../ui';
+import { ApiError } from '../../../api/errors';
+import type { BiometricAuthPayload } from '../../../api/biometrics.api';
+import { useAuth } from '../../../context/AuthContext';
+import { BiometricError, biometricGate } from '../../../services/biometric-gate';
+import { motion, palette, radius } from '../../../theme';
+import { BottomSheet } from '../../Overlays';
+import { Button } from '../../Button';
+import { Banner } from '../../Feedback';
+import { Icon } from '../../Icon';
+import { PinPad } from '../../domain/PinPad';
+import { Text } from '../../Text';
 
 export interface MandateSummary {
   billerName: string;

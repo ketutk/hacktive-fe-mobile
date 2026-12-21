@@ -37,7 +37,11 @@ src/
 ├── data/                # config.ts (saklar mock/API per modul), repos.api.ts, types.ts
 ├── mocks/               # Data & repo mock (acuan bentuk kontrak), skenario demo
 ├── dev/                 # Menu dev (hanya mode mock)
-├── features/ · hooks/ · ui/ · theme/ · utils/ · services/ · context/
+├── features/            # Logika domain murni (.ts): derive, history, activation, push routing
+├── ui/                  # Atomic Design — lihat src/ui/ARCHITECTURE.md
+│   ├── *.tsx · domain/  # Atoms (+ molekul/organism lama, di-re-export per layer)
+│   ├── molecules/ · organisms/ · templates/
+├── hooks/ · theme/ · utils/ · services/ · context/
 scripts/                 # smoke-mock, contract-check, demo-admin
 be-spec/                 # Spesifikasi untuk BE dev
 ```
