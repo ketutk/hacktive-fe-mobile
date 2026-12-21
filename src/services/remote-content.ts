@@ -18,13 +18,19 @@ const firebaseConfig = readFirebaseConfig({
 
 export const REMOTE_CONTENT_ENABLED = resolveRemoteContentEnabled(process.env.EXPO_PUBLIC_REMOTE_CONTENT, USE_MOCK, firebaseConfig !== null);
 
+let source: RemoteContentSource | null = null;
+
 /**
- * Sumber data Firestore. Fase 1 (uji kompatibilitas SDK) mengisinya; sampai itu `null`, jadi aplikasi
- * selalu memakai konten bawaan dan tidak ada permintaan jaringan.
+ * Sumber data Firestore, dibuat saat konten pertama kali diminta. `require` di dalam fungsi membuat Metro
+ * baru mengeksekusi SDK Firebase di titik ini, bukan saat aplikasi mulai. Fitur mati = `null`, tanpa jaringan.
  */
 function getRemoteContentSource(): RemoteContentSource | null {
-  if (!REMOTE_CONTENT_ENABLED) return null;
-  return null;
+  if (!REMOTE_CONTENT_ENABLED || !firebaseConfig) return null;
+  if (!source) {
+    const { createFirestoreContentSource } = require('./firebase') as typeof import('./firebase');
+    source = createFirestoreContentSource(firebaseConfig);
+  }
+  return source;
 }
 
 export const remoteContent = createRemoteContentService({
