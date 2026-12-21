@@ -5,3 +5,4 @@
 export { Screen, ComingSoon } from '../Screen';
 export * from './ScreenTemplate';
 export * from './PrivacyShield';
+export * from './SurfacePanel';

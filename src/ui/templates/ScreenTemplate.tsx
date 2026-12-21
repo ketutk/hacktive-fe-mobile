@@ -14,6 +14,12 @@ export interface ScreenTemplateProps {
   /** Slot dasar layar (biasanya `StickyActionBar`). Template menambahkan inset bawah di sini. */
   footer?: ReactNode;
   /**
+   * Slot aksi mengambang (biasanya `FloatingAction`), menempel di bawah di atas konten.
+   * Template menaruhnya 16 di atas tepi bawah aman dan menambah ruang kosong di ujung konten
+   * sebesar `FLOATING_CLEARANCE` supaya item terakhir tidak tertutup.
+   */
+  floating?: ReactNode;
+  /**
    * - `scroll` (bawaan): children dibungkus ScrollView dengan padding & jarak standar.
    * - `static`: children mengisi sisa tinggi apa adanya; dipakai organism daftar (FlatList)
    *   yang mengelola scroll sendiri dan membaca jarak standar lewat `useScreenLayout()`.
@@ -35,6 +41,12 @@ export interface ScreenTemplateProps {
    * Layar di dalam tab bar memakai `['top']` karena tab bar sudah menangani tepi bawah.
    */
   edges?: ScreenEdge[];
+  /**
+   * `true` (bawaan): template memberi padding bawah pada container scroll.
+   * `false`: anak terakhir yang menangani sendiri lewat `useScreenLayout().bottom`
+   * (mis. `SurfacePanel`, agar latar putih panel menerus sampai dasar layar).
+   */
+  contentInset?: boolean;
   /** Gaya tambahan untuk contentContainer mode `scroll`. */
   contentStyle?: StyleProp<ViewStyle>;
   testID?: string;
@@ -48,6 +60,10 @@ export interface ScreenLayout {
   bottom: number;
   gap: number;
 }
+
+/** Ruang di ujung konten untuk aksi mengambang: tinggi tombol 56 + jarak 16 dari dasar + 44 napas. */
+export const FLOATING_CLEARANCE = 116;
+const FLOATING_OFFSET = space[4];
 
 const DEFAULT_LAYOUT: ScreenLayout = { horizontal: SCREEN_PADDING, top: 0, bottom: space[6], gap: space[4] };
 const LayoutCtx = createContext<ScreenLayout>(DEFAULT_LAYOUT);
@@ -64,6 +80,7 @@ export function ScreenTemplate({
   header,
   subHeader,
   footer,
+  floating,
   mode = 'scroll',
   refreshControl,
   keyboard = false,
@@ -72,6 +89,7 @@ export function ScreenTemplate({
   gap = space[4],
   background = palette.gray25,
   edges = ['top', 'bottom'],
+  contentInset = true,
   contentStyle,
   testID,
   children,
@@ -86,10 +104,10 @@ export function ScreenTemplate({
       horizontal: padded ? SCREEN_PADDING : 0,
       // Isi yang berada tepat di bawah chip/kolom cari diberi jarak 16 dari slot tersebut.
       top: subHeader ? space[4] : 0,
-      bottom: (footer ? 0 : safeBottom) + space[6],
+      bottom: (footer ? 0 : safeBottom) + space[6] + (floating ? FLOATING_CLEARANCE : 0),
       gap,
     }),
-    [padded, subHeader, footer, safeBottom, gap],
+    [padded, subHeader, footer, floating, safeBottom, gap],
   );
 
   const body =
@@ -98,7 +116,7 @@ export function ScreenTemplate({
         style={styles.fill}
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[{ paddingHorizontal: layout.horizontal, paddingTop: layout.top, paddingBottom: layout.bottom, gap: layout.gap }, contentStyle]}
+        contentContainerStyle={[{ paddingHorizontal: layout.horizontal, paddingTop: layout.top, paddingBottom: contentInset ? layout.bottom : 0, gap: layout.gap }, contentStyle]}
       >
         {children}
       </ScrollView>
@@ -125,6 +143,11 @@ export function ScreenTemplate({
             {footerSlot}
           </>
         )}
+        {floating ? (
+          <View style={[styles.floating, { bottom: safeBottom + FLOATING_OFFSET }]} pointerEvents="box-none">
+            {floating}
+          </View>
+        ) : null}
         {sensitive ? <PrivacyShield /> : null}
       </View>
     </LayoutCtx.Provider>
@@ -134,4 +157,5 @@ export function ScreenTemplate({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1 },
+  floating: { position: 'absolute', left: SCREEN_PADDING, right: SCREEN_PADDING },
 });

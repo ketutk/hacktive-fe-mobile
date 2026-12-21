@@ -25,3 +25,9 @@ export { PauseMandateDialog, type PauseTarget } from './subsync/PauseMandateDial
 export * from './QueryContent';
 export * from './TransactionList';
 export * from './NotificationList';
+// — batch 2 —
+export * from './subsync/AttentionCarousel';
+export * from './subsync/UpcomingDebits';
+export * from './subsync/SubscriptionList';
+export * from './subsync/WeekAgendaList';
+export * from './home/HomeHeader';

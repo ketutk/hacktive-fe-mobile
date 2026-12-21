@@ -30,3 +30,12 @@ export * from './StickyActionBar';
 export * from './NotificationItem';
 export * from './TransactionItem';
 export * from './BillerListItem';
+// — batch 2 —
+export * from './FloatingAction';
+export * from './InfoCard';
+export * from './StatItem';
+export * from './MonthSwitcher';
+export * from './CategoryLegend';
+export * from './HeaderIconButton';
+export * from './FeatureGrid';
+export * from './subsync/MandateListCard';

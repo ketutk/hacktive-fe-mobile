@@ -10,7 +10,7 @@ Refactor dilakukan bertahap (batch); daftar layar yang sudah memakai template ad
 | **Atoms** | `src/ui/*.tsx`, `src/ui/domain/*.tsx` (Text, Icon, Button, Card, StatusChip, Toggle, TextInput, Skeleton, MoneyText, BillerLogo, WondrLogo, …) | Gaya dasar dari `theme` | **Tidak diubah oleh refactor ini.** Komponen baru cukup mengimpornya. |
 | **Molecules** | `src/ui/molecules/` | Komposisi atom + interaksi lokal ringan (tekan, toggle) | Fetch/mutasi API, navigasi, akses context |
 | **Organisms** | `src/ui/organisms/` | Blok fungsional: daftar (FlatList), pola 4 keadaan query, sheet yang memanggil mutasi, provider | Menentukan tata letak layar (safe-area, header) |
-| **Templates** | `src/ui/templates/` | Kerangka layar: safe-area, slot header/subHeader/footer, scroll, keyboard, PrivacyShield | Logika bisnis, query |
+| **Templates** | `src/ui/templates/` | Kerangka layar: safe-area, slot header/subHeader/footer/floating, scroll, keyboard, PrivacyShield | Logika bisnis, query |
 | **Screens** | `app/**` (Expo Router) | Container: query/mutasi (`src/hooks/queries`), state lokal, navigasi, memetakan DTO → props | Gaya tata letak berulang (pakai template/molekul) |
 
 Logika domain murni (tanpa JSX) tetap di `src/features/**` (`derive.ts`, `history.ts`, `activation.ts`).
@@ -31,9 +31,13 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
 ## Komponen baru
 
 ### Templates
-- **`ScreenTemplate`** — `header`, `subHeader`, `footer`, `mode: 'scroll' | 'static'`, `refreshControl`,
-  `keyboard`, `sensitive`, `padded`, `gap`, `edges`. Mengatur inset atas/bawah sekali untuk semua layar:
+- **`ScreenTemplate`** — `header`, `subHeader`, `footer`, `floating`, `mode: 'scroll' | 'static'`, `refreshControl`,
+  `keyboard`, `sensitive`, `padded`, `gap`, `edges`, `contentInset`. Mengatur inset atas/bawah sekali untuk semua layar:
   inset bawah dipasang di footer bila ada, kalau tidak di ujung isi. Layar dalam tab bar memakai `edges={['top']}`.
+  `floating` (aksi mengambang) ditaruh 16 di atas tepi bawah aman dan menambah ruang `FLOATING_CLEARANCE` (116)
+  di ujung isi agar item terakhir tidak tertutup tombol.
+- **`SurfacePanel`** — panel putih bersudut atas membulat yang mengisi sisa layar (beranda). Dipakai dengan
+  `contentInset={false}`: panel yang memasang padding bawah supaya latar putihnya menerus sampai dasar.
 - **`useScreenLayout()`** — jarak standar (`horizontal`, `top`, `bottom`, `gap`) untuk organism daftar di mode `static`.
 - **`PrivacyShield`** — menutup layar dengan logo saat `AppState` `inactive`/`background`
   (iOS app switcher). Android butuh FLAG_SECURE untuk perlindungan penuh (di luar cakupan).
@@ -43,10 +47,18 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
   `queryPhase()` dan `QueryStateView` dipakai ulang oleh organism daftar.
 - **`NotificationList`** — FlatList inbox; satu kartu ber-bayangan digambar di belakang sel.
 - **`TransactionList`** — FlatList per kelompok bulan; tiap kelompok = label + Card.
+- **`AttentionCarousel`** — "Perlu dicek": kartu saldo kurang, tarif naik, debet gagal + aksinya (callback ke layar).
+  FlatList horizontal yang keluar dari padding layar (bleed) lewat `useScreenLayout()`.
+- **`UpcomingDebits`**, **`SubscriptionList`** — seksi dashboard "Segera didebet" dan "Langgananmu"
+  (filter kategori terkendali, skeleton/kosong/isi).
+- **`WeekAgendaList`** — tampilan "Daftar" kalender, dikelompokkan per minggu.
+- **`HomeHeader`** — header beranda: logo (tekan lama = menu dev), Keluar, sapaan, pintasan, tab.
 
 ### Molecules
 `SettingToggleRow`, `SkeletonRows` (`media` | `notification` | `blocks`), `InlineHint`, `StickyActionBar`,
 `NotificationItem`, `TransactionItem`, `BillerListItem`.
+Batch 2: `FloatingAction`, `InfoCard`, `StatItem`, `MonthSwitcher`, `CategoryLegend`, `HeaderIconButton`, `FeatureGrid`,
+`MandateListCard` (kartu baris `MandateRow` + pemisah; sebelumnya ditulis ulang 4×).
 
 ## Pola layar (container)
 
@@ -68,5 +80,5 @@ export default function HistoryScreen() {
 | Batch | Layar | Status |
 |---|---|---|
 | 1 | notifications, history, catalog, settings | ✅ |
-| 2 | (tabs)/index, calendar, home | — |
+| 2 | (tabs)/index, calendar, home | ✅ |
 | 3 | [mandateId], activate, receipt, success, login, login-form | — |
