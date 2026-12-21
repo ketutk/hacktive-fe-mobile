@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { ApiError } from '../../../api/errors';
 import type { BiometricAuthPayload } from '../../../api/biometrics.api';
-import { useAuth } from '../../../context/AuthContext';
 import { BiometricError, biometricGate } from '../../../services/biometric-gate';
+import { useAuthStore } from '../../../stores/auth.store';
 import { motion, palette, radius } from '../../../theme';
 import { BottomSheet } from '../../Overlays';
 import { Button } from '../../Button';
@@ -12,6 +12,7 @@ import { Icon } from '../../Icon';
 import { PinPad } from '../../domain/PinPad';
 import { Text } from '../../Text';
 import { KeyValueRow } from '../../molecules/KeyValueRow';
+import { initialSheetState, MAX_ATTEMPTS, sheetReducer } from './ConfirmMandateSheet.state';
 
 export interface MandateSummary {
   billerName: string;
@@ -24,14 +25,12 @@ export interface MandateSummary {
 
 export type VerifyMethod = 'BIOMETRIC' | 'PIN';
 
-type Phase = 'confirm' | 'scanning' | 'submitting' | 'success' | 'failed' | 'pin' | 'pinInfo';
-
-const MAX_ATTEMPTS = 3;
-
 /**
  * M-07 Konfirmasi & Biometrik (Figma 2-880) + M-15 gagal (16-7591) + fallback PIN (M15-2).
  * Sheet melakukan verifikasi lalu memanggil `submit` (POST /subscriptions oleh layar induk). Error submit selain
  * tanda tangan tidak sah ditutup lewat `onFatal` supaya layar induk menampilkan M-17/M-18.
+ * State fase/percobaan/PIN dikelola satu reducer Immer (`ConfirmMandateSheet.state.ts`); `busy` tetap ref
+ * karena hanya penjaga re-entrancy, bukan state tampilan.
  */
 export function ConfirmMandateSheet({
   visible,
@@ -48,41 +47,22 @@ export function ConfirmMandateSheet({
   onClose: () => void;
   onFatal: (e: unknown) => void;
 }) {
-  const { user } = useAuth();
+  const user = useAuthStore((s) => s.user);
   const label = biometricGate.label();
   /** Label di awal kalimat ("Sidik jari …"); `label()` Android huruf kecil untuk dipakai di tengah kalimat. */
   const Label = biometricGate.title();
-  const [phase, setPhase] = useState<Phase>('confirm');
-  const [attempts, setAttempts] = useState(0);
-  /** Biometrik tidak tersedia/terdaftar di perangkat: bukan percobaan gagal, jadi penghitung & "Coba Lagi" disembunyikan (T-2). */
-  const [unavailable, setUnavailable] = useState(false);
-  const [failMsg, setFailMsg] = useState('');
-  const [pinError, setPinError] = useState<string | undefined>();
-  const [pinKey, setPinKey] = useState(0);
+  const [{ phase, attempts, unavailable, failMsg, pinError, pinKey }, dispatch] = useReducer(sheetReducer, initialSheetState);
   const busy = useRef(false);
 
   useEffect(() => {
-    if (visible) {
-      setPhase('confirm');
-      setAttempts(0);
-      setUnavailable(false);
-      setFailMsg('');
-      setPinError(undefined);
-    }
+    if (visible) dispatch({ type: 'open' });
   }, [visible]);
 
-  const registerFailed = useCallback(
-    (message: string) => {
-      setAttempts((n) => n + 1);
-      setFailMsg(message);
-      setPhase('failed');
-    },
-    []
-  );
+  const registerFailed = useCallback((message: string) => dispatch({ type: 'failed', message }), []);
 
   const finish = useCallback(
     async (auth: BiometricAuthPayload, method: VerifyMethod) => {
-      setPhase('submitting');
+      dispatch({ type: 'submitting' });
       try {
         await submit(auth, method);
       } catch (e) {
@@ -93,7 +73,7 @@ export function ConfirmMandateSheet({
         onFatal(e);
         return;
       }
-      setPhase('success');
+      dispatch({ type: 'success' });
       setTimeout(onDone, motion.success + 500);
     },
     [submit, registerFailed, Label, onFatal, onDone]
@@ -102,18 +82,16 @@ export function ConfirmMandateSheet({
   const verify = useCallback(async () => {
     if (!user || busy.current) return;
     busy.current = true;
-    setPhase('scanning');
+    dispatch({ type: 'scanning' });
     try {
       if (!(await biometricGate.isDeviceEnrolled(user.userId))) await biometricGate.enrollDevice(user.userId);
       const auth = await biometricGate.signMandate(user.userId);
       await finish(auth, 'BIOMETRIC');
     } catch (e) {
       if (e instanceof BiometricError) {
-        if (e.kind === 'cancelled') setPhase('confirm');
+        if (e.kind === 'cancelled') dispatch({ type: 'back' });
         else if (e.kind === 'unavailable' || e.kind === 'not_enrolled') {
-          setUnavailable(true);
-          setFailMsg(`${Label} belum tersedia di perangkat ini. Aktifkan di Pengaturan perangkat atau pakai PIN wondr.`);
-          setPhase('failed');
+          dispatch({ type: 'unavailable', message: `${Label} belum tersedia di perangkat ini. Aktifkan di Pengaturan perangkat atau pakai PIN wondr.` });
         } else registerFailed(`${Label} tidak dikenali. Coba lagi.`);
       } else onFatal(e);
     } finally {
@@ -123,11 +101,10 @@ export function ConfirmMandateSheet({
 
   const verifyPin = async (pin: string) => {
     if (pin === '000000') {
-      setPinError('PIN salah. Coba lagi.');
-      setPinKey((k) => k + 1);
+      dispatch({ type: 'pinRejected', message: 'PIN salah. Coba lagi.' });
       return;
     }
-    setPinError(undefined);
+    dispatch({ type: 'pinAccepted' });
     try {
       await finish(await biometricGate.pinMandatePayload(), 'PIN');
     } catch (e) {
@@ -135,7 +112,8 @@ export function ConfirmMandateSheet({
     }
   };
 
-  const openPin = () => setPhase(biometricGate.pinSupported() ? 'pin' : 'pinInfo');
+  const openPin = () => dispatch({ type: 'openPin', pinSupported: biometricGate.pinSupported() });
+  const back = () => dispatch({ type: 'back' });
   const locked = phase === 'scanning' || phase === 'submitting' || phase === 'success';
   const shown = Math.min(attempts, MAX_ATTEMPTS);
 
@@ -212,7 +190,7 @@ export function ConfirmMandateSheet({
           <Text variant="caption" color={palette.gray600} align="center" style={{ marginTop: 12 }}>
             Mode demo: PIN apa pun diterima, kecuali 000000.
           </Text>
-          <Button label={`Kembali ke ${label}`} variant="textLink" onPress={() => setPhase('confirm')} style={{ marginTop: 8 }} />
+          <Button label={`Kembali ke ${label}`} variant="textLink" onPress={back} style={{ marginTop: 8 }} />
         </View>
       ) : null}
 
@@ -220,7 +198,7 @@ export function ConfirmMandateSheet({
         <View style={{ gap: 16 }}>
           <Text variant="h3">Wajib verifikasi biometrik</Text>
           <Banner tone="info" message={`Aktivasi autodebet wajib diverifikasi dengan ${label}. PIN belum bisa dipakai untuk membuat mandat baru.`} />
-          <Button label={`Kembali ke verifikasi ${label}`} size="L" onPress={() => setPhase('confirm')} />
+          <Button label={`Kembali ke verifikasi ${label}`} size="L" onPress={back} />
         </View>
       ) : null}
     </BottomSheet>

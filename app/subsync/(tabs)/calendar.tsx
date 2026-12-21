@@ -151,7 +151,7 @@ export default function CalendarScreen() {
         <StatItem label="Akan datang" value={stat(upcoming)} />
       </View>
 
-      {cal.isError ? <ErrorBanner title="Kalender gagal dimuat" error={cal.error} onRetry={() => void cal.refetch()} /> : null}
+      {cal.isError && !cal.data ? <ErrorBanner title="Kalender gagal dimuat" error={cal.error} onRetry={() => void cal.refetch()} /> : null}
 
       {view === 'month' ? (
         <>

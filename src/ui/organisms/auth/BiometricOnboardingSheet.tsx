@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useAuth } from '../../../context/AuthContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useAuthStore } from '../../../stores/auth.store';
 import { BiometricError, biometricGate } from '../../../services/biometric-gate';
 import { palette } from '../../../theme';
 import { BiometricPrompt, type BiometricPromptState } from '../../domain/BiometricPrompt';
@@ -19,7 +20,15 @@ import { useToast } from '../../Toast';
  * Pendaftaran kunci juga dilewati karena butuh pindaian biometrik.
  */
 export function BiometricOnboardingSheet() {
-  const { user, needsBiometricOnboarding, setAppLock, completeBiometricOnboarding, dismissBiometricOnboarding } = useAuth();
+  const { user, needsBiometricOnboarding, setAppLock, completeBiometricOnboarding, dismissBiometricOnboarding } = useAuthStore(
+    useShallow((s) => ({
+      user: s.user,
+      needsBiometricOnboarding: s.needsBiometricOnboarding,
+      setAppLock: s.setAppLock,
+      completeBiometricOnboarding: s.completeBiometricOnboarding,
+      dismissBiometricOnboarding: s.dismissBiometricOnboarding,
+    }))
+  );
   const toast = useToast();
   const [step, setStep] = useState<'unlock' | 'unavailable' | 'enroll'>('unlock');
   const [prompt, setPrompt] = useState<BiometricPromptState>('idle');

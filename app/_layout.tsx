@@ -1,27 +1,23 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthProvider, useAuth } from '../src/context/AuthContext';
-import { GlobalErrorBridge, globalQueryCache } from '../src/features/app/GlobalErrorBridge';
+import { useShallow } from 'zustand/react/shallow';
+import { useAuthStore } from '../src/stores/auth.store';
+import { queryClient } from '../src/api/queryClient';
 import { PushBridge } from '../src/features/app/PushBridge';
 import { SessionExpiredSheet } from '../src/ui/organisms/app/SessionExpiredSheet';
 import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';
-import { QUERY_STALE_MS, useAppStateFocus } from '../src/hooks/useScreenRefresh';
+import { useAppStateFocus } from '../src/hooks/useScreenRefresh';
 import { biometricGate } from '../src/services/biometric-gate';
 import { palette, useAppFonts } from '../src/theme';
 import { PushProvider, ToastProvider } from '../src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-
-const queryClient = new QueryClient({
-  queryCache: globalQueryCache,
-  defaultOptions: { queries: { retry: 1, staleTime: QUERY_STALE_MS } },
-});
 
 /** Penjaga rute: belum login / terkunci → (auth)/login (M-01); sudah login → keluar dari (auth). */
 /**
@@ -31,7 +27,9 @@ const queryClient = new QueryClient({
 const PUBLIC_ROUTES: readonly string[] = ['help'];
 
 function AuthNavigationGuard() {
-  const { user, isLoading, isLocked } = useAuth();
+  const { user, isLoading, isLocked } = useAuthStore(
+    useShallow((s) => ({ user: s.user, isLoading: s.isLoading, isLocked: s.isLocked }))
+  );
   useMockQuerySync();
   useAppStateFocus();
   const segments = useSegments() as string[];
@@ -69,6 +67,12 @@ export default function RootLayout() {
     void biometricGate.prepare().finally(() => setBioReady(true));
   }, []);
 
+  // Pulihkan sesi tersimpan sekali, setelah font & sensor biometrik siap (urutan sama seperti dulu saat
+  // AuthProvider baru dipasang setelah splash). `bootstrap()` idempoten.
+  useEffect(() => {
+    if (fontsReady && bioReady) void useAuthStore.getState().bootstrap();
+  }, [fontsReady, bioReady]);
+
   useEffect(() => {
     if (fontsReady && bioReady) SplashScreen.hideAsync().catch(() => {});
   }, [fontsReady, bioReady]);
@@ -79,18 +83,15 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          <AuthProvider>
-            <PushProvider>
-              <DevMenuProvider>
-                <StatusBar style="dark" />
-                <PushDevActions />
-                <GlobalErrorBridge />
-                <AuthNavigationGuard />
-                <PushBridge />
-                <SessionExpiredSheet />
-              </DevMenuProvider>
-            </PushProvider>
-          </AuthProvider>
+          <PushProvider>
+            <DevMenuProvider>
+              <StatusBar style="dark" />
+              <PushDevActions />
+              <AuthNavigationGuard />
+              <PushBridge />
+              <SessionExpiredSheet />
+            </DevMenuProvider>
+          </PushProvider>
         </ToastProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -3,11 +3,12 @@
  * Satu-satunya tempat UI boleh menyentuh `src/mocks/*` langsung.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useReducer, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useAuth } from '../context/AuthContext';
 import { isMock } from '../data';
-import { SCENARIO_LABELS, resetMock, setScenario, store, subscribeMock, type ScenarioKey } from '../mocks/store';
+import { useStore } from 'zustand';
+import { SCENARIO_LABELS, mockStore, resetMock, setScenario, type ScenarioKey } from '../mocks/store';
+import { useAuthStore } from '../stores/auth.store';
 import { palette, radius } from '../theme';
 import { BottomSheet, Button, Text, Toggle, useToast } from '../ui';
 import { getNow, hasNowOverride, setNowOverride } from '../utils/clock';
@@ -49,15 +50,18 @@ export function DevMenuProvider({ children }: { children: ReactNode }) {
 }
 
 function DevMenuSheet({ visible, onClose, extras }: { visible: boolean; onClose: () => void; extras: Extra[] }) {
-  const { user, login, logout } = useAuth();
+  const user = useAuthStore((s) => s.user);
+  const login = useAuthStore((s) => s.login);
+  const logout = useAuthStore((s) => s.logout);
   const qc = useQueryClient();
   const toast = useToast();
-  const [, setTick] = useState(0);
+  const scenarios = useStore(mockStore, (s) => s.scenarios);
+  // Jam override (utils/clock) tidak ada di store → cukup paksa render ulang judul "Hari ini".
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [busy, setBusy] = useState<string | null>(null);
-  useEffect(() => subscribeMock(() => setTick((t) => t + 1)), []);
 
   const refresh = () => {
-    setTick((t) => t + 1);
+    rerender();
     void qc.invalidateQueries();
   };
 
@@ -124,7 +128,7 @@ function DevMenuSheet({ visible, onClose, extras }: { visible: boolean; onClose:
                   {SCENARIO_LABELS[k].hint}
                 </Text>
               </View>
-              <Toggle value={store.scenarios[k]} label={SCENARIO_LABELS[k].label} onValueChange={(v) => setScenario(k, v)} />
+              <Toggle value={scenarios[k]} label={SCENARIO_LABELS[k].label} onValueChange={(v) => setScenario(k, v)} />
             </View>
           ))}
         </Section>

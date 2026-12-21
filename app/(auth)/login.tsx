@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useAuth } from '../../src/context/AuthContext';
+import { useAuthStore } from '../../src/stores/auth.store';
 import { useDevMenu } from '../../src/dev/DevMenu';
 import { useRemoteContent } from '../../src/hooks/useRemoteContent';
 import { biometricGate } from '../../src/services/biometric-gate';
@@ -40,7 +40,9 @@ export default function LoginScreen() {
   const router = useRouter();
   const toast = useToast();
   const devMenu = useDevMenu();
-  const { isLocked, unlockWithBiometrics, unlockFallbackToPassword } = useAuth();
+  const isLocked = useAuthStore((s) => s.isLocked);
+  const unlockWithBiometrics = useAuthStore((s) => s.unlockWithBiometrics);
+  const unlockFallbackToPassword = useAuthStore((s) => s.unlockFallbackToPassword);
   const [prompt, setPrompt] = useState<BiometricPromptState>('idle');
   const [failSheet, setFailSheet] = useState(false);
   /** T-3: unlock gagal karena biometrik belum tersedia/terdaftar di perangkat, bukan karena tidak dikenali. */

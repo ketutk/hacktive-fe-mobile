@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { useAuth } from '../../../context/AuthContext';
+import { useAuthStore } from '../../../stores/auth.store';
 import { palette } from '../../../theme';
 import { BottomSheet } from '../../Overlays';
 import { Button } from '../../Button';
@@ -8,7 +8,8 @@ import { Text } from '../../Text';
 
 /** MX-1: sheet "Sesi berakhir" yang tidak bisa ditutup; satu-satunya jalan keluar adalah masuk lagi (→ M-01). */
 export function SessionExpiredSheet() {
-  const { sessionExpired, acknowledgeSessionExpired } = useAuth();
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const acknowledgeSessionExpired = useAuthStore((s) => s.acknowledgeSessionExpired);
   return (
     <BottomSheet visible={sessionExpired} onClose={acknowledgeSessionExpired} dismissable={false}>
       <View style={styles.body}>

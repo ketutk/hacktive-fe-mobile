@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { produce } from 'immer';
+import { useCallback, useMemo, useReducer, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { BiometricAuthPayload } from '../../../src/api/biometrics.api';
 import type { BillInquiryResult } from '../../../src/api/billers.api';
@@ -29,6 +30,106 @@ import { DEFAULT_REMINDER, reminderLabel, toReminderChoice } from '../../../src/
 type Failure = { kind: ActivationErrorKind; origin: 'inquiry' | 'register'; at: string };
 
 /**
+ * State form aktivasi dalam satu reducer Immer. Fase tampilan diturunkan, bukan disimpan:
+ *   `failure` ada → 'error' · `result` ada → 'result' · selain itu → 'input'.
+ * Alur: editRef → inquiryStart → inquirySuccess (result) | inquiryError (banner/inline) | failure (timeout M-17)
+ *   → selectAccount/setAgree → openSheet → closeSheet | sheetFatal (gagal daftar: M-17/M-18 atau toast)
+ *   → retryRegister (buka sheet lagi). `reset` mengosongkan hasil cek, error, dan persetujuan; `ref`,
+ *   rekening terpilih, dan status sheet dibiarkan.
+ * Nilai tidak murni (mis. jam `at` pada `Failure`) dihitung di komponen lalu dikirim sebagai payload.
+ */
+interface FormState {
+  ref: string;
+  result: BillInquiryResult | null;
+  inquiryError: unknown;
+  failure: Failure | null;
+  accountId: number | null;
+  agree: boolean;
+  sheet: boolean;
+}
+
+type FormAction =
+  /** Ketik ID pelanggan; mengubah ID setelah ada hasil/error membatalkan hasil sebelumnya. */
+  | { type: 'editRef'; value: string }
+  | { type: 'reset' }
+  /** Mulai cek tagihan: hapus hasil & error lama (persetujuan tidak disentuh). */
+  | { type: 'inquiryStart' }
+  | { type: 'inquirySuccess'; result: BillInquiryResult }
+  | { type: 'inquiryError'; error: unknown }
+  | { type: 'failure'; failure: Failure }
+  | { type: 'selectAccount'; accountId: number }
+  | { type: 'setAgree'; value: boolean }
+  | { type: 'openSheet' }
+  | { type: 'closeSheet' }
+  /** Error fatal dari sheet: tutup sheet, lalu tampilkan M-17/M-18 bila ada `failure` (selain itu toast di komponen). */
+  | { type: 'sheetFatal'; failure: Failure | null }
+  /** "Coba Lagi" untuk kegagalan pendaftaran: hapus failure dan buka sheet lagi. */
+  | { type: 'retryRegister' };
+
+const initForm = (refParam: string | undefined): FormState => ({
+  ref: typeof refParam === 'string' ? refParam : '',
+  result: null,
+  inquiryError: null,
+  failure: null,
+  accountId: null,
+  agree: false,
+  sheet: false,
+});
+
+const formReducer = produce((draft: FormState, action: FormAction) => {
+  switch (action.type) {
+    case 'editRef':
+      draft.ref = action.value;
+      if (draft.result || draft.failure || draft.inquiryError) clearInquiry(draft);
+      return;
+    case 'reset':
+      clearInquiry(draft);
+      return;
+    case 'inquiryStart':
+      draft.result = null;
+      draft.inquiryError = null;
+      draft.failure = null;
+      return;
+    case 'inquirySuccess':
+      draft.result = action.result;
+      return;
+    case 'inquiryError':
+      draft.inquiryError = action.error;
+      return;
+    case 'failure':
+      draft.failure = action.failure;
+      return;
+    case 'selectAccount':
+      draft.accountId = action.accountId;
+      return;
+    case 'setAgree':
+      draft.agree = action.value;
+      return;
+    case 'openSheet':
+      draft.sheet = true;
+      return;
+    case 'closeSheet':
+      draft.sheet = false;
+      return;
+    case 'sheetFatal':
+      draft.sheet = false;
+      if (action.failure) draft.failure = action.failure;
+      return;
+    case 'retryRegister':
+      draft.failure = null;
+      draft.sheet = true;
+      return;
+  }
+});
+
+function clearInquiry(draft: FormState) {
+  draft.result = null;
+  draft.inquiryError = null;
+  draft.failure = null;
+  draft.agree = false;
+}
+
+/**
  * M-06 Form Aktivasi Autodebet · Figma 23-19577 (langkah 1) & 2-733 (langkah 2), M-07 sheet, M-17/M-18 error.
  * Container: mesin fase input → result → error, query/mutasi, dan navigasi. Tampilan per fase ada di
  * molecule/organism `subsync/*`; kerangka ScreenTemplate `keyboard` agar CTA footer naik di atas keyboard.
@@ -48,13 +149,7 @@ export default function ActivateScreen() {
   const register = useRegisterMandate();
   const manualReminder = useCreateManualReminder();
 
-  const [ref, setRef] = useState(typeof refParam === 'string' ? refParam : '');
-  const [result, setResult] = useState<BillInquiryResult | null>(null);
-  const [inquiryError, setInquiryError] = useState<unknown>(null);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [accountId, setAccountId] = useState<number | null>(null);
-  const [agree, setAgree] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const [{ ref, result, inquiryError, failure, accountId, agree, sheet }, dispatch] = useReducer(formReducer, refParam, initForm);
   // Ref (bukan state): `onDone` dipanggil dari closure sheet yang dibuat sebelum mandat tercipta.
   const created = useRef<{ mandateId: number; method: VerifyMethod } | null>(null);
 
@@ -73,27 +168,20 @@ export default function ActivateScreen() {
   const billingDay = b ? billingDayFor(b, getNow(), result?.billingCycleDay) : 0;
   const unitAmount = result ? result.amount : '0.00';
 
-  const reset = () => {
-    setResult(null);
-    setInquiryError(null);
-    setFailure(null);
-    setAgree(false);
-  };
+  const reset = () => dispatch({ type: 'reset' });
 
   const check = useCallback(() => {
     if (!b || !valid) return;
-    setResult(null);
-    setInquiryError(null);
-    setFailure(null);
+    dispatch({ type: 'inquiryStart' });
     inquiry.mutate(
       { billerId: b.billerId, customerRefNumber: trimmed },
       {
-        onSuccess: (r) => setResult(r),
+        onSuccess: (r) => dispatch({ type: 'inquirySuccess', result: r }),
         onError: (e) => {
           // Biller masuk maintenance setelah halaman dibuka: muat ulang statusnya supaya halaman berganti ke banner perbaikan.
           if (errorCode(e) === 'BILLER_IN_MAINTENANCE') void biller.refetch();
-          if (errorCode(e) === 'PARTNER_TIMEOUT') setFailure({ kind: 'timeout', origin: 'inquiry', at: formatTime(getNow()) });
-          else setInquiryError(e);
+          if (errorCode(e) === 'PARTNER_TIMEOUT') dispatch({ type: 'failure', failure: { kind: 'timeout', origin: 'inquiry', at: formatTime(getNow()) } });
+          else dispatch({ type: 'inquiryError', error: e });
         },
       }
     );
@@ -110,7 +198,7 @@ export default function ActivateScreen() {
   const onDone = () => {
     const c = created.current;
     if (!c) return;
-    setSheet(false);
+    dispatch({ type: 'closeSheet' });
     router.replace({
       pathname: '/subsync/success',
       params: { mandateId: String(c.mandateId), method: c.method, verifiedAt: getNow().toISOString(), reminder: reminderLabel(reminder) },
@@ -118,11 +206,11 @@ export default function ActivateScreen() {
   };
 
   const onFatal = (e: unknown) => {
-    setSheet(false);
     const code = errorCode(e);
-    if (code === 'PARTNER_TIMEOUT') setFailure({ kind: 'timeout', origin: 'register', at: formatTime(getNow()) });
-    else if (code === 'MANDATE_ALREADY_EXISTS') setFailure({ kind: 'duplicate', origin: 'register', at: formatTime(getNow()) });
+    if (code === 'PARTNER_TIMEOUT') dispatch({ type: 'sheetFatal', failure: { kind: 'timeout', origin: 'register', at: formatTime(getNow()) } });
+    else if (code === 'MANDATE_ALREADY_EXISTS') dispatch({ type: 'sheetFatal', failure: { kind: 'duplicate', origin: 'register', at: formatTime(getNow()) } });
     else {
+      dispatch({ type: 'sheetFatal', failure: null });
       if (code === 'BILLER_IN_MAINTENANCE') void biller.refetch();
       toast.show(errorMessage(e), 'error');
     }
@@ -132,10 +220,8 @@ export default function ActivateScreen() {
   const goExisting = () => (existing ? router.replace({ pathname: '/subsync/[mandateId]', params: { mandateId: String(existing.mandateId) } }) : router.replace('/subsync'));
 
   const retry = () => {
-    if (failure?.origin === 'register') {
-      setFailure(null);
-      setSheet(true);
-    } else check();
+    if (failure?.origin === 'register') dispatch({ type: 'retryRegister' });
+    else check();
   };
 
   const saveManualReminder = async () => {
@@ -179,7 +265,7 @@ export default function ActivateScreen() {
             canContinue={canContinue}
             savingReminder={manualReminder.isPending}
             onCheck={check}
-            onContinue={() => setSheet(true)}
+            onContinue={() => dispatch({ type: 'openSheet' })}
             onRetry={retry}
             onSaveReminder={() => void saveManualReminder()}
             onViewExisting={goExisting}
@@ -199,7 +285,7 @@ export default function ActivateScreen() {
           </View>
           <Skeleton height={52} rounded={radius.input} />
         </View>
-      ) : biller.isError || !b || !input ? (
+      ) : !b || !input ? (
         <Banner tone="danger" title="Layanan tidak ditemukan" message={biller.isError ? errorDetail(biller.error) : 'Layanan ini tidak tersedia.'} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
       ) : b.status !== 'ACTIVE' ? (
         <Banner tone="warning" title={`${b.displayName} sedang perbaikan`} message={maintenanceMessage(b, getNow())} actionLabel="Kembali ke katalog" onAction={() => router.back()} />
@@ -210,10 +296,7 @@ export default function ActivateScreen() {
           <TextInput
             label={input.label}
             value={ref}
-            onChangeText={(v) => {
-              setRef(v);
-              if (result || failure || inquiryError) reset();
-            }}
+            onChangeText={(v) => dispatch({ type: 'editRef', value: v })}
             placeholder={input.placeholder}
             keyboardType={input.keyboardType}
             autoCapitalize="none"
@@ -263,10 +346,10 @@ export default function ActivateScreen() {
               <AccountPicker
                 accounts={accountList}
                 loading={accounts.isLoading}
-                errorText={accounts.isError ? errorMessage(accounts.error) : null}
+                errorText={accounts.isError && !accounts.data ? errorMessage(accounts.error) : null}
                 onRetry={() => void accounts.refetch()}
                 selectedId={selectedId}
-                onSelect={setAccountId}
+                onSelect={(id) => dispatch({ type: 'selectAccount', accountId: id })}
               />
               {/* Q6: pengingat hanya global; baris ini read-only dengan tautan ke M-10. */}
               <ReminderSummaryRow
@@ -275,7 +358,7 @@ export default function ActivateScreen() {
                 onChange={() => router.push('/subsync/settings')}
               />
               <FeeSummaryCard amount={`${approx}${formatRp(result.amount)}`} fee={formatRp(result.bniFee)} total={`${approx}${formatRp(result.totalPayable)}`} />
-              <Checkbox checked={agree} onChange={setAgree} label="Saya memberi kuasa BNI mendebet rekening ini setiap bulan sesuai tagihan." />
+              <Checkbox checked={agree} onChange={(v) => dispatch({ type: 'setAgree', value: v })} label="Saya memberi kuasa BNI mendebet rekening ini setiap bulan sesuai tagihan." />
             </>
           ) : null}
         </>
@@ -293,7 +376,7 @@ export default function ActivateScreen() {
           }}
           submit={submit}
           onDone={onDone}
-          onClose={() => setSheet(false)}
+          onClose={() => dispatch({ type: 'closeSheet' })}
           onFatal={onFatal}
         />
       ) : null}

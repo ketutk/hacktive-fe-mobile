@@ -109,8 +109,11 @@ export default function SubsyncDashboard() {
     void mandates.refetch();
   }
 
-  const failed = cal.isError || mandates.isError;
-  const error = cal.error ?? mandates.error;
+  // MX-2: data lama tetap tampil saat refetch gagal (toast global); banner hanya bila belum ada data.
+  const calFailed = cal.isError && !cal.data;
+  const mandatesFailed = mandates.isError && !mandates.data;
+  const failed = calFailed || mandatesFailed;
+  const error = calFailed ? cal.error : mandates.error;
 
   return (
     <ScreenTemplate
