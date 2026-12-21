@@ -24,3 +24,8 @@ export * from './domain/CalendarGrid';
 export * from './domain/PinPad';
 export * from './domain/PushPreview';
 export * from './domain/ErrorBanner';
+
+// Layer Atomic Design (lihat src/ui/ARCHITECTURE.md). Nama yang sama dari file lama adalah binding yang sama.
+export * from './molecules';
+export * from './organisms';
+export * from './templates';

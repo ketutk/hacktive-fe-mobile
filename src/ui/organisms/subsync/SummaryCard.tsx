@@ -1,13 +1,16 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import { Decimal } from 'decimal.js';
-import type { CalendarView } from '../../data/types';
-import { gradients, palette, radius } from '../../theme';
-import { Icon, MoneyText, Skeleton, Text } from '../../ui';
-import { MONTHS_ID, parseMonthKey, shiftMonth } from '../../utils/date';
-import { formatAccountType } from '../../utils/format';
-import { formatRp } from '../../utils/money';
-import { maskAccount } from './derive';
+import type { CalendarView } from '../../../data/types';
+import { gradients, palette, radius } from '../../../theme';
+import { Icon } from '../../Icon';
+import { MoneyText } from '../../domain/MoneyText';
+import { Skeleton } from '../../Feedback';
+import { Text } from '../../Text';
+import { MONTHS_ID, parseMonthKey, shiftMonth } from '../../../utils/date';
+import { formatAccountType } from '../../../utils/format';
+import { formatRp } from '../../../utils/money';
+import { maskAccount } from '../../../features/subsync/derive';
 
 /** Kartu ringkasan gradien M-03: estimasi bulan ini, delta, progres dibayar, sumber dana. */
 export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: boolean }) {

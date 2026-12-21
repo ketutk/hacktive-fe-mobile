@@ -1,9 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useCalendar } from '../../hooks/queries';
-import { attentionCount } from '../subsync/derive';
-import { useLowFunds } from '../../hooks/useLowFunds';
-import { palette, radius } from '../../theme';
-import { Icon, MoneyText, Skeleton, Text } from '../../ui';
+import { useCalendar } from '../../../hooks/queries';
+import { attentionCount } from '../../../features/subsync/derive';
+import { useLowFunds } from '../../../hooks/useLowFunds';
+import { palette, radius } from '../../../theme';
+import { Icon } from '../../Icon';
+import { MoneyText } from '../../domain/MoneyText';
+import { Skeleton } from '../../Feedback';
+import { Text } from '../../Text';
 
 /** Kartu promo SubSync di Beranda (M02-5): total tagihan rutin bulan ini + jumlah yang perlu dicek. */
 export function SubsyncPromoCard({ onPress }: { onPress: () => void }) {

@@ -1,8 +1,11 @@
 import { View } from "react-native";
-import { palette } from "../../theme";
-import { BillerLogo, MoneyText, StatusChip, Text } from "../../ui";
-import { ListItem } from "../../ui/ListItem";
-import type { ChipSpec } from "./derive";
+import { palette } from "../../../theme";
+import { BillerLogo } from "../../domain/BillerLogo";
+import { MoneyText } from "../../domain/MoneyText";
+import { StatusChip } from "../../Chip";
+import { Text } from "../../Text";
+import { ListItem } from "../../ListItem";
+import type { ChipSpec } from "../../../features/subsync/derive";
 
 /** Baris langganan: logo kategori, nama, sub-teks, nominal & chip di kanan. */
 export function MandateRow({

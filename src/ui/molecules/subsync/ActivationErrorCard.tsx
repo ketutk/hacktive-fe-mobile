@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { palette, radius, shadow } from '../../theme';
-import { Icon, Text, type IconName } from '../../ui';
+import { palette, radius, shadow } from '../../../theme';
+import { Icon, type IconName } from '../../Icon';
+import { Text } from '../../Text';
+import { KeyValueRow } from '../KeyValueRow';
 
 export type ActivationErrorKind = 'timeout' | 'duplicate';
 
@@ -34,23 +36,10 @@ export function ActivationErrorCard({ kind, time, title, message }: { kind: Acti
         {message}
       </Text>
       <View style={styles.facts}>
-        <Fact k="Kode" v={s.code} />
-        <Fact k="Status mandat" v={s.status} />
-        <Fact k="Dana terpotong" v="Tidak ada" color={palette.success} />
+        <KeyValueRow label="Kode" value={s.code} />
+        <KeyValueRow label="Status mandat" value={s.status} />
+        <KeyValueRow label="Dana terpotong" value="Tidak ada" valueColor={palette.success} />
       </View>
-    </View>
-  );
-}
-
-function Fact({ k, v, color }: { k: string; v: string; color?: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text variant="bodySm" color={palette.gray600}>
-        {k}
-      </Text>
-      <Text variant="bodySm" color={color} style={{ fontFamily: 'PlusJakartaSans_700Bold' }}>
-        {v}
-      </Text>
     </View>
   );
 }
@@ -60,5 +49,4 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
   facts: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: palette.gray200, gap: 10 },
-  fact: { flexDirection: 'row', justifyContent: 'space-between' },
 });

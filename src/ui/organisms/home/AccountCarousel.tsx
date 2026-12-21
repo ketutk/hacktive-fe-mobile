@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import type { CustomerAccount } from '../../api/accounts.api';
-import { SCREEN_PADDING, palette, radius } from '../../theme';
-import { AccountCard, Icon, Text } from '../../ui';
-import { formatAccountType } from '../../utils/format';
+import type { CustomerAccount } from '../../../api/accounts.api';
+import { SCREEN_PADDING, palette, radius } from '../../../theme';
+import { AccountCard } from '../../domain/AccountCard';
+import { Icon } from '../../Icon';
+import { Text } from '../../Text';
+import { formatAccountType } from '../../../utils/format';
 
 const TILE_W = 84;
 const CARD_W = 234;

@@ -1,33 +1,36 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { RAW_BASE_URL, checkBackendHealth } from '../../src/api/client';
 import { useAuth } from '../../src/context/AuthContext';
 import { isMock } from '../../src/data';
 import { biometricGate } from '../../src/services/biometric-gate';
-import { palette } from '../../src/theme';
-import { AppBar, Banner, Button, Screen, Text, TextInput, useToast } from '../../src/ui';
+import { palette, space } from '../../src/theme';
+import { AppBar, Banner, Text, useToast } from '../../src/ui';
+import { LoginForm } from '../../src/ui/organisms/auth/LoginForm';
+import { ServerStatusBanner } from '../../src/ui/organisms/auth/ServerStatusBanner';
+import { ScreenTemplate } from '../../src/ui/templates';
 import { errorCode, errorMessage } from '../../src/utils/errors';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** I-01: cek `GET /health` hanya di build development mode API. */
+const SHOW_SERVER_STATUS = !isMock('auth') && __DEV__;
 
-/** M-01b Form Login (Design System, keputusan Q1: email/password sekali) · M01-4. */
+/**
+ * M-01b Form Login (Design System, keputusan Q1: email/password sekali) · M01-4.
+ * Container: panggilan login + pemetaan error ke field/banner. Isian & validasi ada di organism `LoginForm`;
+ * ScreenTemplate `keyboard` menjaga tombol Masuk tetap terlihat saat keyboard terbuka.
+ */
 export default function LoginFormScreen() {
   const router = useRouter();
   const toast = useToast();
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [emailTouched, setEmailTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [banner, setBanner] = useState<{ title: string; message: string } | null>(null);
+  const health = useQuery({ queryKey: ['dev-health'], queryFn: checkBackendHealth, retry: false, refetchInterval: 15_000, enabled: SHOW_SERVER_STATUS });
 
-  const emailValid = EMAIL_RE.test(email.trim());
-  const emailError = emailTouched && email.length > 0 && !emailValid ? 'Format email belum benar' : undefined;
-
-  async function submit() {
+  async function submit(email: string, password: string) {
     setBusy(true);
     setFieldError(undefined);
     setBanner(null);
@@ -44,77 +47,37 @@ export default function LoginFormScreen() {
   }
 
   return (
-    <Screen>
-      <AppBar back title="Masuk" />
-      <View style={{ gap: 20, paddingTop: 8 }}>
-        <View style={{ gap: 8 }}>
-          <Text variant="h1">Masuk ke wondr</Text>
-          <Text variant="body" color={palette.gray600}>
-            Cukup sekali dengan email terdaftar. Berikutnya kamu bisa masuk pakai {biometricGate.label()}.
-          </Text>
-        </View>
-
-        {banner ? <Banner tone="danger" title={banner.title} message={banner.message} /> : null}
-
-        <TextInput
-          label="Email"
-          value={email}
-          onChangeText={(t) => {
-            setEmail(t);
-            setFieldError(undefined);
-          }}
-          onBlur={() => setEmailTouched(true)}
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          autoComplete="email"
-          textContentType="username"
-          keyboardType="email-address"
-          placeholder="nama@email.com"
-          error={emailError}
-          valid={emailTouched && emailValid}
-          testID="login-email"
-        />
-        <View style={{ gap: 4 }}>
-          <TextInput
-            label="Password"
-            value={password}
-            onChangeText={(t) => {
-              setPassword(t);
-              setFieldError(undefined);
-            }}
-            secure
-            autoComplete="password"
-            placeholder="Masukkan password"
-            error={fieldError}
-            onSubmitEditing={() => emailValid && password && void submit()}
-            testID="login-password"
-          />
-          <View style={{ alignItems: 'flex-end' }}>
-            <Button label="Lupa password?" variant="textLink" size="S" fullWidth={false} onPress={() => toast.show('Atur ulang password lewat BNI Call 1500046', 'info')} />
-          </View>
-        </View>
-
-        <Button label="Masuk" onPress={() => void submit()} loading={busy} disabled={!emailValid || !password} testID="login-submit" />
-        <Button label="Kembali" variant="textLink" onPress={() => router.back()} />
-
-        {isMock('auth') ? (
-          <Banner tone="lime" title="Mode demo" message="Akun: dimas.aditya@gmail.com atau ratna.sari@gmail.com · password Password123!" />
-        ) : __DEV__ ? (
-          <ServerStatus />
-        ) : null}
+    <ScreenTemplate keyboard background={palette.white} header={<AppBar back title="Masuk" />} gap={20} contentStyle={styles.content}>
+      <View style={styles.intro}>
+        <Text variant="h1" accessibilityRole="header">
+          Masuk ke wondr
+        </Text>
+        <Text variant="body" color={palette.gray600}>
+          Cukup sekali dengan email terdaftar. Berikutnya kamu bisa masuk pakai {biometricGate.label()}.
+        </Text>
       </View>
-    </Screen>
+
+      {banner ? <Banner tone="danger" title={banner.title} message={banner.message} /> : null}
+
+      <LoginForm
+        onSubmit={(email, password) => void submit(email, password)}
+        busy={busy}
+        passwordError={fieldError}
+        onEdit={() => setFieldError(undefined)}
+        onForgotPassword={() => toast.show('Atur ulang password lewat BNI Call 1500046', 'info')}
+        onBack={() => router.back()}
+      />
+
+      {isMock('auth') ? (
+        <Banner tone="lime" title="Mode demo" message="Akun: dimas.aditya@gmail.com atau ratna.sari@gmail.com · password Password123!" />
+      ) : SHOW_SERVER_STATUS ? (
+        <ServerStatusBanner health={health} baseUrl={RAW_BASE_URL} />
+      ) : null}
+    </ScreenTemplate>
   );
 }
 
-/** I-01: status `GET /health` di build development mode API, supaya salah base URL/BE mati langsung terlihat. */
-function ServerStatus() {
-  const health = useQuery({ queryKey: ['dev-health'], queryFn: checkBackendHealth, retry: false, refetchInterval: 15_000 });
-  if (health.isLoading) return null;
-  if (health.isError) {
-    return <Banner tone="danger" title="Server tidak terjangkau" message={`${RAW_BASE_URL} · ${errorMessage(health.error)}`} actionLabel="Cek lagi" onAction={() => void health.refetch()} />;
-  }
-  const ok = health.data?.status === 'ok' && health.data?.database === 'connected';
-  return <Banner tone={ok ? 'info' : 'warning'} title={ok ? 'Server terhubung' : 'Server bermasalah'} message={`${RAW_BASE_URL} · database ${health.data?.database ?? '?'}`} />;
-}
+const styles = StyleSheet.create({
+  content: { paddingTop: space[2] },
+  intro: { gap: space[2] },
+});

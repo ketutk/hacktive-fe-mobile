@@ -37,10 +37,37 @@ src/
 ├── data/                # config.ts (saklar mock/API per modul), repos.api.ts, types.ts
 ├── mocks/               # Data & repo mock (acuan bentuk kontrak), skenario demo
 ├── dev/                 # Menu dev (hanya mode mock)
-├── features/ · hooks/ · ui/ · theme/ · utils/ · services/ · context/
+├── features/            # Logika domain murni (.ts): derive, history, activation, push routing
+├── ui/                  # Atomic Design — lihat src/ui/ARCHITECTURE.md
+│   ├── *.tsx · domain/  # Atoms (+ molekul/organism lama, di-re-export per layer)
+│   ├── molecules/ · organisms/ · templates/
+├── hooks/ · theme/ · utils/ · services/ · context/
 scripts/                 # smoke-mock, contract-check, demo-admin
 be-spec/                 # Spesifikasi untuk BE dev
 ```
+
+## Arsitektur UI (Atomic Design)
+
+Komponen di `src/ui/` dibagi per layer. Aturan lengkap, daftar komponen, dan kontrak props ada di
+[`src/ui/ARCHITECTURE.md`](./src/ui/ARCHITECTURE.md).
+
+| Layer | Isi | Contoh |
+|---|---|---|
+| **Atoms** | Elemen dasar bergaya `theme`. Tidak diubah oleh refactor. | `Text`, `Button`, `Icon`, `Card`, `TextInput`, `Skeleton`, `BillerLogo` |
+| **Molecules** | Gabungan atom + interaksi lokal ringan, tanpa fetch. | `KeyValueRow`, `NoticeCard`, `StickyActionBar`, `MandateListCard`, `ShortfallCard` |
+| **Organisms** | Blok fungsional: daftar `FlatList`, keadaan query, sheet yang memanggil mutasi. | `QueryContent`, `TransactionList`, `AttentionCarousel`, `MandateNotices`, `LoginForm` |
+| **Templates** | Kerangka layar saja: safe area, slot header/footer/floating, scroll, keyboard, pelindung privasi. | `ScreenTemplate`, `SurfacePanel`, `PrivacyShield` |
+| **Screens** | `app/**`: query/mutasi, state lokal, navigasi, memetakan DTO ke props. | `app/subsync/[mandateId].tsx` |
+
+Prinsip yang dipakai:
+- **Presentasi terpisah dari data.** Molekul/organisme menerima props dan callback; query dan mutasi hanya di layar
+  (`src/hooks/queries.ts`). Logika domain tanpa JSX ada di `src/features/**` (mis. `deriveMandateDetail`).
+- **Satu kerangka layar.** Semua 13 layar memakai `ScreenTemplate`, jadi inset safe area, footer di atas keyboard,
+  tarik-untuk-segarkan, dan jarak antar-blok diatur di satu tempat.
+- **Empat keadaan data** (error → loading → kosong → isi) lewat `QueryContent`/`QueryStateView`, termasuk tautan
+  dengan ID tidak valid.
+- **Privasi.** Layar yang menampilkan saldo atau nominal (`sensitive`: beranda, dashboard, riwayat, detail, struk)
+  ditutup logo saat app masuk app switcher.
 
 ## Prasyarat
 
