@@ -50,7 +50,9 @@ export function accountsOf(userId: number): CustomerAccount[] {
 export function billersAll(): CustomerBiller[] {
   // be-spec/BE-14.md: mock menjadwalkan aktif kembali 2 jam dari "sekarang" (jam app).
   const maintenance = { ...MAINTENANCE_BILLER, maintenanceUntil: new Date(getNow().getTime() + 2 * 3_600_000).toISOString() };
-  return store.scenarios.maintenanceBiller ? [...store.state.billers, maintenance] : store.state.billers;
+  // Salinan per objek: state store beku (immer), sedangkan hasil repo mengalir ke React Query/layar.
+  const own = store.state.billers.map((b) => ({ ...b }));
+  return store.scenarios.maintenanceBiller ? [...own, maintenance] : own;
 }
 
 export function billerById(id: number): CustomerBiller | undefined {

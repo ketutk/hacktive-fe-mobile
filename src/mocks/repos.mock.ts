@@ -33,7 +33,7 @@ import {
   transactionsOf,
   viewMandate,
 } from './selectors';
-import { MOCK_PIN_SIGNATURE, delay, mockTokens, requireUser, setActiveUser, store, type StoredMandate } from './store';
+import { MOCK_PIN_SIGNATURE, delay, mockTokens, mutateState, requireUser, setActiveUser, store, type MockState, type StoredMandate } from './store';
 
 const DYNAMIC_AMOUNT: Record<string, string> = { PLN_POST: '1850000.00', TELKOM_INDI: '425000.00' };
 const HIKE_CURRENT = '225000.00';
@@ -49,6 +49,16 @@ function matchesRef(regex: string | null, ref: string): boolean {
   } catch {
     return true;
   }
+}
+
+/** Mandat tersimpan (beku) berdasarkan id — dibaca ulang setelah `mutateState`. */
+function storedMandate(id: number): StoredMandate {
+  return store.state.mandates.find((x) => x.mandateId === id)!;
+}
+
+/** Versi draft dari `storedMandate`, khusus di dalam recipe `mutateState`. */
+function draftMandate(draft: MockState, id: number): StoredMandate {
+  return draft.mandates.find((x) => x.mandateId === id)!;
 }
 
 async function ownMandate(id: number): Promise<StoredMandate> {
@@ -178,11 +188,14 @@ const subscriptions: SubscriptionsRepo = {
     const amount = b.billingNature === 'FIXED' ? b.fixedAmount : dynamicAmount(b.billerCode);
     if (existing) {
       // Daftar ulang mandat TERMINATED dengan konsen biometrik baru.
-      Object.assign(existing, { status: 'ACTIVE', accountId: account.accountId, billingCycleDay: body.billingCycleDay, lastDetectedAmount: amount, isBiometricVerified: true });
-      return viewMandate(existing);
+      mutateState((d) => {
+        Object.assign(draftMandate(d, existing.mandateId), { status: 'ACTIVE', accountId: account.accountId, billingCycleDay: body.billingCycleDay, lastDetectedAmount: amount, isBiometricVerified: true });
+      });
+      return viewMandate(storedMandate(existing.mandateId));
     }
+    const mandateId = mutateState((d) => d.seq.mandate++);
     const mandate: StoredMandate = {
-      mandateId: store.state.seq.mandate++,
+      mandateId,
       userId: user.userId,
       accountId: account.accountId,
       billerId: b.billerId,
@@ -194,8 +207,10 @@ const subscriptions: SubscriptionsRepo = {
       lastDetectedAmount: amount,
       createdAt: getNow().toISOString(),
     };
-    store.state.mandates.push(mandate);
-    return viewMandate(mandate);
+    mutateState((d) => {
+      d.mandates.push(mandate);
+    });
+    return viewMandate(storedMandate(mandateId));
   },
 
   async list(params) {
@@ -366,8 +381,10 @@ const subscriptions: SubscriptionsRepo = {
     const m = await ownMandate(mandateId);
     if (m.status === 'TERMINATED') throw new ApiError(409, 'MANDATE_TERMINATED_IRREVERSIBLE', 'Mandat sudah dibatalkan permanen');
     if (m.status === status) throw new ApiError(409, 'INVALID_STATUS_TRANSITION', `Mandat sudah berstatus ${status}`);
-    m.status = status;
-    return viewMandate(m);
+    mutateState((d) => {
+      draftMandate(d, m.mandateId).status = status;
+    });
+    return viewMandate(storedMandate(m.mandateId));
   },
 
   async acknowledgePriceHike(mandateId) {
@@ -376,9 +393,11 @@ const subscriptions: SubscriptionsRepo = {
     // Error sesuai be-spec/BE-06.md.
     if (m.status === 'TERMINATED') throw new ApiError(409, 'MANDATE_TERMINATED_IRREVERSIBLE', 'Mandat sudah dibatalkan permanen');
     if (!hikeApplies(m)) throw new ApiError(409, 'PRICE_HIKE_NOT_ACTIVE', 'Tidak ada kenaikan tarif yang menunggu persetujuan');
-    store.state.acknowledgedHikes.add(m.mandateId);
-    m.lastDetectedAmount = HIKE_CURRENT;
-    return viewMandate(m);
+    mutateState((d) => {
+      d.acknowledgedHikes.add(m.mandateId);
+      draftMandate(d, m.mandateId).lastDetectedAmount = HIKE_CURRENT;
+    });
+    return viewMandate(storedMandate(m.mandateId));
   },
 
   async createManualReminder(body) {
@@ -408,7 +427,9 @@ const subscriptions: SubscriptionsRepo = {
       status: 'ACTIVE' as const,
       createdAt: getNow().toISOString(),
     };
-    list.push({ ...dto, userId: user.userId });
+    mutateState((d) => {
+      d.manualReminders.push({ ...dto, userId: user.userId });
+    });
     return dto;
   },
 };
@@ -428,10 +449,12 @@ const notifications: NotificationsRepo = {
     const user = await requireUser();
     const found = notificationsOf(user.userId).find((n) => n.notificationId === notificationId);
     if (!found) throw new ApiError(404, 'NOTIFICATION_NOT_FOUND', 'Notifikasi tidak ditemukan');
-    const stored = store.state.notifications.find((n) => n.notificationId === notificationId);
     const readAt = getNow().toISOString();
-    if (stored) Object.assign(stored, { isRead: true, readAt: stored.readAt ?? readAt });
-    else store.state.readGenerated.add(notificationId);
+    mutateState((d) => {
+      const stored = d.notifications.find((n) => n.notificationId === notificationId);
+      if (stored) Object.assign(stored, { isRead: true, readAt: stored.readAt ?? readAt });
+      else d.readGenerated.add(notificationId);
+    });
     return { ...found, isRead: true, readAt: found.readAt ?? readAt };
   },
 
@@ -439,26 +462,32 @@ const notifications: NotificationsRepo = {
     await delay(200);
     const user = await requireUser();
     const readAt = getNow().toISOString();
-    let updated = 0;
-    for (const n of notificationsOf(user.userId)) {
-      if (n.isRead || (category && n.category !== category)) continue;
-      const stored = store.state.notifications.find((s) => s.notificationId === n.notificationId);
-      if (stored) Object.assign(stored, { isRead: true, readAt });
-      else store.state.readGenerated.add(n.notificationId);
-      updated += 1;
+    const targets = notificationsOf(user.userId)
+      .filter((n) => !n.isRead && (!category || n.category === category))
+      .map((n) => n.notificationId);
+    if (targets.length) {
+      mutateState((d) => {
+        for (const id of targets) {
+          const stored = d.notifications.find((s) => s.notificationId === id);
+          if (stored) Object.assign(stored, { isRead: true, readAt });
+          else d.readGenerated.add(id);
+        }
+      });
     }
+    const updated = targets.length;
     return { updatedCount: updated, unreadCount: notificationsOf(user.userId).filter((n) => !n.isRead).length };
   },
 
   async getPreferences() {
     await delay(200);
     const user = await requireUser();
-    let pref = store.state.preferences.find((p) => p.userId === user.userId);
-    if (!pref) {
-      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: getNow().toISOString() };
-      store.state.preferences.push(pref);
+    if (!store.state.preferences.some((p) => p.userId === user.userId)) {
+      const updatedAt = getNow().toISOString();
+      mutateState((d) => {
+        d.preferences.push({ prefId: d.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt });
+      });
     }
-    return { ...pref };
+    return { ...store.state.preferences.find((p) => p.userId === user.userId)! };
   },
 
   async updatePreferences(body) {
@@ -468,13 +497,16 @@ const notifications: NotificationsRepo = {
     if (!REMINDER_DAYS.includes(body.daysBefore)) {
       throw new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed', [{ field: 'daysBefore', reason: 'daysBefore must be one of 1, 2, 3, 5, 7' }]);
     }
-    let pref = store.state.preferences.find((p) => p.userId === user.userId);
-    if (!pref) {
-      pref = { prefId: store.state.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: '' };
-      store.state.preferences.push(pref);
-    }
-    Object.assign(pref, body, { updatedAt: getNow().toISOString() });
-    return { ...pref };
+    const updatedAt = getNow().toISOString();
+    mutateState((d) => {
+      let pref = d.preferences.find((p) => p.userId === user.userId);
+      if (!pref) {
+        pref = { prefId: d.preferences.length + 1, userId: user.userId, daysBefore: 3, isEnabled: true, alertOnPriceHike: true, updatedAt: '' };
+        d.preferences.push(pref);
+      }
+      Object.assign(pref, body, { updatedAt });
+    });
+    return { ...store.state.preferences.find((p) => p.userId === user.userId)! };
   },
 
   async getUpcomingPreview() {

@@ -1,6 +1,6 @@
 // Smoke test lapisan mock (Fase 0/1): jalankan `npm run smoke:mock`. Modul native di-stub lewat scripts/stubs.
 import { mockRepos as r } from '../src/mocks/repos.mock';
-import { store, setScenario, resetMock } from '../src/mocks/store';
+import { store, setScenario, resetMock, setLatencyScale } from '../src/mocks/store';
 import { setOnSessionExpiredHandler } from '../src/api/session';
 import { setNowOverride } from '../src/utils/clock';
 import { formatRp, formatPercent, formatPercentChange } from '../src/utils/money';
@@ -19,7 +19,7 @@ import { DEFAULT_CONTENT } from '../src/features/content/defaults';
 import { readFirebaseConfig, resolveRemoteContentEnabled } from '../src/features/content/config';
 import { ContentTimeoutError, createRemoteContentService, type RemoteContentSource } from '../src/services/remote-content.service';
 
-store.latencyScale = 0;
+setLatencyScale(0);
 let fails = 0;
 const eq = (name: string, got: unknown, want: unknown) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  got=' + JSON.stringify(got) + ' want=' + JSON.stringify(want))); };
 const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string) => { try { await fn(); eq(name, 'no error', code); } catch (e: any) { eq(name, e.code, code); } };
@@ -81,7 +81,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('re-register reactivates same id', [re.mandateId, re.status], [created.mandateId, 'ACTIVE']);
 
   // scenarios
-  resetMock(); store.latencyScale = 0; await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
+  resetMock(); setLatencyScale(0); await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
   setScenario('priceHike', true);
   const nf = (await r.subscriptions.list()).find((m) => m.billerCode === 'NETFLIX_STD')!;
   eq('hike view', nf.priceHike?.increasePercent, '20.97');
@@ -106,7 +106,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   await throwsCode('ack twice', () => r.subscriptions.acknowledgePriceHike(nf.mandateId), 'PRICE_HIKE_NOT_ACTIVE');
 
   // low balance / ratna
-  resetMock(); store.latencyScale = 0; await r.auth.login({ email: 'ratna.sari@gmail.com', password: 'Password123!' });
+  resetMock(); setLatencyScale(0); await r.auth.login({ email: 'ratna.sari@gmail.com', password: 'Password123!' });
   setScenario('lowBalance', true);
   const calR = await r.subscriptions.getCalendar('2026-12');
   eq('ratna shortfall', [calR.fundingSummary?.isSufficient, calR.fundingSummary?.shortfall, calR.totalEstimatedWithFees], [false, '652500.00', '1852500.00']);
@@ -136,7 +136,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('history count', (await r.transactions.list({ limit: 50 })).meta.total, 1 + 0);
 
   // be-spec BE-10 / BE-12 / BE-13 + formatter
-  resetMock(); store.latencyScale = 0;
+  resetMock(); setLatencyScale(0);
   await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
   eq('BE-12 inquiry day', (await r.billers.inquiry(1, 'dimas.aditya@gmail.com')).billingCycleDay, 25);
   const mr = await r.subscriptions.createManualReminder({ billerId: 3, customerRefNumber: '512345678901', dueDay: 20 });
@@ -156,7 +156,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('formatPercent', [formatPercent('20.97'), formatPercent('20.34'), formatPercent('0.00')], ['21,0%', '20,3%', '0,0%']);
 
   // MX-1 / MX-2: koneksi putus & sesi berakhir
-  resetMock(); store.latencyScale = 0;
+  resetMock(); setLatencyScale(0);
   await r.auth.login({ email: 'dimas.aditya@gmail.com', password: 'Password123!' });
   setScenario('offline', true);
   await throwsCode('offline accounts', () => r.accounts.list(), 'NETWORK_ERROR');

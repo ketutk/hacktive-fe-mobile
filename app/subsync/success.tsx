@@ -48,7 +48,7 @@ export default function SuccessScreen() {
       }
     >
       <View style={styles.body}>
-        {detail.isError ? (
+        {detail.isError && !m ? (
           <>
             <SuccessHero />
             <View style={styles.full}>

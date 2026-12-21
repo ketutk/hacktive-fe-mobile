@@ -24,11 +24,13 @@ export interface QueryEmpty {
 }
 
 /**
- * Urutan keadaan sama dengan layar sebelum refactor: error → loading → kosong → isi.
+ * Urutan keadaan: error → loading → kosong → isi.
+ * Error hanya menggantikan isi bila belum ada data sama sekali. Refetch yang gagal saat data lama masih ada
+ * tetap menampilkan data lama; pengguna diberi tahu lewat toast global (MX-2, `GlobalErrorBridge`).
  * `data === undefined` dianggap loading agar query yang belum jalan tidak menampilkan isi kosong.
  */
 export function queryPhase<T>(q: QueryLike<T>, isEmpty?: (data: T) => boolean): QueryPhase {
-  if (q.isError) return 'error';
+  if (q.isError && q.data === undefined) return 'error';
   if (q.isLoading || q.data === undefined) return 'loading';
   if (isEmpty?.(q.data)) return 'empty';
   return 'ready';

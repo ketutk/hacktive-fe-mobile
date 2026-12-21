@@ -15,7 +15,7 @@ export function SubsyncPromoCard({ onPress }: { onPress: () => void }) {
   const low = useLowFunds();
   // Sama dengan jumlah kartu "Perlu dicek" di Ringkasan (Q-A: saldo kurang 7 hari ke depan ikut dihitung).
   const attention = attentionCount(items, low);
-  const empty = cal.isSuccess && items.length === 0;
+  const empty = cal.data !== undefined && items.length === 0;
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Buka SubSync" onPress={onPress} style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
@@ -28,7 +28,7 @@ export function SubsyncPromoCard({ onPress }: { onPress: () => void }) {
         </Text>
         {cal.isLoading ? (
           <Skeleton width={140} height={24} />
-        ) : cal.isError ? (
+        ) : cal.isError && !cal.data ? (
           <Text variant="title">Buka SubSync</Text>
         ) : empty ? (
           <Text variant="title">Atur autodebet pertamamu</Text>
@@ -36,7 +36,7 @@ export function SubsyncPromoCard({ onPress }: { onPress: () => void }) {
           <MoneyText amount={cal.data?.totalEstimatedWithFees ?? '0'} variant="h3" />
         )}
       </View>
-      {cal.isSuccess && !empty ? (
+      {cal.data !== undefined && !empty ? (
         <View style={[styles.chip, attention === 0 && { backgroundColor: palette.successBg }]}>
           <Text variant="label" color={attention ? palette.orange700 : palette.success}>
             {attention ? `${attention} dicek` : 'Aman'}

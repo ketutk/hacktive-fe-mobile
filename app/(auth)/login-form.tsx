@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { RAW_BASE_URL, checkBackendHealth } from '../../src/api/client';
-import { useAuth } from '../../src/context/AuthContext';
+import { useAuthStore } from '../../src/stores/auth.store';
 import { isMock } from '../../src/data';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { palette, space } from '../../src/theme';
@@ -24,7 +24,7 @@ const SHOW_SERVER_STATUS = !isMock('auth') && __DEV__;
 export default function LoginFormScreen() {
   const router = useRouter();
   const toast = useToast();
-  const { login } = useAuth();
+  const login = useAuthStore((s) => s.login);
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [banner, setBanner] = useState<{ title: string; message: string } | null>(null);

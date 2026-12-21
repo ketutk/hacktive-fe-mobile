@@ -1,58 +1,57 @@
-import { useRouter, type Href } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePushPreviewStore, type PushMessage } from '../../stores/push-preview.store';
 import { fontFamily, palette, radius, shadow } from '../../theme';
 import { Text } from '../Text';
 
-export interface PushMessage {
-  title: string;
-  body: string;
-  /** Tujuan deep link saat kartu diketuk (M-09 / M-12). */
-  href?: Href;
-}
+export type { PushMessage };
 
 interface PushApi {
   show: (m: PushMessage) => void;
 }
 
-const Ctx = createContext<PushApi>({ show: () => {} });
-export const usePush = () => useContext(Ctx);
+/** Referensi stabil: aksi store Zustand tidak pernah berubah. Di luar React pakai `usePushPreviewStore.getState().show(...)`. */
+const pushApi: PushApi = { show: (m) => usePushPreviewStore.getState().show(m) };
+export const usePush = (): PushApi => pushApi;
 
 const VISIBLE_MS = 6000;
 
 /**
  * M-13 Simulasi push: kartu notifikasi ala layar kunci "wondr by BNI · sekarang" yang turun dari atas.
  * Ketuk membuka deep link, geser/tunggu untuk menutup. Dipicu dari menu dev (mode mock).
+ * State ada di `usePushPreviewStore`; komponen ini hanya host tampilan + animasi + timer.
  */
 export function PushProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [msg, setMsg] = useState<PushMessage | null>(null);
+  const msg = usePushPreviewStore((s) => s.message);
   const y = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hide = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    Animated.timing(y, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => setMsg(null));
+    const current = usePushPreviewStore.getState().message;
+    Animated.timing(y, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+      // Jangan hapus kartu baru yang muncul selagi animasi keluar berjalan.
+      if (usePushPreviewStore.getState().message === current) usePushPreviewStore.getState().hide();
+    });
   }, [y]);
 
-  const show = useCallback(
-    (m: PushMessage) => {
-      if (timer.current) clearTimeout(timer.current);
-      setMsg(m);
-      y.setValue(0);
-      Animated.timing(y, { toValue: 1, duration: 280, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
-      timer.current = setTimeout(hide, VISIBLE_MS);
-    },
-    [y, hide]
-  );
+  // Tiap `show()` menyimpan objek baru di store → animasi masuk diulang dan timer 6 dtk dimulai ulang.
+  useEffect(() => {
+    if (!msg) return;
+    if (timer.current) clearTimeout(timer.current);
+    y.setValue(0);
+    Animated.timing(y, { toValue: 1, duration: 280, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
+    timer.current = setTimeout(hide, VISIBLE_MS);
+  }, [msg, y, hide]);
 
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
-  const api = useMemo(() => ({ show }), [show]);
 
   return (
-    <Ctx.Provider value={api}>
+    <>
       {children}
       {msg ? (
         <Animated.View
@@ -94,7 +93,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
           </Pressable>
         </Animated.View>
       ) : null}
-    </Ctx.Provider>
+    </>
   );
 }
 

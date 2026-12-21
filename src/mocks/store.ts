@@ -15,6 +15,12 @@ import type { TransactionDTO } from '../api/transactions.api';
 import type { ManualReminderDTO } from '../api/subscriptions.api';
 import { tokenStorage } from '../services/token-storage';
 import { getNow } from '../utils/clock';
+import { enableMapSet } from 'immer';
+import { createStore } from 'zustand/vanilla';
+import { immer } from 'zustand/middleware/immer';
+
+// `readGenerated` / `acknowledgedHikes` adalah Set → immer butuh plugin Map/Set.
+enableMapSet();
 
 export interface MockUser extends CustomerProfile {
   password: string;
@@ -262,50 +268,114 @@ const defaultScenarios = (): Record<ScenarioKey, boolean> => ({
   sessionExpired: false,
 });
 
-export const store = {
-  state: createSeedState(),
-  scenarios: defaultScenarios(),
-  activeUserId: null as number | null,
+export interface MockStore {
+  state: MockState;
+  scenarios: Record<ScenarioKey, boolean>;
+  activeUserId: number | null;
   /** Pengali latency simulasi; 0 = tanpa jeda (untuk uji otomatis). */
-  latencyScale: 1,
+  latencyScale: number;
+  /**
+   * Naik setiap scenario/persona/reset berubah (titik `emit()` lama). `subscribeMock` hanya
+   * berbunyi saat nilai ini berubah, sehingga mutasi data rutin (mis. tandai dibaca) tidak
+   * memicu `invalidateQueries()` global di `useMockQuerySync`.
+   */
+  rev: number;
+}
+
+/**
+ * Store mock (Zustand vanilla + immer). Semua penulisan wajib lewat `setState`/`mutateState`:
+ * immer membekukan state, jadi mutasi langsung pada objek hasil `getState()` akan melempar
+ * `TypeError` (strict mode).
+ */
+export const mockStore = createStore<MockStore>()(
+  immer(() => ({
+    state: createSeedState(),
+    scenarios: defaultScenarios(),
+    activeUserId: null,
+    latencyScale: 1,
+    rev: 0,
+  }))
+);
+
+/**
+ * Fasad baca-saja untuk kode lama (`store.state…`, `store.scenarios…`). Tidak punya setter:
+ * menulis lewat fasad ini adalah error TS, dan objek di dalamnya beku saat runtime.
+ */
+export const store = {
+  get state(): MockState {
+    return mockStore.getState().state;
+  },
+  get scenarios(): Readonly<Record<ScenarioKey, boolean>> {
+    return mockStore.getState().scenarios;
+  },
+  get activeUserId(): number | null {
+    return mockStore.getState().activeUserId;
+  },
+  get latencyScale(): number {
+    return mockStore.getState().latencyScale;
+  },
 };
 
-const listeners = new Set<() => void>();
+/**
+ * Jalankan mutasi domain pada draft immer dari `state`. Nilai kembalian recipe diteruskan ke
+ * pemanggil — jangan kembalikan objek draft (proxy-nya dicabut setelah produce); kembalikan
+ * primitif (id, flag) lalu baca ulang dari `store.state`.
+ */
+export function mutateState<T = void>(recipe: (draft: MockState) => T): T {
+  let result!: T;
+  mockStore.setState((s) => {
+    result = recipe(s.state);
+  });
+  return result;
+}
 
-/** Untuk menu dev: dipanggil setiap scenario/persona/reset berubah. */
+/** Untuk menu dev & `useMockQuerySync`: dipanggil setiap scenario/persona/reset berubah. */
 export function subscribeMock(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
+  return mockStore.subscribe((next, prev) => {
+    if (next.rev !== prev.rev) fn();
+  });
 }
 
 function emit(): void {
-  listeners.forEach((fn) => fn());
+  mockStore.setState((s) => {
+    s.rev += 1;
+  });
 }
 
 export function setScenario(key: ScenarioKey, on: boolean): void {
-  store.scenarios[key] = on;
-  emit();
+  mockStore.setState((s) => {
+    s.scenarios[key] = on;
+    s.rev += 1;
+  });
 }
 
 export function setActiveUser(userId: number | null): void {
-  store.activeUserId = userId;
-  emit();
+  mockStore.setState((s) => {
+    s.activeUserId = userId;
+    s.rev += 1;
+  });
+}
+
+/** Pengali latency simulasi; 0 = tanpa jeda (untuk uji otomatis). */
+export function setLatencyScale(scale: number): void {
+  mockStore.setState({ latencyScale: scale });
 }
 
 export function resetMock(): void {
-  store.state = createSeedState();
-  store.scenarios = defaultScenarios();
-  emit();
+  mockStore.setState((s) => {
+    s.state = createSeedState();
+    s.scenarios = defaultScenarios();
+    s.rev += 1;
+  });
 }
 
 export async function delay(ms: number): Promise<void> {
-  if (store.scenarios.offline) {
-    await new Promise((resolve) => setTimeout(resolve, 400 * store.latencyScale));
+  const { scenarios, latencyScale } = mockStore.getState();
+  if (scenarios.offline) {
+    await new Promise((resolve) => setTimeout(resolve, 400 * latencyScale));
     throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach wondr SubSync server.');
   }
-  const t = ms * store.latencyScale;
+  const t = ms * latencyScale;
   if (t > 0) await new Promise((resolve) => setTimeout(resolve, t));
 }
 
@@ -325,8 +395,10 @@ export async function requireUser(): Promise<MockUser> {
   }
   if (store.scenarios.sessionExpired) {
     // Sekali pakai: meniru access & refresh token yang sudah mati.
-    store.scenarios.sessionExpired = false;
-    store.activeUserId = null;
+    mockStore.setState((s) => {
+      s.scenarios.sessionExpired = false;
+      s.activeUserId = null;
+    });
     await tokenStorage.clearSession();
     emit();
     notifySessionExpired();
@@ -334,6 +406,7 @@ export async function requireUser(): Promise<MockUser> {
   }
   const user = store.state.users.find((u) => u.userId === id);
   if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Sesi tidak ditemukan. Silakan masuk lagi.');
-  store.activeUserId = user.userId;
-  return user;
+  // Diam (tanpa `rev`), seperti sebelumnya; lewati bila tidak berubah agar tidak membangunkan subscriber.
+  if (store.activeUserId !== user.userId) mockStore.setState({ activeUserId: user.userId });
+  return { ...user };
 }

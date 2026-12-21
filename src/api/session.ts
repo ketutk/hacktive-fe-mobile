@@ -1,6 +1,6 @@
 /**
  * Penghubung "sesi berakhir" antara lapisan data (API client / mock) dan UI.
- * AuthContext mendaftarkan handler; client/mock memanggil `notifySessionExpired()` (MX-1).
+ * `src/stores/auth.store.ts` mendaftarkan handler saat modul dimuat; client/mock memanggil `notifySessionExpired()` (MX-1).
  */
 let handler: (() => void) | null = null;
 

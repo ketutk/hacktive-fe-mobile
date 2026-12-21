@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useAuth } from '../src/context/AuthContext';
+import { useAuthStore } from '../src/stores/auth.store';
 import { useDevMenu } from '../src/dev/DevMenu';
 import { useAccounts, useNotifications } from '../src/hooks/queries';
 import { useScreenRefresh } from '../src/hooks/useScreenRefresh';
@@ -32,7 +32,10 @@ export default function HomeScreen() {
   const router = useRouter();
   const toast = useToast();
   const devMenu = useDevMenu();
-  const { user, appLockEnabled, lock, logout } = useAuth();
+  const user = useAuthStore((s) => s.user);
+  const appLockEnabled = useAuthStore((s) => s.appLockEnabled);
+  const lock = useAuthStore((s) => s.lock);
+  const logout = useAuthStore((s) => s.logout);
   const [tab, setTab] = useState<HomeTab>('transaksi');
   const [confirmLogout, setConfirmLogout] = useState(false);
   const accounts = useAccounts();
@@ -99,7 +102,7 @@ export default function HomeScreen() {
                   <Skeleton width={84} height={150} rounded={radius.card} />
                   <Skeleton width={234} height={150} rounded={radius.card} />
                 </View>
-              ) : accounts.isError ? (
+              ) : accounts.isError && !accounts.data ? (
                 <View style={styles.padded}>
                   <Banner tone="danger" title="Rekening gagal dimuat" message={errorMessage(accounts.error)} actionLabel="Coba lagi" onAction={() => void accounts.refetch()} />
                 </View>

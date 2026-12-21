@@ -13,8 +13,7 @@ const CONFIG_BASE_URL: string =
 export const RAW_BASE_URL = CONFIG_BASE_URL.replace(/\/+$/, '');
 export const API_V1_BASE_URL = `${RAW_BASE_URL}/api/v1`;
 
-// Callback registered by AuthContext (via ./session) to show the "Sesi berakhir" sheet when session is dead
-export { setOnSessionExpiredHandler } from './session';
+// Handler "Sesi berakhir" didaftarkan auth store langsung lewat ./session (setOnSessionExpiredHandler).
 
 export const apiClient = axios.create({
   baseURL: API_V1_BASE_URL,

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useAuth } from '../../../src/context/AuthContext';
+import { useAuthStore } from '../../../src/stores/auth.store';
 import { usePreferences, useUpdatePreferences } from '../../../src/hooks/queries';
 import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { palette, space } from '../../../src/theme';
@@ -22,7 +22,7 @@ import { fromReminderChoice, toReminderChoice, type ReminderChoice } from '../..
 export default function SettingsScreen() {
   const router = useRouter();
   const toast = useToast();
-  const { user } = useAuth();
+  const user = useAuthStore((s) => s.user);
   const prefs = usePreferences();
   const save = useUpdatePreferences();
 

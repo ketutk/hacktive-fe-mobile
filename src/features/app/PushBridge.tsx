@@ -10,7 +10,8 @@ import * as Notifications from 'expo-notifications';
 import { useRouter, useSegments, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useAuthStore } from '../../stores/auth.store';
 import { repos } from '../../data';
 import { configurePush, registerPushToken } from '../../services/push.service';
 import { hrefForPush, parsePushData } from './pushRouting';
@@ -27,7 +28,9 @@ interface PendingTap {
 }
 
 function PushBridgeNative() {
-  const { user, isLoading, isLocked, needsBiometricOnboarding } = useAuth();
+  const { user, isLoading, isLocked, needsBiometricOnboarding } = useAuthStore(
+    useShallow((s) => ({ user: s.user, isLoading: s.isLoading, isLocked: s.isLocked, needsBiometricOnboarding: s.needsBiometricOnboarding }))
+  );
   const router = useRouter();
   const segments = useSegments() as string[];
   const qc = useQueryClient();
