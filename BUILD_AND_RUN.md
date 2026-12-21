@@ -70,6 +70,8 @@ Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_BASE_URL` for your target
 
 **Data source (`EXPO_PUBLIC_USE_MOCK`):** `true` = all modules use local mock data (offline demo, dev menu on); `false` = all modules call `core-be`; unset = mock in development builds, `core-be` in release builds (so a release build never silently ships fake data). `EXPO_PUBLIC_MOCK_MODULES=a,b` keeps selected modules on mock while `USE_MOCK=false` (names: `auth, accounts, billers, subscriptions, notifications, transactions`; unknown names are ignored with a warning). Listing `auth` turns every module to mock, because API modules need a real BE login. The data modules reference each other by ID (mandate ↔ account ↔ transaction ↔ notification), so mixing mock and API is only for isolating one screen while debugging, not for demos. EAS profiles: `preview`/`production` force `false`, `demo` forces `true` (offline demo APK).
 
+**Remote content (Firestore):** the login promo carousel and the Help Center (`/help`) read public, read-only content from Firestore when `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID` and `EXPO_PUBLIC_FIREBASE_APP_ID` are set (Firebase Console → Project settings → Your apps → Web app). `EXPO_PUBLIC_REMOTE_CONTENT`: `true`/`false`; unset = on in API mode, off in mock mode. Any value missing = built-in default content, no error. In development, values in `.env`/`.env.local` override variables typed in the shell. Details: README, section "Konten jarak jauh (Firestore)".
+
 **Checking the connection:** in a development build with `USE_MOCK=false`, the email login screen (M-01b) shows the `GET /health` result for the configured base URL ("Server terhubung" / "Server tidak terjangkau"). From the host you can also run `npm run contract:check` to see which Phase 2 BE items are available.
 
 ---
@@ -118,6 +120,12 @@ npx eas-cli login
 npx eas-cli build --profile development --platform android
 # Install the generated APK onto your phone or emulator, then run:
 npm run start:dev-client
+```
+
+EAS cloud builds do not upload `.env` (it is git-ignored). The three `EXPO_PUBLIC_FIREBASE_*` variables are stored as EAS environment variables at **project** scope for the `preview` and `production` environments, visibility **Sensitive** (not Secret: EAS builds only read Plain text and Sensitive). Without them a build still works but always shows the built-in content. To add or change one, from the repo folder:
+
+```powershell
+npx eas-cli@latest env:set --name EXPO_PUBLIC_FIREBASE_PROJECT_ID --scope project --environment preview --environment production --visibility sensitive
 ```
 
 ---
