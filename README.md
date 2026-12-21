@@ -169,16 +169,26 @@ rilis ulang. Firestore **hanya untuk konten publik yang tidak sensitif**; data n
 
 Nilai `EXPO_PUBLIC_*` ikut tertanam di bundle aplikasi, jadi bukan rahasia server. Pelindungnya adalah
 [`firestore.rules`](./firestore.rules). Walau begitu, jangan commit `.env`. Build EAS tidak membawa `.env`
-(di-`.gitignore`): tambahkan ketiga variabel Firebase sebagai *environment variables* EAS, kalau tidak build
-EAS memakai konten bawaan.
+(di-`.gitignore`), jadi ketiga variabel Firebase disimpan sebagai *environment variables* EAS di level project,
+environment `preview` dan `production`, visibility *Sensitive* (bukan *Secret*: build EAS hanya membaca Plain text
+dan Sensitive). Tanpa itu build EAS memakai konten bawaan. Cara mengisi dari folder repo:
+`npx eas-cli@latest env:set --name <NAMA> --scope project --environment preview --environment production --visibility sensitive`.
 
 Di mode dev, nilai di `.env`, `.env.local`, `.env.development` mengalahkan variabel yang diketik di shell. Untuk
 mencoba nilai lain sementara, buat `.env.local` (di-`.gitignore`) lalu hapus lagi.
 
 **Perilaku.** Layar tidak pernah menunggu Firestore: render pertama memakai konten bawaan
-(`src/features/content/defaults.ts`), lalu diganti bila Firestore menjawab dalam 4 detik dan isinya valid.
-Hasil disimpan di memori 10 menit. Gagal, lambat, offline, atau tidak ada dokumen valid = tetap konten bawaan,
-tanpa toast. Di mode dev kegagalan dicatat sebagai peringatan `[konten] … memakai bawaan`.
+(`src/features/content/defaults.ts`) atau hasil terakhir yang masih di memori, lalu diganti bila Firestore
+menjawab dalam 4 detik dan isinya valid. Gagal, lambat, offline, atau tidak ada dokumen valid = tetap konten
+bawaan, tanpa toast. Di mode dev kegagalan dicatat sebagai peringatan `[konten] … memakai bawaan`.
+
+Konten **tidak** diperbarui sendiri di layar yang sedang terbuka. Firestore hanya dibaca saat layar login atau
+Pusat Bantuan dibuka:
+- Hasil yang berhasil disimpan di memori selama 10 menit. Dalam rentang itu, membuka layar yang sama memakai
+  hasil tersebut tanpa membaca Firestore lagi.
+- Setelah lewat 10 menit, Firestore dibaca lagi saat layar itu dibuka berikutnya.
+- Menutup lalu membuka ulang aplikasi mengosongkan memori, jadi Firestore langsung dibaca lagi.
+- Bila pembacaan gagal, tidak ada yang disimpan; layar berikutnya mencoba lagi.
 
 **Koleksi.** Semua dokumen wajib `order` (number/int64), `active` (boolean), dan `schemaVersion` = `1`
 (number/int64; selain `1` diabaikan). Opsional `startAt`/`endAt` (timestamp) untuk rentang tayang. ID dokumen
@@ -194,8 +204,9 @@ Teks yang mirip alamat web (`http`, `www.`, `contoh.com`) atau berisi karakter k
 tidak bisa dipakai menyisipkan tautan palsu. Dokumen yang tidak lolos diabaikan satu per satu; bila tidak ada
 yang lolos, konten bawaan dipakai.
 
-**Mengubah konten.** Firebase Console → Firestore Database → pilih koleksi → ubah/tambah dokumen. Aplikasi
-membaca ulang setelah 10 menit atau saat dibuka ulang. Aturan keamanan (hanya baca, `list` wajib limit ≤ 20,
+**Mengubah konten.** Firebase Console → Firestore Database → pilih koleksi → ubah/tambah dokumen. Perubahan
+tampil saat layar login atau Pusat Bantuan dibuka lagi setelah hasil di memori berumur lebih dari 10 menit;
+untuk melihatnya segera, tutup lalu buka ulang aplikasi. Aturan keamanan (hanya baca, `list` wajib limit ≤ 20,
 koleksi lain ditolak) dipasang lewat tab **Rules**; salinannya di [`firestore.rules`](./firestore.rules), jadi
 bila diubah, perbarui keduanya.
 
