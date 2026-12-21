@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDevMenu } from '../../src/dev/DevMenu';
+import { useRemoteContent } from '../../src/hooks/useRemoteContent';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { SCREEN_PADDING, motion, palette, space } from '../../src/theme';
 import { BiometricPrompt, Button, IconButton, Text, Tile, WondrLogo, useToast, type BiometricPromptState } from '../../src/ui';
-import { LoginHero } from '../../src/ui/molecules/auth/LoginHero';
-import { PagerDots } from '../../src/ui/molecules/PagerDots';
 import { StickyActionBar } from '../../src/ui/molecules/StickyActionBar';
 import { BiometricFailSheet } from '../../src/ui/organisms/auth/BiometricFailSheet';
+import { LoginPromoCarousel } from '../../src/ui/organisms/auth/LoginPromoCarousel';
 import { ScreenTemplate } from '../../src/ui/templates';
 import { errorMessage } from '../../src/utils/errors';
 import { getNow } from '../../src/utils/clock';
@@ -43,6 +43,8 @@ export default function LoginScreen() {
   const [failSheet, setFailSheet] = useState(false);
   /** T-3: unlock gagal karena biometrik belum tersedia/terdaftar di perangkat, bukan karena tidak dikenali. */
   const [bioUnavailable, setBioUnavailable] = useState(false);
+  /** Promo dari Firestore bila aktif dan valid; selain itu banner bawaan. Tidak pernah menahan render. */
+  const { data: banners } = useRemoteContent('loginBanners');
   const bioTitle = biometricGate.title();
 
   async function onLogin() {
@@ -100,11 +102,7 @@ export default function LoginScreen() {
       }
       footerBackground="transparent"
     >
-      <LoginHero periodLabel={periodLabel()} title={'Semua Tagihan\nRutin, Satu Kendali'} subtitle="Kenalan sama Wondr SubSync" />
-
-      <View style={styles.dots}>
-        <PagerDots count={5} index={0} />
-      </View>
+      <LoginPromoCarousel banners={banners} fallbackPeriodLabel={periodLabel()} />
 
       <View style={styles.helpRow}>
         <IconButton icon="headset" label="Bantuan" onPress={() => toast.show('Butuh bantuan? Hubungi BNI Call 1500046', 'info')} />
@@ -139,7 +137,6 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  dots: { marginTop: space[4] },
   helpRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING, marginTop: space[1] },
   logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 120 },
   tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SCREEN_PADDING + 4, marginBottom: space[4] },
