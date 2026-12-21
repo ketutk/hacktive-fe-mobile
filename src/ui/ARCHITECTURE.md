@@ -56,7 +56,8 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
 - **`UpcomingDebits`**, **`SubscriptionList`** — seksi dashboard "Segera didebet" dan "Langgananmu"
   (filter kategori terkendali, skeleton/kosong/isi).
 - **`WeekAgendaList`** — tampilan "Daftar" kalender, dikelompokkan per minggu.
-- **`HomeHeader`** — header beranda: logo (tekan lama = menu dev), Keluar, sapaan, pintasan, tab.
+- **`HomeHeader`** — header beranda: logo (tekan lama = menu dev), Pusat Bantuan + Keluar, sapaan, pintasan, tab.
+  `onHelp` membuka `/help`.
 - Batch 3, detail langganan: **`MandateNotices`** (antre/debet gagal + `ShortfallCard`, saldo kurang, tarif naik,
   dijeda, dihentikan), **`PaymentHistorySection`** (kosong / timeline gagal / 3 transaksi terakhir),
   **`MandateActionBar`** (Daftar Ulang / Top Up / Jeda·Lanjutkan + Hentikan).
@@ -65,6 +66,10 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
 - Batch 3, struk: **`ReceiptCard`** (menerima `ref` untuk tangkapan gambar), **`ReceiptShareSheet`**.
 - Batch 3, auth: **`LoginForm`** (state + validasi email lokal, testID tetap), **`BiometricFailSheet`**
   (gagal / belum tersedia), **`ServerStatusBanner`** (status BE, hanya dev + mode API).
+- Konten jarak jauh: **`auth/LoginPromoCarousel`** (FlatList horizontal ber-paging dari `LoginHero`; `PagerDots` hanya
+  bila banner > 1; slide disamakan tingginya), **`help/FaqList`** (Card berisi `FaqItem`, beberapa bisa terbuka
+  sekaligus), **`help/HelpContactCard`** (Card berisi `ListItem` per kontak, `onContact`). Datanya dari hook
+  `useRemoteContent()` di layar, bukan dari organism; lihat README, bagian Konten jarak jauh.
 
 ### Molecules
 `SettingToggleRow`, `SkeletonRows` (`media` | `notification` | `blocks`), `InlineHint`, `StickyActionBar`,
@@ -76,6 +81,8 @@ menggantikan 7 helper lokal termasuk di `ConfirmMandateSheet` dan `ActivationErr
 `TimelineItem`, `SuccessHero`, `PagerDots`, `auth/LoginHero`, dan di `subsync/`: `MandateSummaryCard`
 (union `normal` | `failing`), `ShortfallCard`, `AmountHistoryChart`, `BillerHeader`, `InquiryResultCard`,
 `FeeSummaryCard`, `ReminderSummaryRow`.
+Konten jarak jauh: `help/FaqItem` (pertanyaan + jawaban yang bisa dibuka, `accessibilityState.expanded`).
+`auth/LoginHero` kini membatasi judul dan subjudul 2 baris dan menerima `style` (dipakai carousel).
 `StickyActionBar` kini punya `elevated`, `direction: column|row`, `gap`.
 
 ## Pola layar (container)
@@ -100,3 +107,4 @@ export default function HistoryScreen() {
 | 1 | notifications, history, catalog, settings | ✅ |
 | 2 | (tabs)/index, calendar, home | ✅ |
 | 3 | [mandateId], activate, receipt, success, login, login-form | ✅ |
+| Konten | help (baru), login (carousel promo), home (tombol Pusat Bantuan) | ✅ |

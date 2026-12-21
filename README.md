@@ -27,6 +27,7 @@ app/                     # Layar (Expo Router)
 ├── _layout.tsx          # Provider, penjaga login/kunci biometrik
 ├── (auth)/              # login (pintu masuk), login-form (email)
 ├── home.tsx             # Beranda wondr
+├── help.tsx             # Pusat Bantuan (publik, bisa dibuka sebelum login)
 └── subsync/
     ├── (tabs)/          # index (dashboard), calendar, notifications, settings
     ├── [mandateId].tsx  # Detail mandat
@@ -37,12 +38,13 @@ src/
 ├── data/                # config.ts (saklar mock/API per modul), repos.api.ts, types.ts
 ├── mocks/               # Data & repo mock (acuan bentuk kontrak), skenario demo
 ├── dev/                 # Menu dev (hanya mode mock)
-├── features/            # Logika domain murni (.ts): derive, history, activation, push routing
+├── features/            # Logika domain murni (.ts): derive, history, activation, push routing, content (Firestore)
 ├── ui/                  # Atomic Design — lihat src/ui/ARCHITECTURE.md
 │   ├── *.tsx · domain/  # Atoms (+ molekul/organism lama, di-re-export per layer)
 │   ├── molecules/ · organisms/ · templates/
 ├── hooks/ · theme/ · utils/ · services/ · context/
 scripts/                 # smoke-mock, contract-check, demo-admin
+firestore.rules          # Salinan aturan keamanan Firestore (konten jarak jauh)
 be-spec/                 # Spesifikasi untuk BE dev
 ```
 
@@ -152,6 +154,50 @@ Set `EXPO_PUBLIC_USE_MOCK=false` dan `EXPO_PUBLIC_API_BASE_URL` di `.env` (defau
 | `EXPO_PUBLIC_API_BASE_URL` | `http://localhost:3000` | Base URL BE tanpa `/api/v1` |
 
 Profil EAS: `preview`/`production` memaksa `USE_MOCK=false`, `demo` memaksa `true` (APK demo offline).
+
+## Konten jarak jauh (Firestore)
+
+Promo di layar login (carousel) dan isi Pusat Bantuan (FAQ + kontak) bisa diubah dari Firebase Console tanpa
+rilis ulang. Firestore **hanya untuk konten publik yang tidak sensitif**; data nasabah, saldo, dan mandat tetap di BE.
+
+**Mengaktifkan.** Isi di `.env` (lihat `.env.example`), lalu jalankan ulang Metro dengan `--clear`:
+
+| Variabel | Isi |
+|---|---|
+| `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID` | Dari Firebase Console → Project settings → Your apps → **Web app**. Salah satu kosong = fitur mati |
+| `EXPO_PUBLIC_REMOTE_CONTENT` | `true` / `false`; kosong = hidup di mode API, mati di mode mock (demo offline tidak bergantung internet) |
+
+Nilai `EXPO_PUBLIC_*` ikut tertanam di bundle aplikasi, jadi bukan rahasia server. Pelindungnya adalah
+[`firestore.rules`](./firestore.rules). Walau begitu, jangan commit `.env`. Build EAS tidak membawa `.env`
+(di-`.gitignore`): tambahkan ketiga variabel Firebase sebagai *environment variables* EAS, kalau tidak build
+EAS memakai konten bawaan.
+
+Di mode dev, nilai di `.env`, `.env.local`, `.env.development` mengalahkan variabel yang diketik di shell. Untuk
+mencoba nilai lain sementara, buat `.env.local` (di-`.gitignore`) lalu hapus lagi.
+
+**Perilaku.** Layar tidak pernah menunggu Firestore: render pertama memakai konten bawaan
+(`src/features/content/defaults.ts`), lalu diganti bila Firestore menjawab dalam 4 detik dan isinya valid.
+Hasil disimpan di memori 10 menit. Gagal, lambat, offline, atau tidak ada dokumen valid = tetap konten bawaan,
+tanpa toast. Di mode dev kegagalan dicatat sebagai peringatan `[konten] … memakai bawaan`.
+
+**Koleksi.** Semua dokumen wajib `order` (number/int64), `active` (boolean), dan `schemaVersion` = `1`
+(number/int64; selain `1` diabaikan). Opsional `startAt`/`endAt` (timestamp) untuk rentang tayang. ID dokumen
+bebas (Auto-ID boleh).
+
+| Koleksi | Kolom | Maks tampil |
+|---|---|---|
+| `login_banners` | `title` (≤ 60, maks 2 baris, ketik `\n` untuk baris baru), `subtitle` (≤ 90), `periodLabel` (≤ 24, opsional; kosong = periode bulan berjalan) | 5 |
+| `help_faq` | `question` (≤ 120), `answer` (≤ 600, boleh `\n`) | 20 |
+| `help_contacts` | `label` (≤ 40), `type` (`phone` / `email`), `value` (telepon: angka, spasi, `+`, 5–15 digit; email: domain `bni.co.id`), `hours` (≤ 40, opsional) | 5 |
+
+Teks yang mirip alamat web (`http`, `www.`, `contoh.com`) atau berisi karakter kontrol ditolak, supaya konten
+tidak bisa dipakai menyisipkan tautan palsu. Dokumen yang tidak lolos diabaikan satu per satu; bila tidak ada
+yang lolos, konten bawaan dipakai.
+
+**Mengubah konten.** Firebase Console → Firestore Database → pilih koleksi → ubah/tambah dokumen. Aplikasi
+membaca ulang setelah 10 menit atau saat dibuka ulang. Aturan keamanan (hanya baca, `list` wajib limit ≤ 20,
+koleksi lain ditolak) dipasang lewat tab **Rules**; salinannya di [`firestore.rules`](./firestore.rules), jadi
+bila diubah, perbarui keduanya.
 
 ## Akun demo
 
