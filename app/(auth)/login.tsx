@@ -105,7 +105,7 @@ export default function LoginScreen() {
       <LoginPromoCarousel banners={banners} fallbackPeriodLabel={periodLabel()} />
 
       <View style={styles.helpRow}>
-        <IconButton icon="headset" label="Bantuan" onPress={() => toast.show('Butuh bantuan? Hubungi BNI Call 1500046', 'info')} />
+        <IconButton icon="headset" label="Pusat Bantuan" onPress={() => router.push('/help')} />
       </View>
 
       <Pressable style={styles.logo} onLongPress={devMenu.open} delayLongPress={600} accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)">

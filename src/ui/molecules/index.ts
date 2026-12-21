@@ -53,3 +53,5 @@ export * from './subsync/BillerHeader';
 export * from './subsync/InquiryResultCard';
 export * from './subsync/FeeSummaryCard';
 export * from './subsync/ReminderSummaryRow';
+// — Pusat Bantuan —
+export * from './help/FaqItem';

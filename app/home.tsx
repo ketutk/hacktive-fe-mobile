@@ -80,6 +80,7 @@ export default function HomeScreen() {
         onLogout={() => setConfirmLogout(true)}
         onNotifications={() => router.push('/subsync/notifications')}
         onReceipts={() => router.push('/subsync/history')}
+        onHelp={() => router.push('/help')}
         onLogoLongPress={devMenu.open}
       />
 
