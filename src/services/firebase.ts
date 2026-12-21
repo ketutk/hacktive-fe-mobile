@@ -15,8 +15,10 @@ let db: Firestore | null = null;
 
 function firestore(config: FirebaseWebConfig): Firestore {
   if (db) return db;
-  // Kegagalan konten sudah ditangani pemuat (pakai bawaan); log SDK cukup untuk error sungguhan.
-  setLogLevel('error');
+  // Kegagalan konten sudah ditangani pemuat (pakai bawaan + peringatan `[konten]` di mode dev). Level 'error'
+  // masih mencatat "Could not reach Cloud Firestore backend" saat offline, yang di build dev muncul sebagai
+  // kotak galat LogBox merah di layar Login; jadi log SDK dibungkam.
+  setLogLevel('silent');
   const app = getApps().find((a) => a.name === APP_NAME) ?? initializeApp(config, APP_NAME);
   try {
     // React Native tidak selalu cocok dengan transport bawaan; long polling dideteksi otomatis.
