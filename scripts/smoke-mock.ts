@@ -13,6 +13,11 @@ import { failureLabel, isInsufficient, mandateNumberOf, receiptNumber } from '..
 import { hrefForPush, parsePushData } from '../src/features/app/pushRouting';
 import { tokenStorage } from '../src/services/token-storage';
 import * as SecureStore from 'expo-secure-store';
+import { contactHref, normalizeEmail, normalizePhone, parseBanner, parseContact, parseFaq, toDateValue } from '../src/features/content/validate';
+import { parseContent } from '../src/features/content/select';
+import { DEFAULT_CONTENT } from '../src/features/content/defaults';
+import { readFirebaseConfig, resolveRemoteContentEnabled } from '../src/features/content/config';
+import { ContentTimeoutError, createRemoteContentService, type RemoteContentSource } from '../src/services/remote-content.service';
 
 store.latencyScale = 0;
 let fails = 0;
@@ -190,6 +195,117 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('session owner', await tokenStorage.getSessionUserId(), 1);
   await tokenStorage.clearSession();
   eq('session owner cleared, lock kept', [await tokenStorage.getSessionUserId(), await tokenStorage.getAppLockEnabled(1)], [null, true]);
+
+  // Konten jarak jauh (Firestore): validasi, penyaringan, pemuat. Murni, tanpa Firebase.
+  const NOW = new Date('2026-12-21T03:00:00.000Z');
+  const sched = { order: 1, active: true, schemaVersion: 1 };
+  const bn = (id: string, extra: Record<string, unknown> = {}) => ({ id, data: { title: 'Judul', subtitle: 'Sub', ...sched, ...extra } });
+  const fq = (id: string, extra: Record<string, unknown> = {}) => ({ id, data: { question: 'Tanya?', answer: 'Jawab.', ...sched, ...extra } });
+  const ct = (id: string, type: string, value: string, extra: Record<string, unknown> = {}) => ({ id, data: { label: 'BNI Call', type, value, ...sched, ...extra } });
+  const titleOf = (d: ReturnType<typeof bn>) => parseBanner(d)?.title ?? null;
+
+  eq('konten banner valid', [titleOf(bn('a')), parseBanner(bn('a'))?.subtitle], ['Judul', 'Sub']);
+  eq('konten \\n dari konsol jadi baris baru', titleOf(bn('a', { title: 'Semua Tagihan\\nRutin' })), 'Semua Tagihan\nRutin');
+  eq('konten judul >2 baris / >60 huruf ditolak', [titleOf(bn('a', { title: 'a\\nb\\nc' })), titleOf(bn('a', { title: 'x'.repeat(61) }))], [null, null]);
+  eq('konten tautan ditolak', [
+    parseBanner(bn('a', { subtitle: 'Cek bit.ly/promo' })),
+    parseBanner(bn('a', { subtitle: 'https://x.id' })),
+    parseFaq(fq('a', { answer: 'Buka www.contoh' })),
+    parseFaq(fq('a', { answer: 'Kunjungi wondr.bni.co.id' })),
+  ], [null, null, null, null]);
+  eq('konten angka bukan tautan', parseFaq(fq('a', { answer: 'Biaya Rp1.500, pukul 08.00 WIB.' }))?.answer, 'Biaya Rp1.500, pukul 08.00 WIB.');
+  eq('konten karakter kontrol/arah ditolak', [parseFaq(fq('a', { question: 'Halo\u202Eolah' })), parseFaq(fq('a', { question: 'a\u0007b' }))], [null, null]);
+  eq('konten schemaVersion & tipe kolom', [
+    parseBanner(bn('a', { schemaVersion: undefined })),
+    parseBanner(bn('a', { schemaVersion: 2 })),
+    parseBanner(bn('a', { order: '1' })),
+    parseBanner(bn('a', { active: 'true' })),
+    parseBanner(bn('', {})),
+  ], [null, null, null, null, null]);
+  eq('konten timestamp Firestore/ISO/Date', [
+    toDateValue({ seconds: 1797811200 })?.valueOf(),
+    toDateValue({ toDate: () => new Date('2026-12-21T00:00:00Z') })?.valueOf(),
+    toDateValue('2026-12-21T00:00:00Z')?.valueOf(),
+    toDateValue(undefined),
+  ], [1797811200000, 1797811200000, 1797811200000, undefined]);
+  eq('konten rentang tanggal rusak ditolak', [
+    parseBanner(bn('a', { startAt: 'bukan tanggal' })),
+    parseBanner(bn('a', { startAt: '2026-12-22T00:00:00Z', endAt: '2026-12-21T00:00:00Z' })),
+  ], [null, null]);
+
+  const visible = parseContent('loginBanners', [
+    bn('c', { order: 3 }),
+    bn('a', { order: 1 }),
+    bn('off', { order: 0, active: false }),
+    bn('nanti', { order: 0, startAt: '2026-12-22T00:00:00Z' }),
+    bn('lewat', { order: 0, endAt: '2026-12-21T02:59:59Z' }),
+    bn('rusak', { order: 0, title: '' }),
+    bn('b', { order: 2, periodLabel: '20–31 Des' }),
+  ], NOW);
+  eq('konten saring aktif/jadwal + urut', visible?.map((b) => b.id), ['a', 'b', 'c']);
+  eq('konten kolom jadwal dibuang', visible?.[1], { id: 'b', title: 'Judul', subtitle: 'Sub', periodLabel: '20–31 Des' });
+  eq('konten banner maks 5', parseContent('loginBanners', [1, 2, 3, 4, 5, 6, 7].map((i) => bn('b' + i, { order: i })), NOW)?.length, 5);
+  eq('konten kosong / semua rusak → bawaan', [parseContent('helpFaq', [], NOW), parseContent('helpFaq', [fq('x', { answer: '' })], NOW)], [null, null]);
+
+  eq('kontak telepon', [normalizePhone('1500046'), normalizePhone(' +62 21  1500 046 '), normalizePhone('1500O46'), normalizePhone('1234'), normalizePhone('1'.repeat(16))], ['1500046', '+62 21 1500 046', null, null, null]);
+  eq('kontak email domain BNI', [
+    normalizeEmail('cs@bni.co.id'),
+    normalizeEmail('CS@Wondr.BNI.co.id'),
+    normalizeEmail('cs@bni.co.id.evil.com'),
+    normalizeEmail('cs@evilbni.co.id'),
+    normalizeEmail('cs@gmail.com'),
+  ], ['cs@bni.co.id', 'cs@wondr.bni.co.id', null, null, null]);
+  eq('kontak tipe lain ditolak', [parseContact(ct('a', 'url', 'https://bni.co.id')), parseContact(ct('a', 'phone', 'call me'))], [null, null]);
+  eq('kontak tautan tel/mailto', [contactHref({ type: 'phone', value: '+62 21 1500 046' }), contactHref({ type: 'email', value: 'cs@bni.co.id' })], ['tel:+62211500046', 'mailto:cs@bni.co.id']);
+
+  // Konten bawaan harus lolos validator yang sama (kalau tidak, aturan validasi terlalu ketat untuk teks resmi).
+  const asDocs = <T extends { id: string }>(xs: T[]) => xs.map(({ id, ...rest }) => ({ id, data: { ...rest, ...sched } }));
+  eq('konten bawaan lolos validasi', [
+    parseContent('loginBanners', asDocs(DEFAULT_CONTENT.loginBanners), NOW)?.length,
+    parseContent('helpFaq', asDocs(DEFAULT_CONTENT.helpFaq), NOW)?.length,
+    parseContent('helpContacts', asDocs(DEFAULT_CONTENT.helpContacts), NOW)?.length,
+  ], [DEFAULT_CONTENT.loginBanners.length, DEFAULT_CONTENT.helpFaq.length, DEFAULT_CONTENT.helpContacts.length]);
+
+  eq('konten aktif: matriks env', [
+    resolveRemoteContentEnabled(undefined, false, true),
+    resolveRemoteContentEnabled(undefined, true, true),
+    resolveRemoteContentEnabled('true', true, true),
+    resolveRemoteContentEnabled('true', false, false),
+    resolveRemoteContentEnabled('false', false, true),
+  ], [true, false, true, false, false]);
+  eq('konten config tidak lengkap → mati', [readFirebaseConfig({ apiKey: 'k', projectId: ' p ', appId: 'a' }), readFirebaseConfig({ apiKey: 'k', projectId: 'p', appId: '  ' })], [{ apiKey: 'k', projectId: 'p', appId: 'a' }, null]);
+
+  // Pemuat: sumber palsu, jam palsu.
+  let t = 0;
+  let calls = 0;
+  const errs: string[] = [];
+  let behaviour: 'ok' | 'throw' | 'hang' | 'junk' = 'ok';
+  const fake: RemoteContentSource = {
+    list: async (collection, limit) => {
+      calls++;
+      if (behaviour === 'throw') throw new Error('offline');
+      if (behaviour === 'hang') return new Promise(() => {});
+      if (behaviour === 'junk') return [bn('x', { title: '' })];
+      return collection === 'login_banners' && limit === 20 ? [bn('remote')] : [];
+    },
+  };
+  let enabled = true;
+  const svc = createRemoteContentService({ getSource: () => (enabled ? fake : null), now: () => NOW, clock: () => t, timeoutMs: 20, ttlMs: 1000, onError: (k, e) => errs.push(k + ':' + (e instanceof ContentTimeoutError ? 'timeout' : (e as Error).message)) });
+  enabled = false;
+  eq('pemuat mati → bawaan tanpa jaringan', [await svc.load('loginBanners'), calls], [null, 0]);
+  enabled = true;
+  const [l1, l2] = await Promise.all([svc.load('loginBanners'), svc.load('loginBanners')]);
+  eq('pemuat gabungkan permintaan sama', [l1?.[0]?.id, l2?.[0]?.id, calls], ['remote', 'remote', 1]);
+  await svc.load('loginBanners');
+  eq('pemuat cache dalam TTL', calls, 1);
+  t = 2000;
+  behaviour = 'throw';
+  eq('pemuat gagal → null, nilai lama tetap di-peek', [await svc.load('loginBanners'), svc.peek('loginBanners')?.[0]?.id, calls], [null, 'remote', 2]);
+  behaviour = 'hang';
+  eq('pemuat lambat → batas waktu', [await svc.load('helpFaq'), svc.peek('helpFaq')], [null, null]);
+  behaviour = 'junk';
+  eq('pemuat isi rusak → bawaan', [await svc.load('helpContacts'), svc.peek('helpContacts')], [null, null]);
+  eq('pemuat catat error', errs, ['loginBanners:offline', 'helpFaq:timeout']);
 
   console.log(fails === 0 ? '\nALL PASS' : '\n' + fails + ' FAILED');
   process.exit(fails ? 1 : 0);
