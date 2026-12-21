@@ -23,7 +23,9 @@ import { formatRp } from '../../../src/utils/money';
 export default function ReceiptScreen() {
   const toast = useToast();
   const { txId } = useLocalSearchParams<{ txId: string }>();
-  const q = useReceipt(Number(txId));
+  const id = Number(txId);
+  const validId = Number.isFinite(id);
+  const q = useReceipt(id);
   const r = q.data;
   const mandate = useMandateDetail(r ? r.mandateId : Number.NaN);
   const [sheet, setSheet] = useState(false);
@@ -64,7 +66,8 @@ export default function ReceiptScreen() {
     }
   }
 
-  const phase = queryPhase(q);
+  // ID dari tautan bukan angka → query nonaktif; tampilkan error, bukan skeleton tanpa akhir.
+  const phase = validId ? queryPhase(q) : 'error';
 
   return (
     <ScreenTemplate sensitive header={<AppBar title="Bukti Transaksi" back />}>
@@ -73,7 +76,8 @@ export default function ReceiptScreen() {
           phase={phase === 'error' ? 'error' : 'loading'}
           error={q.error}
           errorTitle="Struk belum bisa dimuat"
-          onRetry={() => void q.refetch()}
+          errorFallback={validId ? undefined : 'Tautan struk tidak valid. Buka dari riwayat transaksi.'}
+          onRetry={validId ? () => void q.refetch() : undefined}
           skeleton={<Skeleton height={460} rounded={radius.card} />}
         />
       ) : (

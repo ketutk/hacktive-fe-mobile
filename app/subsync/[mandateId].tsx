@@ -56,7 +56,9 @@ export default function MandateDetailScreen() {
     <AppBar title="Detail Langganan" back actions={actions ? [{ icon: 'more', label: 'Menu lainnya', onPress: () => setMenu(true) }] : undefined} />
   );
 
-  const phase = queryPhase(detail);
+  // ID dari tautan bukan angka → query nonaktif dan tidak pernah memuat; tampilkan error, bukan skeleton.
+  const validId = Number.isFinite(id);
+  const phase = validId ? queryPhase(detail) : 'error';
   const m = detail.data;
   if (phase !== 'ready' || !m) {
     return (
@@ -65,7 +67,8 @@ export default function MandateDetailScreen() {
           phase={phase === 'ready' ? 'loading' : phase}
           error={detail.error}
           errorTitle="Detail belum bisa dimuat"
-          onRetry={() => void detail.refetch()}
+          errorFallback={validId ? undefined : 'Tautan langganan tidak valid. Buka dari daftar langganan.'}
+          onRetry={validId ? () => void detail.refetch() : undefined}
           skeleton={<SkeletonRows variant="blocks" heights={[190, 70, 280]} />}
         />
       </ScreenTemplate>

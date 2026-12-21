@@ -38,14 +38,16 @@ export interface QueryStateViewProps {
   phase: Exclude<QueryPhase, 'ready'>;
   error?: unknown;
   errorTitle: string;
+  /** Pesan bila `error` bukan ApiError (mis. tautan dengan ID tidak valid). */
+  errorFallback?: string;
   onRetry?: () => void;
   skeleton?: ReactNode;
   empty?: QueryEmpty;
 }
 
 /** Tampilan untuk keadaan non-isi. Dipakai QueryContent dan `ListEmptyComponent` organism daftar. */
-export function QueryStateView({ phase, error, errorTitle, onRetry, skeleton, empty }: QueryStateViewProps) {
-  if (phase === 'error') return <ErrorBanner title={errorTitle} error={error} onRetry={onRetry} />;
+export function QueryStateView({ phase, error, errorTitle, errorFallback, onRetry, skeleton, empty }: QueryStateViewProps) {
+  if (phase === 'error') return <ErrorBanner title={errorTitle} error={error} fallback={errorFallback} onRetry={onRetry} />;
   if (phase === 'loading') return <>{skeleton ?? <SkeletonRows />}</>;
   return empty ? <EmptyState {...empty} /> : null;
 }
