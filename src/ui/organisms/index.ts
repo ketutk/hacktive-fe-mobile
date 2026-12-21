@@ -43,3 +43,6 @@ export * from './subsync/ActivationActionBar';
 export * from './auth/BiometricFailSheet';
 export * from './auth/LoginForm';
 export * from './auth/ServerStatusBanner';
+// — Pusat Bantuan —
+export * from './help/FaqList';
+export * from './help/HelpContactCard';

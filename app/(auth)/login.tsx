@@ -1,21 +1,23 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDevMenu } from '../../src/dev/DevMenu';
+import { useRemoteContent } from '../../src/hooks/useRemoteContent';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { SCREEN_PADDING, motion, palette, space } from '../../src/theme';
 import { BiometricPrompt, Button, IconButton, Text, Tile, WondrLogo, useToast, type BiometricPromptState } from '../../src/ui';
-import { LoginHero } from '../../src/ui/molecules/auth/LoginHero';
-import { PagerDots } from '../../src/ui/molecules/PagerDots';
 import { StickyActionBar } from '../../src/ui/molecules/StickyActionBar';
 import { BiometricFailSheet } from '../../src/ui/organisms/auth/BiometricFailSheet';
+import { LoginPromoCarousel } from '../../src/ui/organisms/auth/LoginPromoCarousel';
 import { ScreenTemplate } from '../../src/ui/templates';
 import { errorMessage } from '../../src/utils/errors';
 import { getNow } from '../../src/utils/clock';
 import { MONTHS_ID_SHORT, daysInMonth, toWib } from '../../src/utils/date';
 
 const APP_VERSION = '1.6.1';
+/** Di bawah tinggi ini (mis. Android 360×640 dp) logo diperkecil supaya label ikon cepat tidak tertutup tombol Login. */
+const COMPACT_HEIGHT = 720;
 const QUICK_ACTIONS = [
   { icon: 'wallet', label: 'E-Wallet', color: palette.teal500 },
   { icon: 'scan', label: 'QRIS', color: palette.yellow400 },
@@ -43,7 +45,10 @@ export default function LoginScreen() {
   const [failSheet, setFailSheet] = useState(false);
   /** T-3: unlock gagal karena biometrik belum tersedia/terdaftar di perangkat, bukan karena tidak dikenali. */
   const [bioUnavailable, setBioUnavailable] = useState(false);
+  /** Promo dari Firestore bila aktif dan valid; selain itu banner bawaan. Tidak pernah menahan render. */
+  const { data: banners } = useRemoteContent('loginBanners');
   const bioTitle = biometricGate.title();
+  const compact = useWindowDimensions().height < COMPACT_HEIGHT;
 
   async function onLogin() {
     if (!isLocked) {
@@ -100,18 +105,16 @@ export default function LoginScreen() {
       }
       footerBackground="transparent"
     >
-      <LoginHero periodLabel={periodLabel()} title={'Semua Tagihan\nRutin, Satu Kendali'} subtitle="Kenalan sama Wondr SubSync" />
-
-      <View style={styles.dots}>
-        <PagerDots count={5} index={0} />
-      </View>
+      <LoginPromoCarousel banners={banners} fallbackPeriodLabel={periodLabel()} />
 
       <View style={styles.helpRow}>
-        <IconButton icon="headset" label="Bantuan" onPress={() => toast.show('Butuh bantuan? Hubungi BNI Call 1500046', 'info')} />
+        <IconButton icon="headset" label="Pusat Bantuan" onPress={() => router.push('/help')} />
       </View>
 
-      <Pressable style={styles.logo} onLongPress={devMenu.open} delayLongPress={600} accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)">
-        <WondrLogo size="lg" />
+      <Pressable style={[styles.logo, compact && styles.logoCompact]} onLongPress={devMenu.open} delayLongPress={600} accessibilityHint="Tekan lama untuk membuka menu dev (mode demo)">
+        <View style={compact ? styles.logoScale : undefined}>
+          <WondrLogo size="lg" />
+        </View>
       </Pressable>
 
       <View style={styles.tiles}>
@@ -139,9 +142,10 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  dots: { marginTop: space[4] },
   helpRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING, marginTop: space[1] },
   logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 120 },
+  logoCompact: { minHeight: 72 },
+  logoScale: { transform: [{ scale: 0.65 }] },
   tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SCREEN_PADDING + 4, marginBottom: space[4] },
   version: { marginTop: space[2], marginBottom: space[2] },
   blob: { position: 'absolute', borderRadius: 999 },

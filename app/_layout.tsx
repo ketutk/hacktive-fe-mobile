@@ -24,6 +24,12 @@ const queryClient = new QueryClient({
 });
 
 /** Penjaga rute: belum login / terkunci → (auth)/login (M-01); sudah login → keluar dari (auth). */
+/**
+ * Rute yang boleh dibuka tanpa sesi aktif (belum login atau aplikasi terkunci). Hanya layar tanpa data akun:
+ * Pusat Bantuan berisi FAQ dan kontak publik.
+ */
+const PUBLIC_ROUTES: readonly string[] = ['help'];
+
 function AuthNavigationGuard() {
   const { user, isLoading, isLocked } = useAuth();
   useMockQuerySync();
@@ -35,9 +41,10 @@ function AuthNavigationGuard() {
     if (isLoading) return;
     const [first] = segments;
     const inAuth = first === '(auth)';
+    const isPublic = first !== undefined && PUBLIC_ROUTES.includes(first);
 
     if (!user || isLocked) {
-      if (!inAuth) router.replace('/(auth)/login');
+      if (!inAuth && !isPublic) router.replace('/(auth)/login');
       return;
     }
     if (inAuth || !first) router.replace('/home');
