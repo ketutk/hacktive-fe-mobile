@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePushPreviewStore, type PushMessage } from '../../stores/push-preview.store';
-import { fontFamily, palette, radius, shadow } from '../../theme';
-import { Text } from '../Text';
+import { alpha, fontFamily, palette, radius, shadow } from '../../theme';
+import { Text } from '../atoms/Text';
 
 export type { PushMessage };
 
@@ -76,17 +76,17 @@ export function PushProvider({ children }: { children: ReactNode }) {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <View style={styles.meta}>
-                <Text variant="caption" color="rgba(255,255,255,0.7)">
+                <Text variant="caption" color={alpha.white70}>
                   wondr by BNI
                 </Text>
-                <Text variant="caption" color="rgba(255,255,255,0.7)">
+                <Text variant="caption" color={alpha.white70}>
                   sekarang
                 </Text>
               </View>
               <Text variant="label" color={palette.white} numberOfLines={1}>
                 {msg.title}
               </Text>
-              <Text variant="caption" color="rgba(255,255,255,0.9)" numberOfLines={2}>
+              <Text variant="caption" color={alpha.white90} numberOfLines={2}>
                 {msg.body}
               </Text>
             </View>
@@ -99,7 +99,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 12, right: 12, zIndex: 1000 },
-  card: { flexDirection: 'row', gap: 12, padding: 12, borderRadius: radius.alert + 4, backgroundColor: 'rgba(30,30,30,0.92)', ...shadow.sheet },
+  card: { flexDirection: 'row', gap: 12, padding: 12, borderRadius: radius.alert + 4, backgroundColor: alpha.surfaceDark92, ...shadow.sheet },
   appIcon: { width: 40, height: 40, borderRadius: 10, backgroundColor: palette.brandOrange, alignItems: 'center', justifyContent: 'center' },
   meta: { flexDirection: 'row', justifyContent: 'space-between' },
 });

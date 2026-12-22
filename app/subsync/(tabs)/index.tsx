@@ -16,7 +16,7 @@ import {
   windowSpansNextMonth,
   type CalendarItem,
 } from '../../../src/features/subsync/derive';
-import { Button } from '../../../src/ui';
+import { Button } from '../../../src/ui/atoms';
 import { EmptyState, ErrorBanner, FloatingAction, InfoCard, type MandateRowItem } from '../../../src/ui/molecules';
 import { AppBar, AttentionCarousel, PauseMandateDialog, type PauseTarget, SubscriptionList, SummaryCard, UpcomingDebits, useToast } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';

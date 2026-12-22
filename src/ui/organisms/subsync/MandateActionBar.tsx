@@ -1,5 +1,5 @@
 import type { MandateDTO } from '../../../api/subscriptions.api';
-import { Button } from '../../Button';
+import { Button } from '../../atoms/Button';
 import { StickyActionBar } from '../../molecules/StickyActionBar';
 import { palette } from '../../../theme';
 

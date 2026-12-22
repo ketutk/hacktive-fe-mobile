@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space, type StatusTone } from '../../../theme';
-import { Card } from '../../Card';
-import { StatusChip } from '../../Chip';
-import { BillerLogo } from '../../domain/BillerLogo';
-import { Text } from '../../Text';
+import { Card } from '../../atoms/Card';
+import { StatusChip } from '../../atoms/StatusChip';
+import { BillerLogo } from '../../atoms/BillerLogo';
+import { Text } from '../../atoms/Text';
 
 interface Common {
   category: string;

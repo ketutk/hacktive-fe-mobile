@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../theme';
-import { Toggle } from '../Controls';
-import { Text } from '../Text';
+import { Toggle } from '../atoms/Toggle';
+import { Text } from '../atoms/Text';
 
 export interface SettingToggleRowProps {
   /** Judul pengaturan; juga dipakai sebagai label aksesibilitas Toggle. */

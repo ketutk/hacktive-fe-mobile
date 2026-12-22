@@ -2,11 +2,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import { Decimal } from 'decimal.js';
 import type { CalendarView } from '../../../data/types';
-import { gradients, palette, radius } from '../../../theme';
-import { Icon } from '../../Icon';
-import { MoneyText } from '../../domain/MoneyText';
-import { Skeleton } from '../../Feedback';
-import { Text } from '../../Text';
+import { alpha, fontFamily, gradients, palette, radius } from '../../../theme';
+import { Icon } from '../../atoms/Icon';
+import { MoneyText } from '../../atoms/MoneyText';
+import { Skeleton } from '../../atoms/Skeleton';
+import { Text } from '../../atoms/Text';
+import { DecorCircle } from '../../atoms/DecorCircle';
 import { MONTHS_ID, parseMonthKey, shiftMonth } from '../../../utils/date';
 import { formatRp } from '../../../utils/money';
 import { shortAccountLabel } from '../../../features/subsync/derive';
@@ -29,7 +30,7 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
 
   return (
     <LinearGradient {...gradients.account} style={styles.card}>
-      <View style={styles.circle} />
+      <DecorCircle size={200} color={alpha.white15} style={styles.circle} />
       <Text variant="bodySm">{loading ? 'Estimasi tagihan bulan ini' : `Estimasi tagihan ${monthName}`}</Text>
       {loading ? (
         <>
@@ -54,12 +55,12 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
           ) : null}
           {funding ? (
             <View style={styles.funding}>
-              <Text variant="caption" color={palette.gray900} numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'PlusJakartaSans_600SemiBold' }}>
+              <Text variant="caption" color={palette.gray900} numberOfLines={1} style={{ flexShrink: 1, fontFamily: fontFamily.semibold }}>
                 {shortAccountLabel(funding.accountType, funding.accountNumber)} · {formatRp(funding.balance)}
               </Text>
               <View style={styles.status}>
                 <Icon name={funding.isSufficient ? 'checkCircle' : 'alertCircle'} size={16} color={funding.isSufficient ? palette.success : palette.dangerStrong} />
-                <Text variant="caption" color={funding.isSufficient ? palette.success : palette.dangerStrong} style={{ fontFamily: 'PlusJakartaSans_700Bold' }}>
+                <Text variant="caption" color={funding.isSufficient ? palette.success : palette.dangerStrong} style={{ fontFamily: fontFamily.bold }}>
                   {funding.isSufficient ? 'Cukup' : `Kurang ${formatRp(funding.shortfall)}`}
                 </Text>
               </View>
@@ -73,9 +74,9 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, padding: 20, overflow: 'hidden' },
-  circle: { position: 'absolute', right: -60, top: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.15)' },
-  track: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.45)', marginTop: 14, overflow: 'hidden' },
+  circle: { right: -60, top: -50 },
+  track: { height: 8, borderRadius: 4, backgroundColor: alpha.white45, marginTop: 14, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: palette.brandInk },
-  funding: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14, backgroundColor: 'rgba(255,255,255,0.65)', borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 12 },
+  funding: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14, backgroundColor: alpha.white65, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 12 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

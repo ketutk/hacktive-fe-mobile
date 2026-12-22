@@ -11,6 +11,7 @@ export const palette = {
   brandInk: '#0E0E0E',
   // Teal
   teal100: '#CBEFEC',
+  teal200: '#B5E6E1',
   teal300: '#8CD9D2',
   teal500: '#71DBD3',
   teal700: '#146A63',
@@ -25,6 +26,7 @@ export const palette = {
   orange500: '#EF8D4A',
   orange700: '#B5560F',
   peach100: '#FDF1E9',
+  peach200: '#FFF1E3',
   // Accent
   yellow400: '#FFC634',
   blue300: '#9EB4F9',
@@ -43,13 +45,33 @@ export const palette = {
   // Semantic
   success: '#1FA463',
   successBg: '#E6F6EE',
+  successSoft: '#C9ECDA',
   warning: '#E08A00',
   warningBg: '#FFF4DE',
   danger: '#E5484D',
   dangerStrong: '#C4302B',
   dangerBg: '#FDECEC',
+  dangerSoft: '#F9D4D5',
   info: '#3E63DD',
   infoBg: '#EAF0FF',
+} as const;
+
+/**
+ * Warna transparan: scrim/overlay gelap (dasar gray900) dan lapisan putih di atas gradien.
+ * Angka di nama = persentase opasitas.
+ */
+export const alpha = {
+  ink25: 'rgba(14,14,14,0.25)',
+  ink40: 'rgba(14,14,14,0.4)',
+  ink80: 'rgba(14,14,14,0.8)',
+  ink86: 'rgba(14,14,14,0.86)',
+  white15: 'rgba(255,255,255,0.15)',
+  white45: 'rgba(255,255,255,0.45)',
+  white65: 'rgba(255,255,255,0.65)',
+  white70: 'rgba(255,255,255,0.7)',
+  white90: 'rgba(255,255,255,0.9)',
+  /** Kartu notifikasi push (gaya banner sistem). */
+  surfaceDark92: 'rgba(30,30,30,0.92)',
 } as const;
 
 /** Warna kategori tagihan (kalender & tile biller). Lihat Design System §1.5. */

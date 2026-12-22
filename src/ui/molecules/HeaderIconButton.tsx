@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { palette } from '../../theme';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export interface HeaderIconButtonProps {
   icon: IconName;

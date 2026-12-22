@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { palette, radius, shadow } from '../../theme';
-import { MoneyText } from '../domain/MoneyText';
-import { Skeleton } from '../Feedback';
-import { Text } from '../Text';
+import { fontFamily, palette, radius, shadow } from '../../theme';
+import { MoneyText } from '../atoms/MoneyText';
+import { Skeleton } from '../atoms/Skeleton';
+import { Text } from '../atoms/Text';
 
 export interface StatItemProps {
   label: string;
@@ -29,5 +29,5 @@ export function StatItem({ label, value, tone = 'default' }: StatItemProps) {
 const styles = StyleSheet.create({
   stat: { flex: 1, backgroundColor: palette.white, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', gap: 2, ...shadow.xs },
   success: { backgroundColor: palette.successBg },
-  value: { fontSize: 14, lineHeight: 18, fontFamily: 'PlusJakartaSans_700Bold' },
+  value: { fontSize: 14, lineHeight: 18, fontFamily: fontFamily.bold },
 });

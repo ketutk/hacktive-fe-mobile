@@ -3,8 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type N
 import type { CustomerAccount } from '../../../api/accounts.api';
 import { SCREEN_PADDING, palette, radius } from '../../../theme';
 import { AccountCard } from '../../molecules/home/AccountCard';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 import { formatAccountType } from '../../../utils/format';
 
 const TILE_W = 84;

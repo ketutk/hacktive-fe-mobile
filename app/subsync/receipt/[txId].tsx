@@ -6,7 +6,7 @@ import { failureLabel, mandateNumberOf, receiptHeadline, receiptNumber, txDateTi
 import { useMandateDetail, useReceipt } from '../../../src/hooks/queries';
 import { ShareUnsupportedError, copyReceipt, downloadPdf, saveReceiptImage, shareToWhatsApp, type ReceiptContent } from '../../../src/services/receipt-share';
 import { radius, statusTones } from '../../../src/theme';
-import { Button, Skeleton } from '../../../src/ui';
+import { Button, Skeleton } from '../../../src/ui/atoms';
 import { AppBar, queryPhase, QueryStateView, ReceiptCard, ReceiptShareSheet, useToast } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';
 import { errorMessage } from '../../../src/utils/errors';

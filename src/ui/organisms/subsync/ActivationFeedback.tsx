@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
+import { fontFamily } from '../../../theme';
 import { errorCode, errorMessage, errorRequestId } from '../../../utils/errors';
 import { Banner } from '../../molecules/Banner';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 import { ActivationErrorCard, type ActivationErrorKind } from '../../molecules/subsync/ActivationErrorCard';
 
 export interface ActivationFailureProps {
@@ -61,5 +62,5 @@ export function InquiryErrorBanner({ error, billerName, onChangeId, onRetry }: I
 }
 
 const styles = StyleSheet.create({
-  bold: { fontFamily: 'PlusJakartaSans_700Bold' },
+  bold: { fontFamily: fontFamily.bold },
 });

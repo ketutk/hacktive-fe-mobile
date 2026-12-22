@@ -1,17 +1,6 @@
-// — Atoms (file di root src/ui dan src/ui/domain) —
-export * from './Text';
-export * from './Icon';
-export * from './Button';
-export * from './Chip';
-export * from './Card';
-export * from './Controls';
-export * from './TextInput';
-export * from './Feedback';
-export * from './domain/MoneyText';
-export * from './domain/BillerLogo';
-export * from './domain/WondrLogo';
-
-// — Molecules, Organisms, Templates (lihat src/ui/ARCHITECTURE.md) —
+// Barrel gabungan semua lapisan Atomic Design (lihat src/ui/ARCHITECTURE.md).
+// Di app/ dan antarlapisan, impor dari barrel lapisannya: `src/ui/atoms`, `src/ui/molecules`, dst.
+export * from './atoms';
 export * from './molecules';
 export * from './organisms';
 export * from './templates';

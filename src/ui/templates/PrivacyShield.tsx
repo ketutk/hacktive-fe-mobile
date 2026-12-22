@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { palette } from '../../theme';
-import { WondrLogo } from '../domain/WondrLogo';
+import { WondrLogo } from '../atoms/WondrLogo';
 
 const hiddenState = (s: string | null | undefined) => s === 'inactive' || s === 'background';
 

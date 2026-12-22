@@ -58,6 +58,7 @@
     "web": "expo start --web",
     "prebuild": "expo prebuild",
     "typecheck": "tsc --noEmit",
+    "check:tokens": "node scripts/check-tokens.mjs",
     "contract:check": "esbuild scripts/contract-check.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/contract-check.js --log-level=error && node node_modules/.cache/contract-check.js",
     "smoke:mock": "esbuild scripts/smoke-mock.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/smoke-mock.js --log-level=error --alias:expo-secure-store=./scripts/stubs/securestore.js --alias:expo-crypto=./scripts/stubs/crypto.js --alias:expo-device=./scripts/stubs/device.js --alias:react-native=./scripts/stubs/rn.js && node node_modules/.cache/smoke-mock.js",
     "demo:admin": "node scripts/demo-admin.mjs"

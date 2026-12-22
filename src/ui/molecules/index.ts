@@ -4,6 +4,7 @@
  * aksi keluar lewat callback. Boleh mengimpor atom dan molekul lain, tidak boleh organism/template.
  */
 // — umum —
+export * from './TextInput';
 export * from './Banner';
 export * from './EmptyState';
 export * from './ErrorBanner';
@@ -44,7 +45,6 @@ export * from './KeyValueRow';
 export * from './NoticeCard';
 export * from './TimelineItem';
 export * from './SuccessHero';
-export * from './PagerDots';
 export * from './auth/LoginHero';
 export * from './subsync/MandateSummaryCard';
 export * from './subsync/ShortfallCard';

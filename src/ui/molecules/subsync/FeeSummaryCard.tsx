@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
-import { Card } from '../../Card';
+import { Card } from '../../atoms/Card';
 import { KeyValueRow } from '../KeyValueRow';
 
 export interface FeeSummaryCardProps {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon } from '../Icon';
-import { Text } from '../Text';
+import { Icon } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export interface MonthSwitcherProps {
   /** Label bulan yang sudah diformat, mis. "Desember 2026". */

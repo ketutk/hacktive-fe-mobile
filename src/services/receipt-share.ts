@@ -9,6 +9,8 @@ import * as Sharing from 'expo-sharing';
 import { Linking, Platform, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
+import { palette, statusTones } from '../theme/tokens';
+
 export class ShareUnsupportedError extends Error {}
 
 export interface ReceiptLine {
@@ -39,19 +41,19 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /** HTML sederhana untuk PDF. */
 export function receiptHtml(c: ReceiptContent): string {
-  const color = c.ok ? '#137A47' : '#B42318';
+  const color = c.ok ? statusTones.success.fg : statusTones.danger.fg;
   const rows = c.lines
-    .map((l) => `<tr><td style="color:#767676;padding:6px 0">${esc(l.label)}</td><td style="text-align:right;padding:6px 0;font-weight:${l.strong ? 800 : 600}">${esc(l.value)}</td></tr>`)
+    .map((l) => `<tr><td style="color:${palette.gray600};padding:6px 0">${esc(l.label)}</td><td style="text-align:right;padding:6px 0;font-weight:${l.strong ? 800 : 600}">${esc(l.value)}</td></tr>`)
     .join('');
   return `<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
 <body style="font-family:Helvetica,Arial,sans-serif;padding:32px;max-width:420px;margin:0 auto">
-<div style="font-size:28px;font-weight:800;color:#FF8701;text-align:center">wondr</div>
+<div style="font-size:28px;font-weight:800;color:${palette.brandOrange};text-align:center">wondr</div>
 <div style="text-align:center;margin-top:16px;font-weight:700;color:${color};white-space:pre-line">${esc(c.headline)}</div>
 ${c.amount ? `<div style="text-align:center;font-size:32px;font-weight:800;margin-top:8px">${esc(c.amount)}</div>` : ''}
-<div style="text-align:center;color:#767676;margin-top:4px">${esc(c.subtitle)}</div>
-<hr style="border:none;border-top:1px dashed #C6C6C6;margin:20px 0" />
+<div style="text-align:center;color:${palette.gray600};margin-top:4px">${esc(c.subtitle)}</div>
+<hr style="border:none;border-top:1px dashed ${palette.gray300};margin:20px 0" />
 <table style="width:100%;font-size:14px;border-collapse:collapse">${rows}</table>
-<p style="color:#9E9E9E;font-size:11px;margin-top:20px">${esc(c.footer)}</p>
+<p style="color:${palette.gray500};font-size:11px;margin-top:20px">${esc(c.footer)}</p>
 </body></html>`;
 }
 

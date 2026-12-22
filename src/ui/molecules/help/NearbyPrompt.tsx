@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
-import { Button } from '../../Button';
-import { Text } from '../../Text';
+import { Button } from '../../atoms/Button';
+import { Text } from '../../atoms/Text';
 import { Banner } from '../Banner';
 
 export type NearbyState = 'idle' | 'locating' | 'ok' | 'denied' | 'blocked' | 'off' | 'failed';

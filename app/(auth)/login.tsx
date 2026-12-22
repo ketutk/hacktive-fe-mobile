@@ -6,7 +6,7 @@ import { useDevMenu } from '../../src/dev/DevMenu';
 import { useRemoteContent } from '../../src/hooks/useRemoteContent';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { SCREEN_PADDING, motion, palette, space } from '../../src/theme';
-import { Button, IconButton, Text, WondrLogo } from '../../src/ui';
+import { Button, DecorCircle, IconButton, Text, WondrLogo } from '../../src/ui/atoms';
 import { BiometricPrompt, type BiometricPromptState, QuickActionRow, StickyActionBar } from '../../src/ui/molecules';
 import { BiometricFailSheet, LoginPromoCarousel, useToast } from '../../src/ui/organisms';
 import { ScreenTemplate } from '../../src/ui/templates';
@@ -92,8 +92,8 @@ export default function LoginScreen() {
       background={palette.white}
       backdrop={
         <>
-          <View style={[styles.blob, styles.blobLime]} />
-          <View style={[styles.blob, styles.blobPink]} />
+          <DecorCircle size={220} color={palette.lime400} style={styles.blobLime} />
+          <DecorCircle size={200} color={palette.pink300} style={styles.blobPink} />
         </>
       }
       footer={
@@ -145,7 +145,6 @@ const styles = StyleSheet.create({
   logoScale: { transform: [{ scale: 0.65 }] },
   tiles: { marginBottom: space[4] },
   version: { marginTop: space[2], marginBottom: space[2] },
-  blob: { position: 'absolute', borderRadius: 999 },
-  blobLime: { width: 220, height: 220, left: -110, bottom: -120, backgroundColor: palette.lime400 },
-  blobPink: { width: 200, height: 200, right: -90, bottom: -130, backgroundColor: palette.pink300 },
+  blobLime: { left: -110, bottom: -120 },
+  blobPink: { right: -90, bottom: -130 },
 });

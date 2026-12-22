@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SCREEN_PADDING, palette } from '../../../theme';
 import { firstName, initials } from '../../../utils/format';
-import { Button, IconButton } from '../../Button';
-import { WondrLogo } from '../../domain/WondrLogo';
+import { Button } from '../../atoms/Button';
+import { IconButton } from '../../atoms/IconButton';
+import { WondrLogo } from '../../atoms/WondrLogo';
 import { HeaderIconButton } from '../../molecules/HeaderIconButton';
 import { SegmentedTabs } from '../../molecules/SegmentedTabs';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 
 export type HomeTab = 'insights' | 'transaksi' | 'growth';
 

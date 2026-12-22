@@ -1,11 +1,11 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { palette, radius, shadow, space } from '../../../theme';
-import { Skeleton } from '../../Feedback';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { fontFamily, palette, radius, shadow, space, statusTones } from '../../../theme';
+import { Skeleton } from '../../atoms/Skeleton';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 import { KeyValueRow } from '../KeyValueRow';
 
-const VERIFIED_GREEN = '#137A47';
+const VERIFIED_GREEN = statusTones.success.fg;
 
 export interface ActivationDetails {
   mandateNumber: string;
@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
   card: { padding: space[4], gap: 14, borderRadius: radius.alert, backgroundColor: palette.white, borderWidth: 1, borderColor: palette.gray200, ...shadow.xs },
   skeleton: { gap: 14 },
   verified: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-  bold: { fontFamily: 'PlusJakartaSans_700Bold' },
+  bold: { fontFamily: fontFamily.bold },
 });

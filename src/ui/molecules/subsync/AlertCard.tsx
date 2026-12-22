@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, radius } from '../../../theme';
-import { Button } from '../../Button';
-import { Icon, type IconName } from '../../Icon';
-import { Text } from '../../Text';
+import { Button } from '../../atoms/Button';
+import { Icon, type IconName } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 
 export type AlertKind = 'priceHike' | 'lowFunds' | 'failed';
 

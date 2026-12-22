@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { palette, space } from '../../theme';
-import { Card } from '../Card';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { Card } from '../atoms/Card';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export interface HintCardProps {
   /** Teks petunjuk (satu paragraf pendek). */

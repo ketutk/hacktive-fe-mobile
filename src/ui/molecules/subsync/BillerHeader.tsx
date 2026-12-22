@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
-import { BillerLogo } from '../../domain/BillerLogo';
-import { Text } from '../../Text';
+import { BillerLogo } from '../../atoms/BillerLogo';
+import { Text } from '../../atoms/Text';
 
 export interface BillerHeaderProps {
   category: string;

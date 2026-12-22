@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { palette, radius, space } from '../../theme';
-import { Button } from '../Button';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { palette, radius, space, statusTones } from '../../theme';
+import { Button } from '../atoms/Button';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 /** Warna per nada. `fg` dipakai judul & isi; `icon` sedikit lebih terang dari `fg`. */
 const TONES = {
-  warning: { bg: palette.warningBg, fg: '#8A5300', icon: palette.warning },
+  warning: { bg: palette.warningBg, fg: statusTones.warning.fg, icon: palette.warning },
   danger: { bg: palette.dangerBg, fg: palette.dangerStrong, icon: palette.danger },
   neutral: { bg: palette.gray50, fg: palette.gray800, icon: palette.gray600 },
 } as const;

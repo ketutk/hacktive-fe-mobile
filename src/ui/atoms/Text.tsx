@@ -1,5 +1,5 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
-import { palette, typography, type TypographyKey } from '../theme';
+import { palette, typography, type TypographyKey } from '../../theme';
 
 export interface TextProps extends RNTextProps {
   variant?: TypographyKey;

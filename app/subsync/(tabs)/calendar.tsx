@@ -6,7 +6,7 @@ import { groupByWeek, longDateLabel, mandateChip, monthGrid, shortDateLabel, tod
 import { useCalendar, useMandates, usePreferences } from '../../../src/hooks/queries';
 import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { type CategoryKey } from '../../../src/theme';
-import { Button } from '../../../src/ui';
+import { Button } from '../../../src/ui/atoms';
 import { CategoryLegend, EmptyState, ErrorBanner, FloatingAction, MandateListCard, type MandateRowItem, MonthSwitcher, SegmentedTabs, SkeletonRows, StatItem } from '../../../src/ui/molecules';
 import { AppBar, type CalendarDot, CalendarGrid, WeekAgendaList } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';

@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Icon } from '../../Icon';
+import { Icon } from '../../atoms/Icon';
 import { ListItem } from '../../molecules/ListItem';
 import { BottomSheet } from '../Overlays';
 

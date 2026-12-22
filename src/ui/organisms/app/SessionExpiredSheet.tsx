@@ -2,9 +2,9 @@ import { StyleSheet, View } from 'react-native';
 import { useAuthStore } from '../../../stores/auth.store';
 import { palette } from '../../../theme';
 import { BottomSheet } from '../Overlays';
-import { Button } from '../../Button';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { Button } from '../../atoms/Button';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 
 /** MX-1: sheet "Sesi berakhir" yang tidak bisa ditutup; satu-satunya jalan keluar adalah masuk lagi (→ M-01). */
 export function SessionExpiredSheet() {

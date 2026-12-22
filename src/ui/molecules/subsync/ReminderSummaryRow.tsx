@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
-import { palette, space } from '../../../theme';
-import { Button } from '../../Button';
-import { Card } from '../../Card';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { fontFamily, palette, space } from '../../../theme';
+import { Button } from '../../atoms/Button';
+import { Card } from '../../atoms/Card';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 
 export interface ReminderSummaryRowProps {
   /** Mis. "Pengingat: H-3 · 05.00 WIB". */
@@ -35,5 +35,5 @@ export function ReminderSummaryRow({ title, subtitle, onChange }: ReminderSummar
 const styles = StyleSheet.create({
   card: { padding: 14, flexDirection: 'row', gap: space[3], alignItems: 'center' },
   flex: { flex: 1 },
-  bold: { fontFamily: 'PlusJakartaSans_700Bold' },
+  bold: { fontFamily: fontFamily.bold },
 });

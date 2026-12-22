@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { palette } from '../../theme';
-import { Icon } from '../Icon';
-import { Text } from '../Text';
+import { Icon } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 /**
  * Baris list (Design System §4.6): min 64px; kiri logo/tile, tengah judul+sub, kanan nominal + chip / chevron.

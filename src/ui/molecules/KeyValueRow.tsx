@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { palette, space } from '../../theme';
-import { Icon } from '../Icon';
-import { Text } from '../Text';
+import { fontFamily, palette, space } from '../../theme';
+import { Icon } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export interface KeyValueRowProps {
   /** Label di kiri (abu-abu). */
@@ -109,6 +109,6 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   valueWrap: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[3] },
   value: { flexShrink: 1, textAlign: 'right' },
-  bold: { fontFamily: 'PlusJakartaSans_700Bold' },
+  bold: { fontFamily: fontFamily.bold },
   tabular: { fontVariant: ['tabular-nums'] },
 });

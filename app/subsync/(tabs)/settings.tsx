@@ -5,7 +5,7 @@ import { useAuthStore } from '../../../src/stores/auth.store';
 import { usePreferences, useUpdatePreferences } from '../../../src/hooks/queries';
 import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { space } from '../../../src/theme';
-import { Button, Card } from '../../../src/ui';
+import { Button, Card } from '../../../src/ui/atoms';
 import { ReminderSettingCard, SettingToggleRow, SkeletonRows, StickyActionBar } from '../../../src/ui/molecules';
 import { AppBar, QueryContent, useToast } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';

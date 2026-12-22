@@ -3,9 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import type { TransactionDTO } from '../../../api/transactions.api';
 import type { ReceiptContent } from '../../../services/receipt-share';
 import { palette, radius, shadow, space } from '../../../theme';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
-import { WondrLogo } from '../../domain/WondrLogo';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
+import { WondrLogo } from '../../atoms/WondrLogo';
 import { KeyValueRow } from '../../molecules/KeyValueRow';
 
 /** Baris yang diberi garis pemisah di atasnya dan gaya total. */

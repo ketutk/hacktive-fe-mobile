@@ -5,7 +5,7 @@ import { contactHref } from '../src/features/content/validate';
 import type { HelpContact } from '../src/features/content/types';
 import { useRemoteContent } from '../src/hooks/useRemoteContent';
 import { palette } from '../src/theme';
-import { Card, Icon, Text } from '../src/ui';
+import { Card, Icon, Text } from '../src/ui/atoms';
 import { ListItem, SectionHeader } from '../src/ui/molecules';
 import { AppBar, Dialog, FaqList, HelpContactCard, useToast } from '../src/ui/organisms';
 import { ScreenTemplate } from '../src/ui/templates';

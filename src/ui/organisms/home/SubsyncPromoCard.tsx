@@ -3,10 +3,10 @@ import { useCalendar } from '../../../hooks/queries';
 import { attentionCount } from '../../../features/subsync/derive';
 import { useLowFunds } from '../../../hooks/useLowFunds';
 import { palette, radius } from '../../../theme';
-import { Icon } from '../../Icon';
-import { MoneyText } from '../../domain/MoneyText';
-import { Skeleton } from '../../Feedback';
-import { Text } from '../../Text';
+import { Icon } from '../../atoms/Icon';
+import { MoneyText } from '../../atoms/MoneyText';
+import { Skeleton } from '../../atoms/Skeleton';
+import { Text } from '../../atoms/Text';
 
 /** Kartu promo SubSync di Beranda (M02-5): total tagihan rutin bulan ini + jumlah yang perlu dicek. */
 export function SubsyncPromoCard({ onPress }: { onPress: () => void }) {

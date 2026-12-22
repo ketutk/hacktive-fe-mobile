@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import type { FaqEntry } from '../../../features/content/types';
-import { Card } from '../../Card';
+import { Card } from '../../atoms/Card';
 import { FaqItem } from '../../molecules/help/FaqItem';
 
 export interface FaqListProps {

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../theme';
-import { Text } from '../Text';
+import { Text } from '../atoms/Text';
 
 export interface TimelineItemProps {
   /** Warna titik penanda; merah = gagal, abu = menunggu. */

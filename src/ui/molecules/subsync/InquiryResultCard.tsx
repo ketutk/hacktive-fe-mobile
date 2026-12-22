@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
-import { Card } from '../../Card';
-import { StatusChip } from '../../Chip';
-import { Text } from '../../Text';
+import { Card } from '../../atoms/Card';
+import { StatusChip } from '../../atoms/StatusChip';
+import { Text } from '../../atoms/Text';
 import { KeyValueRow } from '../KeyValueRow';
 
 export interface InquiryResultCardProps {

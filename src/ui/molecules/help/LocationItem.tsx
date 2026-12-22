@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { formatDistance, type NearbyLocation } from '../../../features/content/nearby';
 import { palette, space } from '../../../theme';
-import { Button } from '../../Button';
-import { Card } from '../../Card';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { Button } from '../../atoms/Button';
+import { Card } from '../../atoms/Card';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 
 export interface LocationItemProps {
   location: NearbyLocation;

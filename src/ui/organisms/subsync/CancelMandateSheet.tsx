@@ -1,11 +1,11 @@
 import { Decimal } from 'decimal.js';
 import { StyleSheet, View } from 'react-native';
 import { useUpdateMandateStatus } from '../../../hooks/queries';
-import { palette, radius } from '../../../theme';
+import { fontFamily, palette, radius } from '../../../theme';
 import { BottomSheet } from '../Overlays';
-import { Button } from '../../Button';
-import { Icon, type IconName } from '../../Icon';
-import { Text } from '../../Text';
+import { Button } from '../../atoms/Button';
+import { Icon, type IconName } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 import { useToast } from '../Toast';
 import { formatDate } from '../../../utils/date';
 import { errorMessage } from '../../../utils/errors';
@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   hero: { width: 56, height: 56, borderRadius: 28, backgroundColor: palette.dangerBg, alignItems: 'center', justifyContent: 'center' },
   point: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   pointIcon: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  bold: { fontFamily: 'PlusJakartaSans_700Bold' },
+  bold: { fontFamily: fontFamily.bold },
 });

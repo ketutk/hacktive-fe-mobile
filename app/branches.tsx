@@ -7,7 +7,7 @@ import type { GeoPosition, HelpLocation } from '../src/features/content/types';
 import { useRemoteContent } from '../src/hooks/useRemoteContent';
 import { locate } from '../src/services/location.service';
 import { space } from '../src/theme';
-import { Banner, FilterChips, NearbyPrompt, type FilterOption, type NearbyState } from '../src/ui/molecules';
+import { Banner, FilterChips, type FilterOption, NearbyPrompt, type NearbyState } from '../src/ui/molecules';
 import { AppBar, BranchMap, Dialog, LocationList, useToast } from '../src/ui/organisms';
 import { ScreenTemplate } from '../src/ui/templates';
 

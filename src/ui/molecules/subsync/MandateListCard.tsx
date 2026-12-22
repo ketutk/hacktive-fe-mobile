@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import { palette } from '../../../theme';
-import { Card } from '../../Card';
-import { Text } from '../../Text';
+import { Card } from '../../atoms/Card';
+import { Text } from '../../atoms/Text';
 import { MandateRow } from './MandateRow';
 
 /** Satu baris di kartu: semua props `MandateRow` kecuali `divider`/`onPress`, yang diatur kartu. */

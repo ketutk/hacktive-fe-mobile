@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { EmptyState } from '../molecules/EmptyState';
-import type { IconName } from '../Icon';
+import type { IconName } from '../atoms/Icon';
 import { ErrorBanner } from '../molecules/ErrorBanner';
 import { SkeletonRows } from '../molecules/SkeletonRows';
 

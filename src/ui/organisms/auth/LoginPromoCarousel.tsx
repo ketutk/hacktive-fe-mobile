@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LoginBanner } from '../../../features/content/types';
 import { space } from '../../../theme';
 import { LoginHero } from '../../molecules/auth/LoginHero';
-import { PagerDots } from '../../molecules/PagerDots';
+import { PagerDots } from '../../atoms/PagerDots';
 
 /** Tinggi baris titik; dipakai juga sebagai pengganjal saat hanya ada 1 banner, supaya tata letak tetap. */
 const DOT_ROW_HEIGHT = 7;

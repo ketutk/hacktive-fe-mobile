@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import type { MandateDTO } from '../../../api/subscriptions.api';
 import { palette } from '../../../theme';
-import { Icon } from '../../Icon';
+import { Icon } from '../../atoms/Icon';
 import { ListItem } from '../../molecules/ListItem';
 import { BottomSheet } from '../Overlays';
 

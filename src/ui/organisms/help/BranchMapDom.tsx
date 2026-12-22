@@ -5,11 +5,13 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 
+import { palette } from '../../../theme/tokens';
+
 export interface MapPin {
   id: string;
   latitude: number;
   longitude: number;
-  /** Warna pin (hex dari token tema; file ini tidak mengimpor tema supaya bundle peta tetap kecil). */
+  /** Warna pin (hex dari token tema). File ini mengimpor `theme/tokens` langsung, bukan barrel tema, supaya bundle peta tetap kecil. */
   color: string;
 }
 
@@ -36,7 +38,7 @@ function pinIcon(color: string, selected: boolean): L.DivIcon {
   const w = selected ? 40 : 30;
   const h = Math.round((w * 38) / 30);
   const svg = document.createElement('div');
-  svg.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 30 38" xmlns="http://www.w3.org/2000/svg"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.2 15 37 15 37s14-11.8 14-22.1C29 7.2 22.7 1 15 1z" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>`;
+  svg.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 30 38" xmlns="http://www.w3.org/2000/svg"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.2 15 37 15 37s14-11.8 14-22.1C29 7.2 22.7 1 15 1z" stroke="${palette.white}" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="${palette.white}"/></svg>`;
   svg.querySelector('path')?.setAttribute('fill', color);
   return L.divIcon({ className: '', html: svg, iconSize: [w, h], iconAnchor: [w / 2, h - 1] });
 }
@@ -107,7 +109,7 @@ export default function BranchMapDom({ pins, selectedId, selectCount, user, fitU
     }
     const me = JSON.parse(userKey) as BranchMapDomProps['user'];
     const dot = me
-      ? L.circleMarker([me.latitude, me.longitude], { pane: USER_PANE, radius: 8, color: '#fff', weight: 3, fillColor: me.color, fillOpacity: 1, interactive: false }).addTo(map)
+      ? L.circleMarker([me.latitude, me.longitude], { pane: USER_PANE, radius: 8, color: palette.white, weight: 3, fillColor: me.color, fillOpacity: 1, interactive: false }).addTo(map)
       : null;
     const shown: L.LatLngTuple[] = (me && fitUser ? list.slice(0, NEAREST_SHOWN) : list).map((p) => [p.latitude, p.longitude]);
     if (me && fitUser) shown.push([me.latitude, me.longitude]);
@@ -136,7 +138,7 @@ export default function BranchMapDom({ pins, selectedId, selectCount, user, fitU
       <div ref={host} style={{ position: 'fixed', inset: 0 }} />
       {tilesFailed ? (
         <div
-          style={{ position: 'fixed', left: 12, bottom: 32, right: 12, zIndex: 1000, padding: 10, borderRadius: 12, background: '#fff', font: '14px sans-serif', textAlign: 'center' }}
+          style={{ position: 'fixed', left: 12, bottom: 32, right: 12, zIndex: 1000, padding: 10, borderRadius: 12, background: palette.white, font: '14px sans-serif', textAlign: 'center' }}
         >
           Gambar peta tidak bisa dimuat. Gunakan daftar di bawah.
         </div>

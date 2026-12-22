@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { palette, radius, space, statusTones } from '../../theme';
-import { Button } from '../Button';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { Button } from '../atoms/Button';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 /** Jenis visual notifikasi; sama dengan `NotifKind` + `lowFunds` dari features/subsync/history. */
 export type NotificationTone = 'reminder' | 'priceHike' | 'success' | 'failed' | 'lowFunds' | 'other';

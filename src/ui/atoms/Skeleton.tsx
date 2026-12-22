@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
-import { palette } from '../theme';
+import { palette } from '../../theme';
 
 /** Skeleton shimmer 1.2 dtk loop (Design System §6). */
 export function Skeleton({ width = '100%', height = 16, rounded = 8, style }: { width?: DimensionValue; height?: number; rounded?: number; style?: StyleProp<ViewStyle> }) {

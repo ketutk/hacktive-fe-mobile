@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, radius } from '../../../theme';
-import { Skeleton } from '../../Feedback';
+import { Skeleton } from '../../atoms/Skeleton';
 import { MandateListCard, type MandateRowItem } from '../../molecules/subsync/MandateListCard';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 
 export interface UpcomingDebitsProps {
   rows: MandateRowItem[];

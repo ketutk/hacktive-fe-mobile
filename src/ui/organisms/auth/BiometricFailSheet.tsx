@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
-import { Button } from '../../Button';
-import type { IconName } from '../../Icon';
+import { Button } from '../../atoms/Button';
+import type { IconName } from '../../atoms/Icon';
 import { BottomSheet } from '../Overlays';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 
 export interface BiometricFailSheetProps {
   visible: boolean;

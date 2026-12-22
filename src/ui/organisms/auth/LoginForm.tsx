@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button } from '../../Button';
-import { TextInput } from '../../TextInput';
+import { Button } from '../../atoms/Button';
+import { TextInput } from '../../molecules/TextInput';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

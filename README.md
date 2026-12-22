@@ -42,7 +42,7 @@ src/
 ├── dev/                 # Menu dev (hanya mode mock)
 ├── features/            # Logika domain murni (.ts): derive, history, activation, push routing, content (Firestore)
 ├── ui/                  # Atomic Design — lihat src/ui/ARCHITECTURE.md
-│   ├── *.tsx · domain/  # Atoms
+│   ├── atoms/           # Atoms (satu atom per file)
 │   ├── molecules/ · organisms/ · templates/ · layout/ (kontrak jarak layar)
 ├── hooks/ · theme/ · utils/ · services/ · context/
 scripts/                 # smoke-mock, contract-check, demo-admin
@@ -57,8 +57,8 @@ Komponen di `src/ui/` dibagi per layer. Aturan lengkap, daftar komponen, dan kon
 
 | Layer | Isi | Contoh |
 |---|---|---|
-| **Atoms** | Elemen dasar bergaya `theme`. | `Text`, `Button`, `Icon`, `Card`, `TextInput`, `Skeleton`, `BillerLogo` |
-| **Molecules** | Gabungan atom + interaksi lokal ringan, tanpa fetch. | `KeyValueRow`, `NoticeCard`, `StickyActionBar`, `MandateListCard`, `ShortfallCard` |
+| **Atoms** | Elemen dasar bergaya `theme`, satu per file di `src/ui/atoms/`. | `Text`, `Button`, `Icon`, `Card`, `Radio`, `Skeleton`, `BillerLogo` |
+| **Molecules** | Gabungan atom + interaksi lokal ringan, tanpa fetch. | `TextInput`, `KeyValueRow`, `NoticeCard`, `StickyActionBar`, `MandateListCard`, `ShortfallCard` |
 | **Organisms** | Blok fungsional: daftar `FlatList`, keadaan query, sheet yang memanggil mutasi. | `QueryContent`, `TransactionList`, `AttentionCarousel`, `MandateNotices`, `LoginForm` |
 | **Templates** | Kerangka layar saja: safe area, slot header/footer/floating, scroll, keyboard, pelindung privasi. | `ScreenTemplate`, `SurfacePanel`, `PrivacyShield` |
 | **Screens** | `app/**`: query/mutasi, state lokal, navigasi, memetakan DTO ke props. | `app/subsync/[mandateId].tsx` |
@@ -283,6 +283,12 @@ npm run typecheck
 
 ```bash
 npm run smoke:mock
+```
+
+`check:tokens` memastikan warna dan font di `app/` dan `src/` memakai token dari `src/theme/tokens.ts` (tanpa hex, `rgba()`, atau nama font langsung):
+
+```bash
+npm run check:tokens
 ```
 
 `contract:check` login ke BE sebagai Dimas dan mencetak item `be-spec/BE-xx` mana yang sudah tersedia (`--strict` = exit 1 bila ada yang belum):

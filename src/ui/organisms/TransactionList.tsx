@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
 import { FlatList, StyleSheet, View, type RefreshControlProps } from 'react-native';
 import { palette, space } from '../../theme';
-import { Card } from '../Card';
-import { Text } from '../Text';
+import { Card } from '../atoms/Card';
+import { Text } from '../atoms/Text';
 import { TransactionItem, type TransactionItemProps } from '../molecules/TransactionItem';
 import { useScreenLayout } from '../layout/ScreenLayoutContext';
 import { QueryStateView, queryPhase, type QueryEmpty, type QueryLike } from './QueryContent';

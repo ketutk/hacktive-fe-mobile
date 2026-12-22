@@ -1,7 +1,7 @@
 import { StyleSheet, View, type DimensionValue } from 'react-native';
 import { radius, space } from '../../theme';
-import { Card } from '../Card';
-import { Skeleton } from '../Feedback';
+import { Card } from '../atoms/Card';
+import { Skeleton } from '../atoms/Skeleton';
 
 export type SkeletonVariant = 'media' | 'notification' | 'blocks';
 
