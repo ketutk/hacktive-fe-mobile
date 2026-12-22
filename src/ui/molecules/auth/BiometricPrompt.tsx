@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Modal, StyleSheet, View } from 'react-native';
-import { motion, palette, radius } from '../../../theme';
+import { alpha, motion, palette, radius } from '../../../theme';
 import { Icon } from '../../atoms/Icon';
 import { Text } from '../../atoms/Text';
 
@@ -50,6 +50,6 @@ export function BiometricPrompt({ state, label = 'Face ID', message }: { state: 
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(14,14,14,0.25)' },
-  hud: { width: 168, minHeight: 168, borderRadius: radius.dialog, backgroundColor: 'rgba(14,14,14,0.86)', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 16 },
+  fill: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: alpha.ink25 },
+  hud: { width: 168, minHeight: 168, borderRadius: radius.dialog, backgroundColor: alpha.ink86, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 16 },
 });

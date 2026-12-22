@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import { Decimal } from 'decimal.js';
 import type { CalendarView } from '../../../data/types';
-import { fontFamily, gradients, palette, radius } from '../../../theme';
+import { alpha, fontFamily, gradients, palette, radius } from '../../../theme';
 import { Icon } from '../../atoms/Icon';
 import { MoneyText } from '../../atoms/MoneyText';
 import { Skeleton } from '../../atoms/Skeleton';
@@ -30,7 +30,7 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
 
   return (
     <LinearGradient {...gradients.account} style={styles.card}>
-      <DecorCircle size={200} color="rgba(255,255,255,0.15)" style={styles.circle} />
+      <DecorCircle size={200} color={alpha.white15} style={styles.circle} />
       <Text variant="bodySm">{loading ? 'Estimasi tagihan bulan ini' : `Estimasi tagihan ${monthName}`}</Text>
       {loading ? (
         <>
@@ -75,8 +75,8 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, padding: 20, overflow: 'hidden' },
   circle: { right: -60, top: -50 },
-  track: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.45)', marginTop: 14, overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: alpha.white45, marginTop: 14, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: palette.brandInk },
-  funding: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14, backgroundColor: 'rgba(255,255,255,0.65)', borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 12 },
+  funding: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14, backgroundColor: alpha.white65, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 12 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

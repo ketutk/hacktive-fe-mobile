@@ -224,7 +224,7 @@ function BioOrb({ state, icon }: { state: 'idle' | 'scanning' | 'success' | 'fai
   }, [state, pulse]);
 
   const outer = state === 'failed' ? palette.dangerBg : state === 'success' ? palette.successBg : palette.teal100;
-  const inner = state === 'failed' ? '#F9D4D5' : state === 'success' ? '#C9ECDA' : '#B5E6E1';
+  const inner = state === 'failed' ? palette.dangerSoft : state === 'success' ? palette.successSoft : palette.teal200;
   return (
     <Animated.View style={[styles.orbOuter, { backgroundColor: outer, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }]}>
       <View style={[styles.orbInner, { backgroundColor: inner }]}>

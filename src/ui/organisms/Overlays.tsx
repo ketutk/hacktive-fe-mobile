@@ -1,12 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { palette, radius, shadow } from '../../theme';
+import { alpha, palette, radius, shadow } from '../../theme';
 import { Button, type ButtonVariant } from '../atoms/Button';
 import { Text } from '../atoms/Text';
 
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
-const OVERLAY = 'rgba(14,14,14,0.4)';
+const OVERLAY = alpha.ink40;
 
 /** Bottom sheet (Design System §4.10): radius atas 28, handle 36×4, overlay 40%, masuk 280ms. */
 export function BottomSheet({

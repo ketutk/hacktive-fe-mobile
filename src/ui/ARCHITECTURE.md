@@ -23,9 +23,11 @@ organisms → molecules, atoms · molecules → molecules, atoms. Tidak ada impo
 - Di dalam `src/ui`, impor langsung ke file (`../molecules/Banner`), bukan ke barrel, supaya tidak ada siklus.
 - Di `app/`, setiap komponen diimpor dari barrel lapisannya: `src/ui/atoms`, `src/ui/molecules`, `src/ui/organisms`,
   `src/ui/templates`. `src/ui/index.ts` tetap mengekspor semua lapisan.
-- Warna dan font memakai token `theme` (`palette`, `statusTones`, `fontFamily`), bukan nama font atau hex literal.
-  Pengecualian: tint yang belum punya token (`#FFF1E3` di `ActivationErrorCard`, tint ikon di `ConfirmMandateSheet`)
-  dan isi HTML peta Leaflet (`BranchMapDom`).
+- Warna dan font memakai token `theme` (`palette`, `statusTones`, `alpha`, `fontFamily`), tanpa pengecualian:
+  tidak ada hex, `rgba()`, atau nama font literal di luar `src/theme`. Warna transparan (scrim, lapisan putih di atas
+  gradien) memakai `alpha.*`. HTML yang dibangun di kode (struk PDF, pin peta Leaflet) juga mengisi warnanya dari token.
+  File di luar `src/ui` dan komponen `'use dom'` mengimpor `theme/tokens` langsung (tanpa barrel yang ikut memuat font).
+  Dijaga oleh `npm run check:tokens`.
 - Kontrak jarak isi (`useScreenLayout`) ada di `src/ui/layout/ScreenLayoutContext.ts`: dipasang `ScreenTemplate`,
   dibaca organism daftar, sehingga organism tidak perlu mengimpor template.
 
@@ -57,6 +59,10 @@ Keputusan K-A (molekul/organism lama dibiarkan di file atom) dicabut:
     `SummaryCard`).
 - Nama font literal (`'PlusJakartaSans_…'`) di atom, molecule, dan organism diganti `fontFamily.*`. Hex yang sama
   persis dengan token diganti token (`statusTones.*.fg`, `palette.orange400`/`orange700`, `palette.gray900`).
+- Warna yang tersisa diberi token baru, nilainya sama persis: `palette.peach200` (pill galat koneksi),
+  `palette.dangerSoft`/`successSoft`/`teal200` (lingkar dalam ikon verifikasi), dan grup `alpha` untuk warna
+  transparan (`ink25/40/80/86`, `white15/45/65/70/90`, `surfaceDark92`). Struk PDF (`receipt-share.ts`) dan pin peta
+  (`BranchMapDom`) juga memakai token. `npm run check:tokens` gagal bila ada literal baru.
 
 ## Komponen baru
 
