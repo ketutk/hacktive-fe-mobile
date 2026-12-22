@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LoginBanner } from '../../../features/content/types';
 import { space } from '../../../theme';
 import { LoginHero } from '../../molecules/auth/LoginHero';
-import { LoginPromoHero } from '../../molecules/auth/LoginPromoHero';
 import { PagerDots } from '../../atoms/PagerDots';
 
 /** Tinggi baris titik; dipakai juga sebagai pengganjal saat hanya ada 1 banner, supaya tata letak tetap. */
@@ -18,8 +17,8 @@ export interface LoginPromoCarouselProps {
 }
 
 /**
- * Organism · carousel promo layar Login (M-01). Pager horizontal berisi `LoginHero` (atau `LoginPromoHero` bila
- * banner membawa `design`) plus `PagerDots` yang jumlah dan posisinya mengikuti data. Geser manual saja (tidak bergeser otomatis, demi aksesibilitas);
+ * Organism · carousel promo layar Login (M-01). Pager horizontal berisi `LoginHero` plus `PagerDots`
+ * yang jumlah dan posisinya mengikuti data. Geser manual saja (tidak bergeser otomatis, demi aksesibilitas);
  * dengan 1 banner tidak bisa digeser dan titik disembunyikan.
  */
 export function LoginPromoCarousel({ banners, fallbackPeriodLabel }: LoginPromoCarouselProps) {
@@ -65,10 +64,19 @@ export function LoginPromoCarousel({ banners, fallbackPeriodLabel }: LoginPromoC
         onScroll={onScroll}
         scrollEventThrottle={32}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item }) => {
-          const hero = { periodLabel: item.periodLabel ?? fallbackPeriodLabel, title: item.title, subtitle: item.subtitle, topInset, style: styles.fill };
-          return <View style={{ width }}>{item.design ? <LoginPromoHero {...hero} design={item.design} width={width} /> : <LoginHero {...hero} />}</View>;
-        }}
+        renderItem={({ item }) => (
+          <View style={{ width }}>
+            <LoginHero
+              design={item.design}
+              width={width}
+              periodLabel={item.periodLabel ?? fallbackPeriodLabel}
+              title={item.title}
+              subtitle={item.subtitle}
+              topInset={topInset}
+              style={styles.fill}
+            />
+          </View>
+        )}
       />
       <View style={styles.dots}>{multiple ? <PagerDots count={banners.length} index={index} /> : <View style={styles.dotSpacer} />}</View>
     </View>

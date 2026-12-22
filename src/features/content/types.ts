@@ -29,7 +29,7 @@ export interface LoginBanner {
   subtitle: string;
   /** Kosong = label periode dihitung dari tanggal seperti sebelumnya. */
   periodLabel?: string;
-  /** Kosong = desain bawaan (latar lime, tanpa gambar). */
+  /** Kosong = desain bawaan (latar lime, foto wondr). */
   design?: PromoDesign;
 }
 

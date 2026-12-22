@@ -106,7 +106,7 @@ function validId(id: unknown): id is string {
   return typeof id === 'string' && id.length > 0 && id.length <= 128;
 }
 
-/** Judul dibatasi jumlah barisnya supaya tinggi hero stabil antar slide; desain bergambar memakai huruf lebih kecil. */
+/** Judul dibatasi jumlah barisnya supaya tinggi hero stabil antar slide. Bawaan tetap 2 baris supaya terbaca APK lama. */
 export const BANNER_TITLE_LINES = { default: 2, promo: 3 } as const;
 
 /** Kosong atau `default` = desain bawaan. Nama lain harus dikenal aplikasi ini. */
