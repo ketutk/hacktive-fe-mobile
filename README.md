@@ -205,7 +205,7 @@ bebas (Auto-ID boleh).
 | `help_contacts` | `label` (≤ 40), `type` (`phone` / `email`), `value` (telepon: angka, spasi, `+`, 5–15 digit; email: domain `bni.co.id`), `hours` (≤ 40, opsional) | 5 |
 | `help_locations` | `type` (`branch` / `atm`), `name` (≤ 60), `address` (≤ 160), `position` (**geopoint**, harus di wilayah Indonesia), `hours` (≤ 40, opsional) | 20 |
 
-**Desain banner login.** `design` memilih tampilan yang sudah ada di aplikasi: `default` atau kosong = latar lime tanpa gambar,
+**Desain banner login.** `design` memilih tampilan yang sudah ada di aplikasi: `default` atau kosong = latar lime dengan foto wondr,
 `travel` = latar peach dengan gambar promo perjalanan, `kuliner` = latar ungu muda dengan gambar promo kuliner. Judul
 `travel` dan `kuliner` boleh 3 baris. Nominal promo tertulis di dalam gambar, jadi teks di Firestore harus cocok dengan
 gambarnya, dan isi `endAt` supaya promo berhenti sendiri. Gambar baru butuh rilis baru: tambah nama di `PROMO_DESIGNS`
