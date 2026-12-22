@@ -16,6 +16,8 @@ export interface MapPin {
 export interface BranchMapDomProps {
   pins: MapPin[];
   selectedId: string | null;
+  user: { latitude: number; longitude: number; color: string } | null;
+  fitUser: boolean;
   /** Alamat gambar peta, mis. `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. */
   tileUrl: string;
   onSelect: (id: string) => Promise<void>;
@@ -24,6 +26,9 @@ export interface BranchMapDomProps {
 }
 
 const SELECT_ZOOM = 15;
+/** Dengan posisi pengguna, peta memperlihatkan pengguna dan beberapa pin terdekat (pin sudah urut jarak). */
+const NEAREST_SHOWN = 3;
+const USER_PANE = 'user';
 
 /** Ikon SVG sendiri: gambar pin bawaan Leaflet memakai path relatif yang tidak ikut ter-bundle. */
 function pinIcon(color: string, selected: boolean): L.DivIcon {
@@ -39,7 +44,7 @@ function pinIcon(color: string, selected: boolean): L.DivIcon {
  * Peta Leaflet (DOM component Expo, berjalan di dalam WebView). Hanya menerima koordinat, id, dan warna:
  * teks dari Firestore tidak dikirim ke sini, jadi tidak pernah dirender sebagai HTML.
  */
-export default function BranchMapDom({ pins, selectedId, tileUrl, onSelect, onAttribution }: BranchMapDomProps) {
+export default function BranchMapDom({ pins, selectedId, user, fitUser, tileUrl, onSelect, onAttribution }: BranchMapDomProps) {
   const host = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const markers = useRef(new Map<string, { marker: L.Marker; color: string }>());
@@ -54,6 +59,10 @@ export default function BranchMapDom({ pins, selectedId, tileUrl, onSelect, onAt
     const m = L.map(host.current, { zoomControl: false }).setView([-2.5, 118], 4);
     L.control.zoom({ position: 'topright', zoomInTitle: 'Perbesar', zoomOutTitle: 'Perkecil' }).addTo(m);
     m.attributionControl.setPrefix(false);
+    // Titik posisi pengguna di atas pin (pane pin = 600), supaya tidak tertutup saat berdekatan.
+    const userPane = m.createPane(USER_PANE);
+    userPane.style.zIndex = '620';
+    userPane.style.pointerEvents = 'none';
     let loaded = false;
     L.tileLayer(tileUrl, { maxZoom: 19, attribution: '<a href="#" data-osm>© OpenStreetMap contributors</a>' })
       .on('tileload', () => {
@@ -83,6 +92,7 @@ export default function BranchMapDom({ pins, selectedId, tileUrl, onSelect, onAt
 
   // Props datang sebagai JSON baru di tiap render native, jadi isinya yang dibandingkan, bukan referensinya.
   const pinsKey = JSON.stringify(pins);
+  const userKey = JSON.stringify(user);
   useEffect(() => {
     if (!map) return;
     const list = JSON.parse(pinsKey) as MapPin[];
@@ -94,8 +104,17 @@ export default function BranchMapDom({ pins, selectedId, tileUrl, onSelect, onAt
         .addTo(map);
       markers.current.set(p.id, { marker, color: p.color });
     }
-    if (list.length > 0) map.fitBounds(L.latLngBounds(list.map((p) => [p.latitude, p.longitude])), { padding: [36, 44], maxZoom: SELECT_ZOOM, animate: false });
-  }, [map, pinsKey]);
+    const me = JSON.parse(userKey) as BranchMapDomProps['user'];
+    const dot = me
+      ? L.circleMarker([me.latitude, me.longitude], { pane: USER_PANE, radius: 8, color: '#fff', weight: 3, fillColor: me.color, fillOpacity: 1, interactive: false }).addTo(map)
+      : null;
+    const shown: L.LatLngTuple[] = (me && fitUser ? list.slice(0, NEAREST_SHOWN) : list).map((p) => [p.latitude, p.longitude]);
+    if (me && fitUser) shown.push([me.latitude, me.longitude]);
+    if (shown.length > 0) map.fitBounds(L.latLngBounds(shown), { padding: [36, 44], maxZoom: SELECT_ZOOM, animate: false });
+    return () => {
+      dot?.remove();
+    };
+  }, [map, pinsKey, userKey, fitUser]);
 
   useEffect(() => {
     if (!map) return;
@@ -109,7 +128,7 @@ export default function BranchMapDom({ pins, selectedId, tileUrl, onSelect, onAt
       const zoom = Math.max(map.getZoom(), SELECT_ZOOM);
       map.setView(marker.getLatLng(), zoom, { animate: zoom === map.getZoom() });
     });
-  }, [map, pinsKey, selectedId]);
+  }, [map, pinsKey, userKey, fitUser, selectedId]);
 
   return (
     <>

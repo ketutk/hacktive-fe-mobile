@@ -15,6 +15,7 @@ import { tokenStorage } from '../src/services/token-storage';
 import * as SecureStore from 'expo-secure-store';
 import { contactHref, normalizeEmail, normalizePhone, parseBanner, parseContact, parseFaq, parseLocation, toDateValue } from '../src/features/content/validate';
 import { parseContent } from '../src/features/content/select';
+import { locateUser, type LocationApi } from '../src/features/content/locate';
 import { DEFAULT_CONTENT } from '../src/features/content/defaults';
 import { SAMPLE_LOCATIONS } from '../src/features/content/sample-locations';
 import { distanceMeters, formatDistance, isOutOfCoverage, nearbyLocations, routeHref } from '../src/features/content/nearby';
@@ -317,6 +318,29 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
     'https://maps.apple.com/?daddr=-6.2,106.8',
     'geo:-6.2,106.8?q=-6.2,106.8(KCU%20A%26B%20%28Pusat%29)',
   ]);
+
+  const here = { latitude: -6.2, longitude: 106.8, accuracy: 20 };
+  const loc = (over: Partial<LocationApi> = {}): LocationApi => ({
+    requestPermission: async () => ({ granted: true, canAskAgain: true }),
+    servicesEnabled: async () => true,
+    lastKnown: async () => null,
+    current: async () => here,
+    ...over,
+  });
+  const never = () => new Promise<never>(() => {});
+  let asked = 0;
+  eq('posisi: berhasil, hanya lintang dan bujur', await locateUser(loc()), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 } });
+  eq('posisi: terakhir diketahui dipakai lebih dulu', await locateUser(loc({ lastKnown: async () => ({ latitude: -7, longitude: 110 }), current: never })), { status: 'ok', position: { latitude: -7, longitude: 110 } });
+  eq('posisi: ditolak / ditolak permanen, GPS tidak disentuh', [
+    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: true }), current: async () => (asked++, here) })),
+    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: false }), current: async () => (asked++, here) })),
+    asked,
+  ], [{ status: 'denied', canAskAgain: true }, { status: 'denied', canAskAgain: false }, 0]);
+  eq('posisi: GPS mati, lambat, error', [
+    (await locateUser(loc({ servicesEnabled: async () => false }))).status,
+    (await locateUser(loc({ current: never }), 20)).status,
+    (await locateUser(loc({ current: async () => { throw new Error('x'); } }))).status,
+  ], ['off', 'failed', 'failed']);
 
   eq('konten aktif: matriks env', [
     resolveRemoteContentEnabled(undefined, false, true),

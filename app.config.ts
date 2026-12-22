@@ -43,6 +43,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-local-authentication',
     'expo-sharing',
+    // Cabang & ATM terdekat: hanya izin saat aplikasi dipakai, diminta setelah tombol "Gunakan lokasi saya" diketuk.
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: 'Lokasimu dipakai untuk mengurutkan cabang dan ATM BNI dari yang terdekat. Lokasi tidak disimpan.',
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        locationFullAccuracyPermission: false,
+        motionUsagePermission: false,
+      },
+    ],
     // I-12: izin POST_NOTIFICATIONS (Android 13+) dan konfigurasi push. FCM butuh google-services.json.
     'expo-notifications',
     [

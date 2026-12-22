@@ -66,6 +66,7 @@ import {
   Image as ImageIcon,
   Banknote,
   Landmark,
+  LocateFixed,
   MapPin,
   Navigation,
 } from 'lucide-react-native';
@@ -145,6 +146,7 @@ const ICONS = {
   bank: Landmark,
   atm: Banknote,
   route: Navigation,
+  locate: LocateFixed,
 } satisfies Record<string, LucideLike>;
 
 export type IconName = keyof typeof ICONS;

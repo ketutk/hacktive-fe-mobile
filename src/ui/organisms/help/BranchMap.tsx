@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
-import type { HelpLocation } from '../../../features/content/types';
+import type { GeoPosition, HelpLocation } from '../../../features/content/types';
 import { palette, radius, SCREEN_PADDING, space } from '../../../theme';
 import BranchMapDom from './BranchMapDom';
 
@@ -11,6 +11,10 @@ const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 export interface BranchMapProps {
   locations: HelpLocation[];
   selectedId: string | null;
+  /** Titik posisi pengguna, atau `null` bila belum diketahui. */
+  userPosition: GeoPosition | null;
+  /** Ikutkan posisi pengguna dalam tampilan awal; `false` bila ia jauh dari semua lokasi. */
+  fitUser: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -18,7 +22,7 @@ export interface BranchMapProps {
  * Organism · peta cabang dan ATM. Pelengkap `LocationList`: semua informasi dan aksi ada di daftar, jadi peta
  * disembunyikan dari pembaca layar dan layar tetap berfungsi bila gambarnya gagal dimuat.
  */
-export function BranchMap({ locations, selectedId, onSelect }: BranchMapProps) {
+export function BranchMap({ locations, selectedId, userPosition, fitUser, onSelect }: BranchMapProps) {
   const { height } = useWindowDimensions();
   const pins = useMemo(
     () => locations.map((l) => ({ id: l.id, ...l.position, color: l.type === 'branch' ? palette.teal700 : palette.orange700 })),
@@ -29,6 +33,8 @@ export function BranchMap({ locations, selectedId, onSelect }: BranchMapProps) {
       <BranchMapDom
         pins={pins}
         selectedId={selectedId}
+        user={userPosition ? { ...userPosition, color: palette.info } : null}
+        fitUser={fitUser}
         tileUrl={TILE_URL}
         onSelect={async (id) => onSelect(id)}
         onAttribution={async () => {

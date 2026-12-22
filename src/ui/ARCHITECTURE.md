@@ -99,7 +99,8 @@ menggantikan 7 helper lokal termasuk di `ConfirmMandateSheet` dan `ActivationErr
 (union `normal` | `failing`), `ShortfallCard`, `AmountHistoryChart`, `BillerHeader`, `InquiryResultCard`,
 `FeeSummaryCard`, `ReminderSummaryRow`.
 Konten jarak jauh: `help/FaqItem` (pertanyaan + jawaban yang bisa dibuka, `accessibilityState.expanded`),
-`help/LocationItem` (kartu cabang/ATM: jenis, alamat, jam, jarak opsional, tombol rute).
+`help/LocationItem` (kartu cabang/ATM: jenis, alamat, jam, jarak opsional, tombol rute),
+`help/NearbyPrompt` (tombol "Gunakan lokasi saya" dan penjelasan hasilnya; izin diminta oleh layar setelah diketuk).
 `auth/LoginHero` kini membatasi judul dan subjudul 2 baris dan menerima `style` (dipakai carousel) serta `topInset`
 (safe-area atas dibaca `LoginPromoCarousel`, bukan oleh molecule).
 Audit 22 Des (diekstrak dari layar): `HintCard`, `home/QrisButton`, `auth/QuickActionRow`, `subsync/MandateInfoCard`,
