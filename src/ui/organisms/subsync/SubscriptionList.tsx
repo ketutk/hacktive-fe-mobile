@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { palette } from '../../../theme';
-import { FilterChips, type FilterOption } from '../../Chip';
+import { FilterChips, type FilterOption } from '../../molecules/FilterChips';
 import { SkeletonRows } from '../../molecules/SkeletonRows';
 import { MandateListCard, type MandateRowItem } from '../../molecules/subsync/MandateListCard';
-import { SectionHeader } from '../../SectionHeader';
+import { SectionHeader } from '../../molecules/SectionHeader';
 import { Text } from '../../Text';
 
 export interface SubscriptionListProps<T extends string> {

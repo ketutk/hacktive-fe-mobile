@@ -2,9 +2,11 @@ import { StyleSheet, View } from 'react-native';
 import { palette, radius, shadow } from '../../../theme';
 import { Icon, type IconName } from '../../Icon';
 import { Text } from '../../Text';
+import type { ActivationErrorKind } from '../../../features/subsync/activation-form';
 import { KeyValueRow } from '../KeyValueRow';
 
-export type ActivationErrorKind = 'timeout' | 'duplicate';
+/** Didefinisikan bersama state form aktivasi; diekspor ulang agar pemakai UI tetap bisa mengimpornya dari sini. */
+export type { ActivationErrorKind };
 
 const SPEC: Record<ActivationErrorKind, { pill: string; icon: IconName; accent: string; pillBg: string; pillFg: string; code: string; status: string }> = {
   // M-17 · Figma 16-11608

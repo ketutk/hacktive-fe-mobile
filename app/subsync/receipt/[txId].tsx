@@ -1,18 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { maskAccount } from '../../../src/features/subsync/derive';
+import { shortAccountLabel } from '../../../src/features/subsync/derive';
 import { failureLabel, mandateNumberOf, receiptHeadline, receiptNumber, txDateTime } from '../../../src/features/subsync/history';
 import { useMandateDetail, useReceipt } from '../../../src/hooks/queries';
 import { ShareUnsupportedError, copyReceipt, downloadPdf, saveReceiptImage, shareToWhatsApp, type ReceiptContent } from '../../../src/services/receipt-share';
 import { radius, statusTones } from '../../../src/theme';
-import { AppBar, Button, Skeleton, useToast } from '../../../src/ui';
-import { QueryStateView, queryPhase } from '../../../src/ui/organisms/QueryContent';
-import { ReceiptCard } from '../../../src/ui/organisms/subsync/ReceiptCard';
-import { ReceiptShareSheet } from '../../../src/ui/organisms/subsync/ReceiptShareSheet';
+import { Button, Skeleton } from '../../../src/ui';
+import { AppBar, queryPhase, QueryStateView, ReceiptCard, ReceiptShareSheet, useToast } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';
 import { errorMessage } from '../../../src/utils/errors';
-import { formatAccountType } from '../../../src/utils/format';
 import { formatRp } from '../../../src/utils/money';
 
 /**
@@ -35,7 +32,7 @@ export default function ReceiptScreen() {
     if (!r) return null;
     const head = receiptHeadline(r);
     const ok = r.status === 'SUCCESS';
-    const account = `${formatAccountType(r.accountType ?? 'BNI').replace(/^BNI /, '')}${r.accountNumber ? ` ${maskAccount(r.accountNumber)}` : ''}`;
+    const account = shortAccountLabel(r.accountType ?? 'BNI', r.accountNumber || undefined);
     return {
       title: 'Bukti Transaksi',
       ok,

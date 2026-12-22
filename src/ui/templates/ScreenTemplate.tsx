@@ -1,8 +1,11 @@
-import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type RefreshControlProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCREEN_PADDING, palette, space } from '../../theme';
+import { ScreenLayoutContext, type ScreenLayout } from '../layout/ScreenLayoutContext';
 import { PrivacyShield } from './PrivacyShield';
+
+export { useScreenLayout, type ScreenLayout } from '../layout/ScreenLayoutContext';
 
 export type ScreenEdge = 'top' | 'bottom';
 
@@ -60,23 +63,9 @@ export interface ScreenTemplateProps {
   children: ReactNode;
 }
 
-/** Jarak standar isi layar, dibagikan ke organism daftar (mode `static`). */
-export interface ScreenLayout {
-  horizontal: number;
-  top: number;
-  bottom: number;
-  gap: number;
-}
-
 /** Ruang di ujung konten untuk aksi mengambang: tinggi tombol 56 + jarak 16 dari dasar + 44 napas. */
 export const FLOATING_CLEARANCE = 116;
 const FLOATING_OFFSET = space[4];
-
-const DEFAULT_LAYOUT: ScreenLayout = { horizontal: SCREEN_PADDING, top: 0, bottom: space[6], gap: space[4] };
-const LayoutCtx = createContext<ScreenLayout>(DEFAULT_LAYOUT);
-
-/** Dibaca organism daftar agar padding FlatList sama dengan layar `scroll`. */
-export const useScreenLayout = () => useContext(LayoutCtx);
 
 /**
  * Template · kerangka layar standar: safe-area, slot header/subHeader/footer, container scroll,
@@ -136,7 +125,7 @@ export function ScreenTemplate({
   const footerSlot = footer ? <View style={{ paddingBottom: safeBottom, backgroundColor: footerBackground ?? background }}>{footer}</View> : null;
 
   return (
-    <LayoutCtx.Provider value={layout}>
+    <ScreenLayoutContext.Provider value={layout}>
       <View style={[styles.root, { paddingTop: top, backgroundColor: background }]} testID={testID}>
         {backdrop ? (
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -164,7 +153,7 @@ export function ScreenTemplate({
         ) : null}
         {sensitive ? <PrivacyShield /> : null}
       </View>
-    </LayoutCtx.Provider>
+    </ScreenLayoutContext.Provider>
   );
 }
 

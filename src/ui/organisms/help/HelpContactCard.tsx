@@ -3,7 +3,7 @@ import type { HelpContact } from '../../../features/content/types';
 import { palette } from '../../../theme';
 import { Card } from '../../Card';
 import { Icon } from '../../Icon';
-import { ListItem } from '../../ListItem';
+import { ListItem } from '../../molecules/ListItem';
 
 export interface HelpContactCardProps {
   /** Kontak yang sudah lolos validasi: nomor/email sudah dinormalkan, domain email masuk daftar izin. */

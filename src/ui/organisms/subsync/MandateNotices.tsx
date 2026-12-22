@@ -1,10 +1,9 @@
 import { Decimal } from 'decimal.js';
 import type { MandateDetailDTO } from '../../../api/subscriptions.api';
-import { maskAccount } from '../../../features/subsync/derive';
+import { maskAccount, shortAccountLabel } from '../../../features/subsync/derive';
 import { failureLabel } from '../../../features/subsync/history';
 import type { MandateDetailState } from '../../../features/subsync/mandate-detail';
 import { formatDate } from '../../../utils/date';
-import { formatAccountType } from '../../../utils/format';
 import { formatPercent, formatRp } from '../../../utils/money';
 import { NoticeCard } from '../../molecules/NoticeCard';
 import { ShortfallCard } from '../../molecules/subsync/ShortfallCard';
@@ -44,7 +43,7 @@ export function MandateNotices({ mandate: m, state: s, onTopUp, onKeepHike, keep
         </NoticeCard>
         {s.lowFunds && s.balance !== undefined ? (
           <ShortfallCard
-            balanceLabel={`Saldo ${formatAccountType(m.account.accountType).replace(/^BNI /, '')} ${maskAccount(m.account.accountNumber)}`}
+            balanceLabel={`Saldo ${shortAccountLabel(m.account.accountType, m.account.accountNumber)}`}
             balance={formatRp(s.balance)}
             billLabel={`Tagihan ${m.billerName}`}
             bill={formatRp(s.total)}

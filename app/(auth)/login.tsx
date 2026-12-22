@@ -6,10 +6,9 @@ import { useDevMenu } from '../../src/dev/DevMenu';
 import { useRemoteContent } from '../../src/hooks/useRemoteContent';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { SCREEN_PADDING, motion, palette, space } from '../../src/theme';
-import { BiometricPrompt, Button, IconButton, Text, Tile, WondrLogo, useToast, type BiometricPromptState } from '../../src/ui';
-import { StickyActionBar } from '../../src/ui/molecules/StickyActionBar';
-import { BiometricFailSheet } from '../../src/ui/organisms/auth/BiometricFailSheet';
-import { LoginPromoCarousel } from '../../src/ui/organisms/auth/LoginPromoCarousel';
+import { Button, IconButton, Text, WondrLogo } from '../../src/ui';
+import { BiometricPrompt, type BiometricPromptState, QuickActionRow, StickyActionBar } from '../../src/ui/molecules';
+import { BiometricFailSheet, LoginPromoCarousel, useToast } from '../../src/ui/organisms';
 import { ScreenTemplate } from '../../src/ui/templates';
 import { errorMessage } from '../../src/utils/errors';
 import { getNow } from '../../src/utils/clock';
@@ -119,11 +118,7 @@ export default function LoginScreen() {
         </View>
       </Pressable>
 
-      <View style={styles.tiles}>
-        {QUICK_ACTIONS.map((a) => (
-          <Tile key={a.label} icon={a.icon} label={a.label} color={a.color} size={60} onPress={() => toast.show(`${a.label} tersedia setelah kamu masuk`, 'info')} />
-        ))}
-      </View>
+      <QuickActionRow actions={QUICK_ACTIONS} style={styles.tiles} onPress={(a) => toast.show(`${a.label} tersedia setelah kamu masuk`, 'info')} />
 
       <BiometricPrompt state={prompt} label={bioTitle} />
 
@@ -148,7 +143,7 @@ const styles = StyleSheet.create({
   logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 120 },
   logoCompact: { minHeight: 72 },
   logoScale: { transform: [{ scale: 0.65 }] },
-  tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SCREEN_PADDING + 4, marginBottom: space[4] },
+  tiles: { marginBottom: space[4] },
   version: { marginTop: space[2], marginBottom: space[2] },
   blob: { position: 'absolute', borderRadius: 999 },
   blobLime: { width: 220, height: 220, left: -110, bottom: -120, backgroundColor: palette.lime400 },

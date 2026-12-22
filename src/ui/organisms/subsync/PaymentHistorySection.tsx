@@ -7,7 +7,7 @@ import { formatRp } from '../../../utils/money';
 import { Button } from '../../Button';
 import { Card } from '../../Card';
 import { StatusChip } from '../../Chip';
-import { ListItem } from '../../ListItem';
+import { ListItem } from '../../molecules/ListItem';
 import { Text } from '../../Text';
 import { TimelineItem } from '../../molecules/TimelineItem';
 

@@ -8,9 +8,9 @@ import { CATEGORY_FILTERS } from '../../src/features/subsync/derive';
 import { useBillers, useMandates } from '../../src/hooks/queries';
 import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, space } from '../../src/theme';
-import { Card, TextInput, useToast } from '../../src/ui';
-import { BillerListItem, FilterChips, InlineHint } from '../../src/ui/molecules';
-import { AppBar, QueryContent } from '../../src/ui/organisms';
+import { TextInput } from '../../src/ui';
+import { BillerListCard, FilterChips, InlineHint } from '../../src/ui/molecules';
+import { AppBar, QueryContent, useToast } from '../../src/ui/organisms';
 import { ScreenTemplate } from '../../src/ui/templates';
 
 type Filter = (typeof CATEGORY_FILTERS)[number]['value'];
@@ -93,20 +93,17 @@ export default function CatalogScreen() {
       >
         {(list) => (
           <>
-            <Card elevated style={styles.card}>
-              {list.map((b, i) => (
-                <BillerListItem
-                  key={b.billerId}
-                  name={b.displayName}
-                  subtitle={billerSubtitle(b)}
-                  category={b.category}
-                  billerCode={b.billerCode}
-                  availability={b.status === 'MAINTENANCE' ? 'maintenance' : registered.has(b.billerId) ? 'registered' : 'available'}
-                  divider={i < list.length - 1}
-                  onPress={() => open(b)}
-                />
-              ))}
-            </Card>
+            <BillerListCard
+              items={list.map((b) => ({
+                key: b.billerId,
+                name: b.displayName,
+                subtitle: billerSubtitle(b),
+                category: b.category,
+                billerCode: b.billerCode,
+                availability: b.status === 'MAINTENANCE' ? 'maintenance' : registered.has(b.billerId) ? 'registered' : 'available',
+                onPress: () => open(b),
+              }))}
+            />
             {hasMaintenance ? <InlineHint>Layanan “Sedang perbaikan” tidak bisa didaftarkan untuk sementara.</InlineHint> : null}
           </>
         )}
@@ -118,6 +115,4 @@ export default function CatalogScreen() {
 const styles = StyleSheet.create({
   search: { gap: space[3] },
   searchInput: { paddingHorizontal: SCREEN_PADDING },
-  // Card bawaan padding 16; baris ListItem punya padding vertikal sendiri.
-  card: { paddingHorizontal: 14 },
 });

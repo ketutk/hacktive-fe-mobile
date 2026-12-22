@@ -6,6 +6,7 @@ import { categoryLabels, type CategoryKey, type StatusTone } from '../../theme';
 import type { CalendarView } from '../../data/types';
 import Decimal from 'decimal.js';
 import { DAYS_ID, MONTHS_ID_SHORT, diffDays, parseMonthKey, toDateKey, toWib } from '../../utils/date';
+import { formatAccountType } from '../../utils/format';
 
 export type CalendarItem = CalendarView['items'][number];
 
@@ -172,3 +173,15 @@ export function groupByWeek(items: CalendarItem[]): Array<{ key: string; label: 
 export function maskAccount(accountNumber: string): string {
   return `••${accountNumber.slice(-4)}`;
 }
+
+/**
+ * Label rekening ringkas: jenis rekening tanpa awalan "BNI " + nomor tersamar, mis. "Taplus Muda ••4321".
+ * Tanpa `accountNumber` (null/undefined) hanya jenisnya. Dipakai detail, aktivasi, sukses, struk, ringkasan.
+ */
+export function shortAccountLabel(accountType: string, accountNumber?: string | null): string {
+  const type = formatAccountType(accountType).replace(/^BNI /, '');
+  return accountNumber == null ? type : `${type} ${maskAccount(accountNumber)}`;
+}
+
+/** Toast untuk aksi "Top up" (dashboard & detail mandat): top up belum terhubung di versi demo. */
+export const TOP_UP_DEMO_MESSAGE = 'Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.';

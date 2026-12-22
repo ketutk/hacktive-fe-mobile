@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
 import { Button } from '../../Button';
 import type { IconName } from '../../Icon';
-import { BottomSheet } from '../../Overlays';
+import { BottomSheet } from '../Overlays';
 import { Text } from '../../Text';
 
 export interface BiometricFailSheetProps {

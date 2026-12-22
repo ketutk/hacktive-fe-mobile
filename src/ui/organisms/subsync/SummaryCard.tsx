@@ -8,9 +8,8 @@ import { MoneyText } from '../../domain/MoneyText';
 import { Skeleton } from '../../Feedback';
 import { Text } from '../../Text';
 import { MONTHS_ID, parseMonthKey, shiftMonth } from '../../../utils/date';
-import { formatAccountType } from '../../../utils/format';
 import { formatRp } from '../../../utils/money';
-import { maskAccount } from '../../../features/subsync/derive';
+import { shortAccountLabel } from '../../../features/subsync/derive';
 
 /** Kartu ringkasan gradien M-03: estimasi bulan ini, delta, progres dibayar, sumber dana. */
 export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: boolean }) {
@@ -56,7 +55,7 @@ export function SummaryCard({ data, loading }: { data?: CalendarView; loading?: 
           {funding ? (
             <View style={styles.funding}>
               <Text variant="caption" color={palette.gray900} numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'PlusJakartaSans_600SemiBold' }}>
-                {formatAccountType(funding.accountType).replace(/^BNI /, '')} {maskAccount(funding.accountNumber)} · {formatRp(funding.balance)}
+                {shortAccountLabel(funding.accountType, funding.accountNumber)} · {formatRp(funding.balance)}
               </Text>
               <View style={styles.status}>
                 <Icon name={funding.isSufficient ? 'checkCircle' : 'alertCircle'} size={16} color={funding.isSufficient ? palette.success : palette.dangerStrong} />

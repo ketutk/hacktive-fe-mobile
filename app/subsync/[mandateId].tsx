@@ -1,29 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { maskAccount } from '../../src/features/subsync/derive';
+import { shortAccountLabel, TOP_UP_DEMO_MESSAGE } from '../../src/features/subsync/derive';
 import { mandateNumberOf } from '../../src/features/subsync/history';
 import { deriveMandateDetail } from '../../src/features/subsync/mandate-detail';
 import { useAcknowledgePriceHike, useAccounts, useMandateDetail, usePreferences, useUpdateMandateStatus } from '../../src/hooks/queries';
 import { useLowFunds } from '../../src/hooks/useLowFunds';
 import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
-import { palette, statusTones } from '../../src/theme';
-import { AppBar, BottomSheet, Card, Icon, ListItem, useToast } from '../../src/ui';
-import { KeyValueRow } from '../../src/ui/molecules/KeyValueRow';
-import { SkeletonRows } from '../../src/ui/molecules/SkeletonRows';
-import { AmountHistoryChart } from '../../src/ui/molecules/subsync/AmountHistoryChart';
-import { MandateSummaryCard } from '../../src/ui/molecules/subsync/MandateSummaryCard';
-import { QueryStateView, queryPhase } from '../../src/ui/organisms/QueryContent';
-import { CancelMandateSheet, type CancelTarget } from '../../src/ui/organisms/subsync/CancelMandateSheet';
-import { MandateActionBar } from '../../src/ui/organisms/subsync/MandateActionBar';
-import { MandateNotices } from '../../src/ui/organisms/subsync/MandateNotices';
-import { PauseMandateDialog, type PauseTarget } from '../../src/ui/organisms/subsync/PauseMandateDialog';
-import { PaymentHistorySection } from '../../src/ui/organisms/subsync/PaymentHistorySection';
+import { palette } from '../../src/theme';
+import { AmountHistoryChart, MandateInfoCard, MandateSummaryCard, SkeletonRows } from '../../src/ui/molecules';
+import { AppBar, CancelMandateSheet, type CancelTarget, MandateActionBar, MandateMenuSheet, MandateNotices, PauseMandateDialog, type PauseTarget, PaymentHistorySection, queryPhase, QueryStateView, useToast } from '../../src/ui/organisms';
 import { ScreenTemplate } from '../../src/ui/templates';
 import { getNow } from '../../src/utils/clock';
 import { formatDate } from '../../src/utils/date';
 import { errorMessage } from '../../src/utils/errors';
-import { formatAccountType } from '../../src/utils/format';
 import { formatRp } from '../../src/utils/money';
 import { reminderLabel, toReminderChoice } from '../../src/utils/reminder';
 
@@ -77,12 +66,12 @@ export default function MandateDetailScreen() {
 
   const s = deriveMandateDetail(m, getNow(), (accId) => accounts.data?.find((a) => a.accountId === accId)?.balance, lowAlerts);
   const status = STATUS_CHIP[m.status];
-  const accountLabel = `${formatAccountType(m.account.accountType).replace(/^BNI /, '')} ${maskAccount(m.account.accountNumber)}`;
+  const accountLabel = shortAccountLabel(m.account.accountType, m.account.accountNumber);
   const reminder = prefs.data ? toReminderChoice(prefs.data.daysBefore, prefs.data.isEnabled) : null;
   const pauseTarget: PauseTarget = { mandateId: m.mandateId, name: m.billerName, amount: s.amount, nextDue: s.nextDue };
   const cancelTarget: CancelTarget = { mandateId: m.mandateId, name: m.billerName, brand: s.brand, amount: s.amount, nextDue: s.nextDue };
 
-  const topUp = () => toast.show('Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.', 'info');
+  const topUp = () => toast.show(TOP_UP_DEMO_MESSAGE, 'info');
   const openHistory = () => router.push({ pathname: '/subsync/history', params: { mandateId: String(m.mandateId) } });
   const openReceipt = (txId: number) => router.push({ pathname: '/subsync/receipt/[txId]', params: { txId: String(txId) } });
   const openSettings = () => router.push('/subsync/settings');
@@ -147,20 +136,16 @@ export default function MandateDetailScreen() {
 
       <MandateNotices mandate={m} state={s} onTopUp={topUp} onKeepHike={() => void keepHike()} keepHikePending={ack.isPending} />
 
-      <Card elevated style={{ paddingHorizontal: 16 }}>
-        <KeyValueRow variant="list" divider label="ID pelanggan" value={m.customerRefNumber} />
-        <KeyValueRow variant="list" divider label="Rekening sumber" value={accountLabel} />
-        <KeyValueRow variant="list" divider label="Pengingat" value={reminder ? reminderLabel(reminder) : '…'} onPress={openSettings} />
-        <KeyValueRow variant="list" divider label="Peringatan tarif naik" value={prefs.data ? (prefs.data.alertOnPriceHike ? 'Aktif' : 'Nonaktif') : '…'} onPress={openSettings} />
-        <KeyValueRow
-          variant="list"
-          divider
-          label="Mandat terverifikasi"
-          value={m.isBiometricVerified ? `Biometrik · ${formatDate(m.createdAt)}` : 'Belum'}
-          valueColor={m.isBiometricVerified ? statusTones.success.fg : undefined}
-        />
-        <KeyValueRow variant="list" label="No. mandat" value={mandateNumberOf(m)} />
-      </Card>
+      <MandateInfoCard
+        customerRef={m.customerRefNumber}
+        accountLabel={accountLabel}
+        reminder={reminder ? reminderLabel(reminder) : null}
+        priceHikeAlert={prefs.data ? prefs.data.alertOnPriceHike : null}
+        verifiedText={m.isBiometricVerified ? `Biometrik · ${formatDate(m.createdAt)}` : 'Belum'}
+        verified={m.isBiometricVerified}
+        mandateNumber={mandateNumberOf(m)}
+        onOpenSettings={openSettings}
+      />
 
       {s.showChart ? <AmountHistoryChart points={m.amountHistory ?? []} /> : null}
 
@@ -177,14 +162,15 @@ export default function MandateDetailScreen() {
       <PauseMandateDialog target={pause} onClose={() => setPause(null)} />
       <CancelMandateSheet target={cancel} onClose={() => setCancel(null)} />
 
-      <BottomSheet visible={menu} onClose={() => setMenu(false)}>
-        <View>
-          <ListItem title="Lihat riwayat pembayaran" left={<Icon name="receipt" />} chevron divider onPress={() => { setMenu(false); openHistory(); }} />
-          {m.status === 'ACTIVE' ? <ListItem title="Jeda langganan" left={<Icon name="clock" />} chevron divider onPress={() => { setMenu(false); setPause(pauseTarget); }} /> : null}
-          {m.status === 'PAUSED' ? <ListItem title="Lanjutkan langganan" left={<Icon name="repeat" />} chevron divider onPress={() => { setMenu(false); void resume(); }} /> : null}
-          {m.status !== 'TERMINATED' ? <ListItem title="Hentikan jadwal" left={<Icon name="calendarX" color={palette.dangerStrong} />} chevron divider={false} onPress={() => { setMenu(false); setCancel(cancelTarget); }} /> : null}
-        </View>
-      </BottomSheet>
+      <MandateMenuSheet
+        visible={menu}
+        onClose={() => setMenu(false)}
+        status={m.status}
+        onHistory={openHistory}
+        onPause={() => setPause(pauseTarget)}
+        onResume={() => void resume()}
+        onCancel={() => setCancel(cancelTarget)}
+      />
     </ScreenTemplate>
   );
 }

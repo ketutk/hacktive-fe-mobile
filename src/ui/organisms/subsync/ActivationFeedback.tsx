@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { errorCode, errorMessage, errorRequestId } from '../../../utils/errors';
-import { Banner } from '../../Feedback';
+import { Banner } from '../../molecules/Banner';
 import { Text } from '../../Text';
 import { ActivationErrorCard, type ActivationErrorKind } from '../../molecules/subsync/ActivationErrorCard';
 

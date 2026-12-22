@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Icon } from '../../Icon';
-import { ListItem } from '../../ListItem';
-import { BottomSheet } from '../../Overlays';
+import { ListItem } from '../../molecules/ListItem';
+import { BottomSheet } from '../Overlays';
 
 export interface ReceiptShareSheetProps {
   visible: boolean;

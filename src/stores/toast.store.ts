@@ -1,7 +1,7 @@
 /**
  * State toast global (Design System §4.13). Disimpan di Zustand agar bisa dipicu dari luar React
  * (mis. `QueryCache.onError` di `GlobalErrorBridge`) lewat `useToastStore.getState().show(...)`.
- * Tampilan + animasi tetap di `ToastProvider` (`src/ui/Toast.tsx`), yang hanya membaca store ini.
+ * Tampilan + animasi tetap di `ToastProvider` (`src/ui/organisms/Toast.tsx`), yang hanya membaca store ini.
  *
  * Jangan impor dari barrel `src/ui` atau komponen apa pun di sini: modul ini dipakai
  * `src/api/queryClient.ts` → `GlobalErrorBridge` sehingga impor UI akan membuat siklus.

@@ -7,9 +7,9 @@ import { useAuthStore } from '../../src/stores/auth.store';
 import { isMock } from '../../src/data';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { palette, space } from '../../src/theme';
-import { AppBar, Banner, Text, useToast } from '../../src/ui';
-import { LoginForm } from '../../src/ui/organisms/auth/LoginForm';
-import { ServerStatusBanner } from '../../src/ui/organisms/auth/ServerStatusBanner';
+import { Text } from '../../src/ui';
+import { Banner } from '../../src/ui/molecules';
+import { AppBar, LoginForm, ServerStatusBanner, useToast } from '../../src/ui/organisms';
 import { ScreenTemplate } from '../../src/ui/templates';
 import { errorCode, errorMessage } from '../../src/utils/errors';
 

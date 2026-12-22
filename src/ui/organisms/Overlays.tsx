@@ -1,9 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { palette, radius, shadow } from '../theme';
-import { Button, type ButtonVariant } from './Button';
-import { Text } from './Text';
+import { palette, radius, shadow } from '../../theme';
+import { Button, type ButtonVariant } from '../Button';
+import { Text } from '../Text';
 
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 const OVERLAY = 'rgba(14,14,14,0.4)';

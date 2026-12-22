@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useAuthStore } from '../../../stores/auth.store';
 import { palette } from '../../../theme';
-import { BottomSheet } from '../../Overlays';
+import { BottomSheet } from '../Overlays';
 import { Button } from '../../Button';
 import { Icon } from '../../Icon';
 import { Text } from '../../Text';

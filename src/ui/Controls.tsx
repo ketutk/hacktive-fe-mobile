@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { palette, radius } from '../theme';
+import { palette } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -45,32 +45,6 @@ export function Checkbox({ checked, onChange, label, style }: { checked: boolean
   );
 }
 
-/** Kartu radio untuk memilih rekening (Design System §4.9). Terpilih: border 2px ink + radio terisi. */
-export function RadioCard({
-  selected,
-  onPress,
-  children,
-  disabled,
-}: {
-  selected: boolean;
-  onPress: () => void;
-  children: React.ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected, disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.radioCard, selected && styles.radioCardOn, disabled && { opacity: 0.5 }]}
-    >
-      <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
-      <View style={{ flex: 1 }}>{children}</View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   toggle: { width: 51, height: 31, borderRadius: 16, justifyContent: 'center' },
   knob: {
@@ -88,9 +62,4 @@ const styles = StyleSheet.create({
   checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 4 },
   checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: palette.gray300, alignItems: 'center', justifyContent: 'center', marginTop: 2, backgroundColor: palette.white },
   checkboxOn: { backgroundColor: palette.gray900, borderColor: palette.gray900 },
-  radioCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.alert, borderWidth: 1.5, borderColor: palette.gray200, backgroundColor: palette.white },
-  radioCardOn: { borderWidth: 2, borderColor: palette.gray900, padding: 13.5 },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: palette.gray300, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: palette.gray900, backgroundColor: palette.gray900 },
-  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.white },
 });

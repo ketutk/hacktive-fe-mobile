@@ -8,14 +8,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../src/stores/auth.store';
 import { queryClient } from '../src/api/queryClient';
 import { PushBridge } from '../src/features/app/PushBridge';
-import { SessionExpiredSheet } from '../src/ui/organisms/app/SessionExpiredSheet';
+import { PushProvider, SessionExpiredSheet, ToastProvider } from '../src/ui/organisms';
 import { DevMenuProvider } from '../src/dev/DevMenu';
 import { PushDevActions } from '../src/dev/PushDevActions';
 import { useMockQuerySync } from '../src/hooks/queries';
 import { useAppStateFocus } from '../src/hooks/useScreenRefresh';
 import { biometricGate } from '../src/services/biometric-gate';
 import { palette, useAppFonts } from '../src/theme';
-import { PushProvider, ToastProvider } from '../src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 

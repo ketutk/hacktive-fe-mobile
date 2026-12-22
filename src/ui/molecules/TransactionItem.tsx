@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import type { StatusTone } from '../../theme';
 import { StatusChip } from '../Chip';
-import { ListItem } from '../ListItem';
+import { ListItem } from './ListItem';
 import { Text } from '../Text';
 import { BillerLogo } from '../domain/BillerLogo';
 

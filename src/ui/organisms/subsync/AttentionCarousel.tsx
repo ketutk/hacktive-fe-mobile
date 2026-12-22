@@ -2,9 +2,9 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { paymentFailed, type CalendarItem, type LowFundsAlert } from '../../../features/subsync/derive';
 import { formatDate } from '../../../utils/date';
 import { formatPercent, formatRp } from '../../../utils/money';
-import { AlertCard, type AlertAction, type AlertKind } from '../../domain/AlertCard';
-import { SectionHeader } from '../../SectionHeader';
-import { useScreenLayout } from '../../templates/ScreenTemplate';
+import { AlertCard, type AlertAction, type AlertKind } from '../../molecules/subsync/AlertCard';
+import { SectionHeader } from '../../molecules/SectionHeader';
+import { useScreenLayout } from '../../layout/ScreenLayoutContext';
 
 export interface AttentionCarouselProps {
   /** Peringatan saldo kurang (hasil `lowFundsAlerts`). */

@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { gradients, palette, radius } from '../../theme';
-import { Icon } from '../Icon';
-import { Text } from '../Text';
-import { MoneyText } from './MoneyText';
+import { gradients, palette, radius } from '../../../theme';
+import { Icon } from '../../Icon';
+import { Text } from '../../Text';
+import { MoneyText } from '../../domain/MoneyText';
 
 /** Kartu rekening gradien oranye dengan motif lingkaran (Design System §4.5). */
 export function AccountCard({

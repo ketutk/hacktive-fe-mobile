@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { palette, radius } from '../../theme';
 import { StatusChip } from '../Chip';
 import { Icon } from '../Icon';
-import { ListItem } from '../ListItem';
+import { ListItem } from './ListItem';
 import { BillerLogo } from '../domain/BillerLogo';
 
 /** `available`: bisa didaftarkan · `registered`: sudah punya mandat · `maintenance`: biller sedang perbaikan. */

@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { categoryColors, palette, radius, shadow, type CategoryKey } from '../../theme';
-import { DAYS_ID_SHORT } from '../../utils/date';
-import { Icon } from '../Icon';
-import { Text } from '../Text';
+import { categoryColors, palette, radius, shadow, type CategoryKey } from '../../../theme';
+import { DAYS_ID_SHORT } from '../../../utils/date';
+import { Icon } from '../../Icon';
+import { Text } from '../../Text';
 
 export interface CalendarDot {
   category: string;
