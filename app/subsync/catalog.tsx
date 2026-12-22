@@ -8,8 +8,7 @@ import { CATEGORY_FILTERS } from '../../src/features/subsync/derive';
 import { useBillers, useMandates } from '../../src/hooks/queries';
 import { useScreenRefresh } from '../../src/hooks/useScreenRefresh';
 import { SCREEN_PADDING, space } from '../../src/theme';
-import { TextInput } from '../../src/ui';
-import { BillerListCard, FilterChips, InlineHint } from '../../src/ui/molecules';
+import { BillerListCard, FilterChips, InlineHint, TextInput } from '../../src/ui/molecules';
 import { AppBar, QueryContent, useToast } from '../../src/ui/organisms';
 import { ScreenTemplate } from '../../src/ui/templates';
 

@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { categoryColors, palette, radius, shadow, type CategoryKey } from '../../../theme';
+import { categoryColors, type CategoryKey, fontFamily, palette, radius, shadow } from '../../../theme';
 import { DAYS_ID_SHORT } from '../../../utils/date';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 
 export interface CalendarDot {
   category: string;
@@ -68,7 +68,7 @@ export function CalendarGrid({
                 onPress={() => onSelect(day)}
               >
                 <View style={[styles.day, isSelected && { backgroundColor: palette.lime200 }, isToday && { backgroundColor: palette.brandInk }]}>
-                  <Text variant="body" color={isToday ? palette.white : palette.gray900} style={{ fontFamily: isToday || isSelected ? 'PlusJakartaSans_700Bold' : 'PlusJakartaSans_500Medium' }}>
+                  <Text variant="body" color={isToday ? palette.white : palette.gray900} style={{ fontFamily: isToday || isSelected ? fontFamily.bold : fontFamily.medium }}>
                     {day}
                   </Text>
                 </View>

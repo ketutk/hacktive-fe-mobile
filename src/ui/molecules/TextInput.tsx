@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, TextInput as RNTextInput, View, type TextInputProps as RNTextInputProps } from 'react-native';
-import { fontFamily, palette, radius, sizes } from '../theme';
-import { Icon } from './Icon';
-import { Text } from './Text';
-import { IconButton } from './Button';
+import { fontFamily, palette, radius, sizes } from '../../theme';
+import { Icon } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
+import { IconButton } from '../atoms/IconButton';
 
 export type InputState = 'default' | 'valid' | 'error';
 

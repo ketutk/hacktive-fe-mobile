@@ -71,7 +71,7 @@ import {
   Navigation,
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
-import { palette } from '../theme';
+import { palette } from '../../theme';
 
 type LucideLike = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../theme';
-import { Icon } from '../Icon';
-import { Text } from '../Text';
+import { Icon } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export interface SuccessHeroProps {
   /** Kosongkan bila layar menampilkan Banner sebagai pengganti judul (keadaan error). */

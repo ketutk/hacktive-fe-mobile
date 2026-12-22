@@ -1,7 +1,8 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SCREEN_PADDING, palette } from '../../../theme';
-import { DateChip } from '../../Chip';
-import { Text } from '../../Text';
+import { DateChip } from '../../atoms/DateChip';
+import { Text } from '../../atoms/Text';
+import { DecorCircle } from '../../atoms/DecorCircle';
 
 export interface LoginHeroProps {
   /** Label periode, mis. "1 Des – 31 Des". */
@@ -30,7 +31,7 @@ const TITLE_LINE_HEIGHT = 31;
 export function LoginHero({ periodLabel, title, subtitle, topInset = 0, style }: LoginHeroProps) {
   return (
     <View style={[styles.hero, { paddingTop: topInset + 40 }, style]}>
-      <View style={styles.circle} pointerEvents="none" />
+      <DecorCircle size={300} color={palette.lime300} style={styles.circle} />
       <DateChip label={periodLabel} />
       <Text variant="h1" style={styles.title} accessibilityRole="header" numberOfLines={MAX_LINES}>
         {title}
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 24,
     overflow: 'hidden',
   },
-  circle: { position: 'absolute', width: 300, height: 300, borderRadius: 150, right: -80, top: -30, backgroundColor: palette.lime300 },
+  circle: { right: -80, top: -30 },
   title: { marginTop: 18, fontSize: 24, lineHeight: TITLE_LINE_HEIGHT, minHeight: TITLE_LINE_HEIGHT * MAX_LINES },
   subtitle: { marginTop: 10 },
 });

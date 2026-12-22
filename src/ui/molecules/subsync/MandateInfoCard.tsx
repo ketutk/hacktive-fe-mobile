@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { statusTones } from '../../../theme';
-import { Card } from '../../Card';
+import { Card } from '../../atoms/Card';
 import { KeyValueRow } from '../KeyValueRow';
 
 export interface MandateInfoCardProps {

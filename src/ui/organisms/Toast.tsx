@@ -2,9 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToastStore, type ToastTone } from '../../stores/toast.store';
-import { palette, radius } from '../../theme';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { fontFamily, palette, radius } from '../../theme';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export type { ToastTone };
 
@@ -80,5 +80,5 @@ export function useToast(): ToastApi {
 const styles = StyleSheet.create({
   host: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: palette.brandInk, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: 18, maxWidth: '100%' },
-  msg: { flexShrink: 1, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  msg: { flexShrink: 1, fontFamily: fontFamily.semibold },
 });

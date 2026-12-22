@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { categoryColors, categoryLabels, palette, type CategoryKey } from '../../theme';
-import { Text } from '../Text';
+import { Text } from '../atoms/Text';
 
 export interface CategoryLegendProps {
   /** Kategori yang muncul di kalender bulan ini. Kosong = tidak dirender. */

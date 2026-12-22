@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
-import { SCREEN_PADDING, palette, radius, sizes } from '../../theme';
-import { Text } from '../Text';
+import { fontFamily, palette, radius, SCREEN_PADDING, sizes } from '../../theme';
+import { Text } from '../atoms/Text';
 
 export interface FilterOption<T extends string> {
   value: T;
@@ -38,7 +38,7 @@ export function FilterChips<T extends string>({
             hitSlop={{ top: 4, bottom: 4 }}
             style={[styles.filter, active && styles.filterActive]}
           >
-            <Text variant="bodySm" color={active ? palette.white : palette.gray900} style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}>
+            <Text variant="bodySm" color={active ? palette.white : palette.gray900} style={{ fontFamily: fontFamily.semibold }}>
               {o.label}
             </Text>
           </Pressable>

@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SCREEN_PADDING } from '../../../theme';
-import type { IconName } from '../../Icon';
+import type { IconName } from '../../atoms/Icon';
 import { Tile } from '../Tile';
 
 export interface QuickAction {

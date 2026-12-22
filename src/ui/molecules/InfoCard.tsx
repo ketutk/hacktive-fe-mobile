@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { palette } from '../../theme';
-import { Card } from '../Card';
-import { StatusChip } from '../Chip';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { Card } from '../atoms/Card';
+import { StatusChip } from '../atoms/StatusChip';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export interface InfoCardProps {
   icon: IconName;

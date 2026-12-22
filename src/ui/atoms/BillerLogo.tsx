@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { categoryColors, radius, type CategoryKey } from '../../theme';
-import { Icon, type IconName } from '../Icon';
+import { Icon, type IconName } from './Icon';
 
 const CATEGORY_ICON: Record<CategoryKey, IconName> = {
   STREAMING: 'play',

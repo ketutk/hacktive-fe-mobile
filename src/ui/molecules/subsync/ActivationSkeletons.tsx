@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, space } from '../../../theme';
-import { Card } from '../../Card';
-import { Skeleton } from '../../Feedback';
+import { Card } from '../../atoms/Card';
+import { Skeleton } from '../../atoms/Skeleton';
 
 /** Molecule · placeholder saat data biller form aktivasi dimuat: bentuk `BillerHeader` + kolom ID pelanggan. */
 export function ActivationFormSkeleton() {

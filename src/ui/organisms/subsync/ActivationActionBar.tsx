@@ -1,5 +1,5 @@
 import { palette } from '../../../theme';
-import { Button } from '../../Button';
+import { Button } from '../../atoms/Button';
 import { StickyActionBar } from '../../molecules/StickyActionBar';
 
 export type ActivationPhase = 'input' | 'result' | 'error';

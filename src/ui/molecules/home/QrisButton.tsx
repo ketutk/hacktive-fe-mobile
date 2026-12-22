@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { palette, radius, shadow } from '../../../theme';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 
 /** Molecule · tombol pil "QRIS" gelap di Beranda (dipasang di slot `floating` + `FloatingAction`). */
 export function QrisButton({ onPress }: { onPress: () => void }) {

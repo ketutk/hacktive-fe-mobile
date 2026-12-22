@@ -1,6 +1,6 @@
 import { View } from 'react-native';
-import { Button } from '../Button';
-import { Text } from '../Text';
+import { Button } from '../atoms/Button';
+import { Text } from '../atoms/Text';
 
 /** Judul seksi + tautan oranye di kanan ("Lihat semua", "Atur"). */
 export function SectionHeader({ title, actionLabel, onAction }: { title: string; actionLabel?: string; onAction?: () => void }) {

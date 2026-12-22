@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { palette, radius, shadow } from '../theme';
+import { palette, radius, shadow } from '../../theme';
 
 /** Kartu konten putih (Design System §4.5): radius 20, border 1px gray-200 atau shadow-card. */
 export function Card({

@@ -2,9 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { gradients, palette, radius } from '../../../theme';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
-import { MoneyText } from '../../domain/MoneyText';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
+import { MoneyText } from '../../atoms/MoneyText';
+import { DecorCircle } from '../../atoms/DecorCircle';
 
 /** Kartu rekening gradien oranye dengan motif lingkaran (Design System §4.5). */
 export function AccountCard({
@@ -26,7 +27,7 @@ export function AccountCard({
   const balanceStyle = narrow ? { fontSize: 22, lineHeight: 28, flexShrink: 1 } : undefined;
   return (
     <LinearGradient {...gradients.account} style={[styles.card, width ? { width } : null, narrow && { padding: 16 }]}>
-      <View style={styles.circle} />
+      <DecorCircle size={180} color="rgba(255,255,255,0.15)" style={styles.circle} />
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
           <Text variant="label">{accountType}</Text>
@@ -63,7 +64,7 @@ export function AccountCard({
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, padding: 20, overflow: 'hidden', minHeight: 150 },
-  circle: { position: 'absolute', right: -50, top: -40, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.15)' },
+  circle: { right: -50, top: -40 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   badge: { backgroundColor: palette.white, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
   balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },

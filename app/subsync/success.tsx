@@ -5,7 +5,7 @@ import { mandateNumberOf } from '../../src/features/subsync/history';
 import { useMandateDetail } from '../../src/hooks/queries';
 import { biometricGate } from '../../src/services/biometric-gate';
 import { SCREEN_PADDING, palette, space } from '../../src/theme';
-import { Button } from '../../src/ui';
+import { Button, DecorCircle } from '../../src/ui/atoms';
 import { ActivationDetailsCard, Banner, StickyActionBar, SuccessHero } from '../../src/ui/molecules';
 import { ScreenTemplate } from '../../src/ui/templates';
 import { MONTHS_ID_SHORT, formatDate, nextDueDate, pad2, toWib } from '../../src/utils/date';
@@ -33,7 +33,7 @@ export default function SuccessScreen() {
     <ScreenTemplate
       mode="static"
       background={palette.white}
-      backdrop={<View style={styles.blob} />}
+      backdrop={<DecorCircle size={270} color={palette.lime100} style={styles.blob} />}
       footer={
         <StickyActionBar background="transparent" gap={space[3]}>
           <Button label="Lihat di Kalender" size="L" onPress={toCalendar} />
@@ -76,7 +76,7 @@ export default function SuccessScreen() {
 }
 
 const styles = StyleSheet.create({
-  blob: { position: 'absolute', top: -70, right: -90, width: 270, height: 270, borderRadius: 135, backgroundColor: palette.lime100 },
+  blob: { top: -70, right: -90 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SCREEN_PADDING },
   full: { alignSelf: 'stretch', marginTop: space[6] },
   card: { alignSelf: 'stretch', marginTop: 28 },

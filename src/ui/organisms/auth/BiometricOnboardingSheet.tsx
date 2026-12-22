@@ -6,9 +6,9 @@ import { BiometricError, biometricGate } from '../../../services/biometric-gate'
 import { palette } from '../../../theme';
 import { BiometricPrompt, type BiometricPromptState } from '../../molecules/auth/BiometricPrompt';
 import { BottomSheet } from '../Overlays';
-import { Button } from '../../Button';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { Button } from '../../atoms/Button';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 import { useToast } from '../Toast';
 
 /**

@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { sizes } from '../../theme';
-import { IconButton } from '../Button';
-import type { IconName } from '../Icon';
-import { Text } from '../Text';
+import { IconButton } from '../atoms/IconButton';
+import type { IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 export interface AppBarAction {
   icon: IconName;

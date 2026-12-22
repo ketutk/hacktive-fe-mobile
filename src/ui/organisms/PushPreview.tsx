@@ -4,7 +4,7 @@ import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePushPreviewStore, type PushMessage } from '../../stores/push-preview.store';
 import { fontFamily, palette, radius, shadow } from '../../theme';
-import { Text } from '../Text';
+import { Text } from '../atoms/Text';
 
 export type { PushMessage };
 

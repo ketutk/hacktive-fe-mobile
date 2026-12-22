@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { palette, radius } from '../../theme';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 /** Tile ikon quick-action / fitur (Design System §4.3). Kotak pastel, ikon hitam, label di bawah. */
 export function Tile({

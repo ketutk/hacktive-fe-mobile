@@ -4,11 +4,11 @@ import { maskAccount } from '../../../features/subsync/derive';
 import { palette, radius, space } from '../../../theme';
 import { formatAccountType } from '../../../utils/format';
 import { formatRp } from '../../../utils/money';
-import { StatusChip } from '../../Chip';
+import { StatusChip } from '../../atoms/StatusChip';
 import { RadioCard } from '../../molecules/RadioCard';
-import { Skeleton } from '../../Feedback';
+import { Skeleton } from '../../atoms/Skeleton';
 import { Banner } from '../../molecules/Banner';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 
 export interface AccountPickerProps {
   accounts: CustomerAccount[];

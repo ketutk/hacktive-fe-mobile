@@ -8,8 +8,8 @@ import { activationFormReducer, initActivationForm } from '../../../src/features
 import { shortAccountLabel } from '../../../src/features/subsync/derive';
 import { useAccounts, useBiller, useCreateManualReminder, useInquiry, useMandates, usePreferences, useRegisterMandate } from '../../../src/hooks/queries';
 import { palette, space } from '../../../src/theme';
-import { Checkbox, TextInput } from '../../../src/ui';
-import { ActivationFormSkeleton, Banner, BillerHeader, FeeSummaryCard, HintCard, InquiryResultCard, InquiryResultSkeleton, ReminderSummaryRow } from '../../../src/ui/molecules';
+import { Checkbox } from '../../../src/ui/atoms';
+import { ActivationFormSkeleton, Banner, BillerHeader, FeeSummaryCard, HintCard, InquiryResultCard, InquiryResultSkeleton, ReminderSummaryRow, TextInput } from '../../../src/ui/molecules';
 import { AccountPicker, ActivationActionBar, ActivationFailure, type ActivationPhase, AppBar, ConfirmMandateSheet, InquiryErrorBanner, useToast, type VerifyMethod } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';
 import { getNow } from '../../../src/utils/clock';

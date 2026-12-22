@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
-import { Card } from '../../Card';
-import { Text } from '../../Text';
+import { Card } from '../../atoms/Card';
+import { Text } from '../../atoms/Text';
 import { KeyValueRow } from '../KeyValueRow';
 
 export interface ShortfallCardProps {

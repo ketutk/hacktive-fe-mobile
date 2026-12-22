@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Modal, StyleSheet, View } from 'react-native';
 import { motion, palette, radius } from '../../../theme';
-import { Icon } from '../../Icon';
-import { Text } from '../../Text';
+import { Icon } from '../../atoms/Icon';
+import { Text } from '../../atoms/Text';
 
 export type BiometricPromptState = 'idle' | 'scanning' | 'success' | 'failed';
 

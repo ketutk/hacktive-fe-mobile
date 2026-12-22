@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { palette } from '../../theme';
-import { Button } from '../Button';
-import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { Button } from '../atoms/Button';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 /** Empty state: ikon dalam lingkaran teal-100, judul, pesan, CTA opsional. */
 export function EmptyState({

@@ -4,7 +4,7 @@ import { FilterChips, type FilterOption } from '../../molecules/FilterChips';
 import { SkeletonRows } from '../../molecules/SkeletonRows';
 import { MandateListCard, type MandateRowItem } from '../../molecules/subsync/MandateListCard';
 import { SectionHeader } from '../../molecules/SectionHeader';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 
 export interface SubscriptionListProps<T extends string> {
   rows: MandateRowItem[];

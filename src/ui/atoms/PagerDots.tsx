@@ -7,7 +7,7 @@ export interface PagerDotsProps {
   index: number;
 }
 
-/** Molecule · indikator halaman carousel (titik). Hanya tampilan; dibaca pembaca layar sebagai "Banner x dari n". */
+/** Atom · indikator halaman carousel (titik). Hanya tampilan; dibaca pembaca layar sebagai "Banner x dari n". */
 export function PagerDots({ count, index }: PagerDotsProps) {
   return (
     <View style={styles.row} accessible accessibilityLabel={`Banner ${index + 1} dari ${count}`}>

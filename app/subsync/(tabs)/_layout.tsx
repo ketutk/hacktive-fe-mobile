@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { palette, sizes, typography } from '../../../src/theme';
 import { useNotifications } from '../../../src/hooks/queries';
 import { needsRefetch } from '../../../src/hooks/useScreenRefresh';
-import { Icon, type IconName } from '../../../src/ui';
+import { Icon, type IconName } from '../../../src/ui/atoms';
 
 const TABS: Array<{ name: string; title: string; icon: IconName }> = [
   { name: 'index', title: 'Ringkasan', icon: 'wallet' },

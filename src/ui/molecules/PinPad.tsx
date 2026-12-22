@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { palette } from '../../theme';
-import { Icon } from '../Icon';
-import { Text } from '../Text';
+import { Icon } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '<'] as const;
 

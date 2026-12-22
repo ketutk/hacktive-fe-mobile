@@ -1,9 +1,9 @@
 import { View } from "react-native";
 import { palette } from "../../../theme";
-import { BillerLogo } from "../../domain/BillerLogo";
-import { MoneyText } from "../../domain/MoneyText";
-import { StatusChip } from "../../Chip";
-import { Text } from "../../Text";
+import { BillerLogo } from "../../atoms/BillerLogo";
+import { MoneyText } from "../../atoms/MoneyText";
+import { StatusChip } from "../../atoms/StatusChip";
+import { Text } from "../../atoms/Text";
 import { ListItem } from "../ListItem";
 import type { ChipSpec } from "../../../features/subsync/derive";
 

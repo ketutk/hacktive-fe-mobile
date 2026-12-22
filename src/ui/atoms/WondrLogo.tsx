@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { fontFamily, palette } from '../../theme';
-import { Text } from '../Text';
+import { Text } from './Text';
 
 /**
  * Logo wondr by BNI (F0-05), dirender dari font agar tajam di semua ukuran.

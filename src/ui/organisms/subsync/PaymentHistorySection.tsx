@@ -4,11 +4,11 @@ import type { RecentTx } from '../../../features/subsync/mandate-detail';
 import { palette, space, statusTones } from '../../../theme';
 import { formatDate } from '../../../utils/date';
 import { formatRp } from '../../../utils/money';
-import { Button } from '../../Button';
-import { Card } from '../../Card';
-import { StatusChip } from '../../Chip';
+import { Button } from '../../atoms/Button';
+import { Card } from '../../atoms/Card';
+import { StatusChip } from '../../atoms/StatusChip';
 import { ListItem } from '../../molecules/ListItem';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 import { TimelineItem } from '../../molecules/TimelineItem';
 
 export interface PaymentHistorySectionProps {

@@ -1,9 +1,9 @@
 import { StyleSheet } from 'react-native';
 import type { StatusTone } from '../../theme';
-import { StatusChip } from '../Chip';
+import { StatusChip } from '../atoms/StatusChip';
 import { ListItem } from './ListItem';
-import { Text } from '../Text';
-import { BillerLogo } from '../domain/BillerLogo';
+import { Text } from '../atoms/Text';
+import { BillerLogo } from '../atoms/BillerLogo';
 
 export interface TransactionItemProps {
   billerName: string;

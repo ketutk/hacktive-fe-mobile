@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, radius } from '../../theme';
-import { StatusChip } from '../Chip';
-import { Icon } from '../Icon';
+import { StatusChip } from '../atoms/StatusChip';
+import { Icon } from '../atoms/Icon';
 import { ListItem } from './ListItem';
-import { BillerLogo } from '../domain/BillerLogo';
+import { BillerLogo } from '../atoms/BillerLogo';
 
 /** `available`: bisa didaftarkan · `registered`: sudah punya mandat · `maintenance`: biller sedang perbaikan. */
 export type BillerAvailability = 'available' | 'registered' | 'maintenance';

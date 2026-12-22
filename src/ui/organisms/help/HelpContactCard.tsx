@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 import type { HelpContact } from '../../../features/content/types';
 import { palette } from '../../../theme';
-import { Card } from '../../Card';
-import { Icon } from '../../Icon';
+import { Card } from '../../atoms/Card';
+import { Icon } from '../../atoms/Icon';
 import { ListItem } from '../../molecules/ListItem';
 
 export interface HelpContactCardProps {

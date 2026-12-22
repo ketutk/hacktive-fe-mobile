@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { palette } from '../../../theme';
 import { MandateListCard, type MandateRowItem } from '../../molecules/subsync/MandateListCard';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 
 export interface WeekAgendaGroup {
   key: string;

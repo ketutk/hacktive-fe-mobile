@@ -4,13 +4,13 @@ import { ApiError } from '../../../api/errors';
 import type { BiometricAuthPayload } from '../../../api/biometrics.api';
 import { BiometricError, biometricGate } from '../../../services/biometric-gate';
 import { useAuthStore } from '../../../stores/auth.store';
-import { motion, palette, radius } from '../../../theme';
+import { fontFamily, motion, palette, radius } from '../../../theme';
 import { BottomSheet } from '../Overlays';
-import { Button } from '../../Button';
+import { Button } from '../../atoms/Button';
 import { Banner } from '../../molecules/Banner';
-import { Icon } from '../../Icon';
+import { Icon } from '../../atoms/Icon';
 import { PinPad } from '../../molecules/PinPad';
-import { Text } from '../../Text';
+import { Text } from '../../atoms/Text';
 import { KeyValueRow } from '../../molecules/KeyValueRow';
 import { initialSheetState, MAX_ATTEMPTS, sheetReducer } from './ConfirmMandateSheet.state';
 
@@ -241,7 +241,7 @@ function BioOrb({ state, icon }: { state: 'idle' | 'scanning' | 'success' | 'fai
 
 const styles = StyleSheet.create({
   summary: { backgroundColor: palette.gray25, borderRadius: radius.alert, padding: 16, gap: 10 },
-  bold: { fontFamily: 'PlusJakartaSans_700Bold' },
+  bold: { fontFamily: fontFamily.bold },
   callout: { marginTop: 12, backgroundColor: palette.lime100, borderRadius: radius.alert, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   pinLink: { alignSelf: 'center', paddingVertical: 12, minHeight: 44, justifyContent: 'center' },
   orbOuter: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center' },

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import type { CustomerAccount } from '../../../api/accounts.api';
 import { SCREEN_PADDING, radius } from '../../../theme';
 import { errorMessage } from '../../../utils/errors';
-import { Skeleton } from '../../Feedback';
+import { Skeleton } from '../../atoms/Skeleton';
 import { Banner } from '../../molecules/Banner';
 import { SectionHeader } from '../../molecules/SectionHeader';
 import type { QueryLike } from '../QueryContent';

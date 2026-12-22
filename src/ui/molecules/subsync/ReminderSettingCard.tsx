@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
 import type { ReminderChoice } from '../../../utils/reminder';
-import { Card } from '../../Card';
-import { Text } from '../../Text';
+import { Card } from '../../atoms/Card';
+import { Text } from '../../atoms/Text';
 import { ReminderPicker } from './ReminderPicker';
 
 /** Molecule · kartu "Pengingat default" di Pengaturan Notifikasi (M-10): judul, keterangan, pilihan H-x. */

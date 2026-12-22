@@ -2,8 +2,8 @@ import { Decimal } from 'decimal.js';
 import { StyleSheet, View } from 'react-native';
 import { palette, space } from '../../../theme';
 import { MONTHS_ID_SHORT, parseMonthKey } from '../../../utils/date';
-import { Card } from '../../Card';
-import { Text } from '../../Text';
+import { Card } from '../../atoms/Card';
+import { Text } from '../../atoms/Text';
 
 /** "1,79jt" / "350rb" — label ringkas di atas batang. */
 function compactRp(amount: string): string {
