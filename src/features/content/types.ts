@@ -6,13 +6,14 @@
 /** Aplikasi hanya membaca dokumen dengan `schemaVersion` ini; versi lain diabaikan. */
 export const CONTENT_SCHEMA_VERSION = 1;
 
-export type ContentKind = 'loginBanners' | 'helpFaq' | 'helpContacts';
+export type ContentKind = 'loginBanners' | 'helpFaq' | 'helpContacts' | 'helpLocations';
 
 /** Nama koleksi Firestore. Harus sama dengan `firestore.rules`. */
 export const CONTENT_COLLECTIONS: Record<ContentKind, string> = {
   loginBanners: 'login_banners',
   helpFaq: 'help_faq',
   helpContacts: 'help_contacts',
+  helpLocations: 'help_locations',
 };
 
 export interface LoginBanner {
@@ -39,10 +40,28 @@ export interface HelpContact {
   hours?: string;
 }
 
+export type HelpLocationType = 'branch' | 'atm';
+
+export interface GeoPosition {
+  latitude: number;
+  longitude: number;
+}
+
+/** Cabang atau ATM. `position` di Firestore bertipe geopoint. */
+export interface HelpLocation {
+  id: string;
+  name: string;
+  type: HelpLocationType;
+  address: string;
+  position: GeoPosition;
+  hours?: string;
+}
+
 export interface ContentMap {
   loginBanners: LoginBanner[];
   helpFaq: FaqEntry[];
   helpContacts: HelpContact[];
+  helpLocations: HelpLocation[];
 }
 
 /** Asal data yang sedang ditampilkan: bawaan aplikasi, atau hasil Firestore yang lolos validasi. */

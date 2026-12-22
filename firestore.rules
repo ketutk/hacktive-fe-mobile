@@ -23,6 +23,11 @@ service cloud.firestore {
       allow list: if request.query.limit <= 20;
       allow write: if false;
     }
+    match /help_locations/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 20;
+      allow write: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

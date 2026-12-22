@@ -13,9 +13,11 @@ import { failureLabel, isInsufficient, mandateNumberOf, receiptNumber } from '..
 import { hrefForPush, parsePushData } from '../src/features/app/pushRouting';
 import { tokenStorage } from '../src/services/token-storage';
 import * as SecureStore from 'expo-secure-store';
-import { contactHref, normalizeEmail, normalizePhone, parseBanner, parseContact, parseFaq, toDateValue } from '../src/features/content/validate';
+import { contactHref, normalizeEmail, normalizePhone, parseBanner, parseContact, parseFaq, parseLocation, toDateValue } from '../src/features/content/validate';
 import { parseContent } from '../src/features/content/select';
 import { DEFAULT_CONTENT } from '../src/features/content/defaults';
+import { SAMPLE_LOCATIONS } from '../src/features/content/sample-locations';
+import { distanceMeters, formatDistance, isOutOfCoverage, nearbyLocations } from '../src/features/content/nearby';
 import { readFirebaseConfig, resolveRemoteContentEnabled } from '../src/features/content/config';
 import { ContentTimeoutError, createRemoteContentService, type RemoteContentSource } from '../src/services/remote-content.service';
 
@@ -265,6 +267,50 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
     parseContent('helpFaq', asDocs(DEFAULT_CONTENT.helpFaq), NOW)?.length,
     parseContent('helpContacts', asDocs(DEFAULT_CONTENT.helpContacts), NOW)?.length,
   ], [DEFAULT_CONTENT.loginBanners.length, DEFAULT_CONTENT.helpFaq.length, DEFAULT_CONTENT.helpContacts.length]);
+
+  // Cabang & ATM: validasi dan jarak.
+  const lc = (id: string, extra: Record<string, unknown> = {}) => ({ id, data: { name: 'Cabang A', type: 'branch', address: 'Jl. Sudirman No. 1', position: { latitude: -6.2, longitude: 106.8 }, ...sched, ...extra } });
+  class FakeGeoPoint {
+    constructor(private la: number, private lo: number) {}
+    get latitude() { return this.la; }
+    get longitude() { return this.lo; }
+  }
+  eq('lokasi valid (geopoint SDK, tanpa kolom jadwal)', parseContent('helpLocations', [lc('a', { position: new FakeGeoPoint(-6.2, 106.8), hours: 'Senin–Jumat 08.00–15.00' })], NOW), [
+    { id: 'a', name: 'Cabang A', type: 'branch', address: 'Jl. Sudirman No. 1', position: { latitude: -6.2, longitude: 106.8 }, hours: 'Senin–Jumat 08.00–15.00' },
+  ]);
+  eq('lokasi koordinat salah ditolak', [
+    parseLocation(lc('a', { position: { latitude: 106.8, longitude: -6.2 } })), // tertukar
+    parseLocation(lc('a', { position: { latitude: 0, longitude: 0 } })),
+    parseLocation(lc('a', { position: { latitude: 35.6, longitude: 139.7 } })), // Tokyo
+    parseLocation(lc('a', { position: { latitude: '-6.2', longitude: '106.8' } })),
+    parseLocation(lc('a', { position: { latitude: NaN, longitude: 106.8 } })),
+    parseLocation(lc('a', { position: null })),
+  ], [null, null, null, null, null, null]);
+  eq('lokasi jenis/teks salah ditolak', [
+    parseLocation(lc('a', { type: 'kantor' })),
+    parseLocation(lc('a', { name: '' })),
+    parseLocation(lc('a', { address: 'Jl.Sudirman' })), // tanpa spasi terbaca sebagai tautan
+    parseLocation(lc('a', { address: 'x'.repeat(161) })),
+    parseLocation(lc('a', { schemaVersion: 0 })),
+  ], [null, null, null, null, null]);
+  eq('lokasi maks 20', parseContent('helpLocations', Array.from({ length: 25 }, (_, i) => lc('l' + i, { order: i })), NOW)?.length, 20);
+  eq('lokasi bawaan kosong, contoh lolos validasi', [DEFAULT_CONTENT.helpLocations.length, parseContent('helpLocations', asDocs(SAMPLE_LOCATIONS), NOW)?.length], [0, SAMPLE_LOCATIONS.length]);
+
+  const oneDegree = distanceMeters({ latitude: 0, longitude: 100 }, { latitude: 1, longitude: 100 });
+  eq('jarak 1 derajat lintang ±111,2 km, titik sama 0', [Math.round(oneDegree / 100), distanceMeters({ latitude: -6.2, longitude: 106.8 }, { latitude: -6.2, longitude: 106.8 })], [1112, 0]);
+  eq('format jarak', [0, 847, 994, 996, 1240, 9940, 9960, 12400].map(formatDistance), ['0 m', '850 m', '990 m', '1,0 km', '1,2 km', '9,9 km', '10 km', '12 km']);
+  const gambir = { latitude: -6.1767, longitude: 106.8306 };
+  eq('terdekat: urut jarak', nearbyLocations(SAMPLE_LOCATIONS, 'all', gambir).map((l) => l.id), ['contoh-atm-1', 'contoh-cabang-1', 'contoh-atm-2', 'contoh-cabang-2']);
+  eq('terdekat: filter dan tanpa posisi', [
+    nearbyLocations(SAMPLE_LOCATIONS, 'atm', gambir).map((l) => l.id),
+    nearbyLocations(SAMPLE_LOCATIONS, 'branch', null).map((l) => [l.id, l.distanceM]),
+  ], [['contoh-atm-1', 'contoh-atm-2'], [['contoh-cabang-1', undefined], ['contoh-cabang-2', undefined]]]);
+  eq('di luar jangkauan (Surabaya)', [
+    isOutOfCoverage(nearbyLocations(SAMPLE_LOCATIONS, 'all', { latitude: -7.2575, longitude: 112.7521 })),
+    isOutOfCoverage(nearbyLocations(SAMPLE_LOCATIONS, 'all', gambir)),
+    isOutOfCoverage(nearbyLocations(SAMPLE_LOCATIONS, 'all', null)),
+    isOutOfCoverage([]),
+  ], [true, false, false, false]);
 
   eq('konten aktif: matriks env', [
     resolveRemoteContentEnabled(undefined, false, true),
