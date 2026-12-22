@@ -47,7 +47,7 @@ export function NearbyPrompt({ state, farDistance, onLocate, onOpenSettings }: N
     <View style={styles.idle}>
       <Button label="Gunakan lokasi saya" icon="locate" variant="outline" size="M" loading={state === 'locating'} onPress={onLocate} />
       <Text variant="caption" color={palette.gray600}>
-        Lokasimu hanya dipakai di HP ini untuk mengurutkan daftar, dan tidak disimpan.
+        Lokasimu dipakai untuk mengurutkan daftar dan menampilkan peta di sekitarmu dari OpenStreetMap. Kami tidak menyimpannya.
       </Text>
     </View>
   );

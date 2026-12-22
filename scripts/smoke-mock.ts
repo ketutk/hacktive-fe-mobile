@@ -294,6 +294,9 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
     parseLocation(lc('a', { address: 'x'.repeat(161) })),
     parseLocation(lc('a', { schemaVersion: 0 })),
   ], [null, null, null, null, null]);
+  // Firestore bisa berisi HTML: teksnya tidak diubah dan hanya masuk ke <Text> native; peta tidak menerima teks sama sekali.
+  eq('lokasi berisi HTML tetap teks polos', parseContent('helpLocations', [lc('h', { name: '<script>alert(1)</script>' })], NOW)?.[0]?.name, '<script>alert(1)</script>');
+  eq('lokasi salah ketik di konsol dilewati', parseContent('helpLocations', [lc('t1', { type: 'stm' }), lc('t2', { schemaVersion: undefined, 'schemaVersion\t': 1 })], NOW), null);
   eq('lokasi maks 20', parseContent('helpLocations', Array.from({ length: 25 }, (_, i) => lc('l' + i, { order: i })), NOW)?.length, 20);
   eq('lokasi bawaan kosong, contoh lolos validasi', [DEFAULT_CONTENT.helpLocations.length, parseContent('helpLocations', asDocs(SAMPLE_LOCATIONS), NOW)?.length], [0, SAMPLE_LOCATIONS.length]);
 
