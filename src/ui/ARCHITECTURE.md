@@ -81,7 +81,9 @@ Keputusan K-A (molekul/organism lama dibiarkan di file atom) dicabut:
   (gagal / belum tersedia), **`ServerStatusBanner`** (status BE, hanya dev + mode API).
 - Konten jarak jauh: **`auth/LoginPromoCarousel`** (FlatList horizontal ber-paging dari `LoginHero`; `PagerDots` hanya
   bila banner > 1; slide disamakan tingginya), **`help/FaqList`** (Card berisi `FaqItem`, beberapa bisa terbuka
-  sekaligus), **`help/HelpContactCard`** (Card berisi `ListItem` per kontak, `onContact`). Datanya dari hook
+  sekaligus), **`help/HelpContactCard`** (Card berisi `ListItem` per kontak, `onContact`), **`help/LocationList`**
+  (FlatList cabang/ATM dengan keadaan memuat dan kosong, `onRoute`), **`help/BranchMap`** (peta Leaflet lewat DOM
+  component `BranchMapDom`, berjalan di WebView; hanya menerima koordinat, id, dan warna). Datanya dari hook
   `useRemoteContent()` di layar, bukan dari organism; lihat README, bagian Konten jarak jauh.
 - Audit 22 Des: **`home/AccountsSection`** (judul + skeleton / banner gagal / `AccountCarousel`),
   **`subsync/MandateMenuSheet`** (menu "⋯" detail langganan; tiap pilihan menutup sheet lalu menjalankan aksinya).
@@ -96,7 +98,9 @@ menggantikan 7 helper lokal termasuk di `ConfirmMandateSheet` dan `ActivationErr
 `TimelineItem`, `SuccessHero`, `PagerDots`, `auth/LoginHero`, dan di `subsync/`: `MandateSummaryCard`
 (union `normal` | `failing`), `ShortfallCard`, `AmountHistoryChart`, `BillerHeader`, `InquiryResultCard`,
 `FeeSummaryCard`, `ReminderSummaryRow`.
-Konten jarak jauh: `help/FaqItem` (pertanyaan + jawaban yang bisa dibuka, `accessibilityState.expanded`).
+Konten jarak jauh: `help/FaqItem` (pertanyaan + jawaban yang bisa dibuka, `accessibilityState.expanded`),
+`help/LocationItem` (kartu cabang/ATM: jenis, alamat, jam, jarak opsional, tombol rute),
+`help/NearbyPrompt` (tombol "Gunakan lokasi saya" dan penjelasan hasilnya; izin diminta oleh layar setelah diketuk).
 `auth/LoginHero` kini membatasi judul dan subjudul 2 baris dan menerima `style` (dipakai carousel) serta `topInset`
 (safe-area atas dibaca `LoginPromoCarousel`, bukan oleh molecule).
 Audit 22 Des (diekstrak dari layar): `HintCard`, `home/QrisButton`, `auth/QuickActionRow`, `subsync/MandateInfoCard`,
@@ -126,4 +130,4 @@ export default function HistoryScreen() {
 | 1 | notifications, history, catalog, settings | ✅ |
 | 2 | (tabs)/index, calendar, home | ✅ |
 | 3 | [mandateId], activate, receipt, success, login, login-form | ✅ |
-| Konten | help (baru), login (carousel promo), home (tombol Pusat Bantuan) | ✅ |
+| Konten | help (baru), branches (baru), login (carousel promo), home (tombol Pusat Bantuan) | ✅ |

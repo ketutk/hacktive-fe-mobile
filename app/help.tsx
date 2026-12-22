@@ -1,11 +1,12 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { contactHref } from '../src/features/content/validate';
 import type { HelpContact } from '../src/features/content/types';
 import { useRemoteContent } from '../src/hooks/useRemoteContent';
 import { palette } from '../src/theme';
-import { Text } from '../src/ui';
-import { SectionHeader } from '../src/ui/molecules';
+import { Card, Icon, Text } from '../src/ui';
+import { ListItem, SectionHeader } from '../src/ui/molecules';
 import { AppBar, Dialog, FaqList, HelpContactCard, useToast } from '../src/ui/organisms';
 import { ScreenTemplate } from '../src/ui/templates';
 
@@ -17,6 +18,7 @@ import { ScreenTemplate } from '../src/ui/templates';
  */
 export default function HelpScreen() {
   const toast = useToast();
+  const router = useRouter();
   const { data: faq } = useRemoteContent('helpFaq');
   const { data: contacts } = useRemoteContent('helpContacts');
   const [pending, setPending] = useState<HelpContact | null>(null);
@@ -44,6 +46,20 @@ export default function HelpScreen() {
       </View>
 
       <View style={styles.section}>
+        <SectionHeader title="Cabang & ATM" />
+        <Card style={styles.rowCard}>
+          <ListItem
+            left={<Icon name="mapPin" size={22} color={palette.teal700} />}
+            title="Cari cabang & ATM"
+            subtitle="Alamat, jam buka, dan rute"
+            chevron
+            divider={false}
+            onPress={() => router.push('/branches')}
+          />
+        </Card>
+      </View>
+
+      <View style={styles.section}>
         <SectionHeader title="Hubungi Kami" />
         <HelpContactCard contacts={contacts} onContact={setPending} />
         <Text variant="caption" color={palette.gray600}>
@@ -68,4 +84,6 @@ export default function HelpScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: 12 },
+  /** Baris di dalam kartu sudah punya padding vertikal sendiri. */
+  rowCard: { paddingVertical: 0 },
 });

@@ -8,6 +8,7 @@ Fitur utama:
 - Dashboard SubSync, kalender tagihan, inbox, pengaturan pengingat & peringatan kenaikan tarif.
 - Katalog biller, cek tagihan (inquiry), aktivasi mandat dengan tanda tangan biometrik.
 - Detail mandat: jeda, lanjutkan, hentikan, status debet gagal/dicoba ulang, riwayat, struk.
+- Pusat Bantuan: FAQ, kontak, serta peta dan daftar cabang & ATM terdekat (bisa dibuka sebelum login).
 
 Semua layar bisa berjalan dengan **data mock** (tanpa BE) atau **BE asli**.
 
@@ -28,6 +29,7 @@ app/                     # Layar (Expo Router)
 ├── (auth)/              # login (pintu masuk), login-form (email)
 ├── home.tsx             # Beranda wondr
 ├── help.tsx             # Pusat Bantuan (publik, bisa dibuka sebelum login)
+├── branches.tsx         # Cabang & ATM: peta + daftar (publik)
 └── subsync/
     ├── (tabs)/          # index (dashboard), calendar, notifications, settings
     ├── [mandateId].tsx  # Detail mandat
@@ -65,7 +67,7 @@ Prinsip yang dipakai:
 - **Presentasi terpisah dari data.** Molekul menerima props dan callback tanpa fetch/store; query dan mutasi ada di
   layar (`src/hooks/queries.ts`), kecuali organism mandiri yang memang memegang aksinya (sheet jeda/hentikan/konfirmasi,
   `SubsyncPromoCard`). Logika domain tanpa JSX ada di `src/features/**` (mis. `deriveMandateDetail`).
-- **Satu kerangka layar.** Semua 13 layar memakai `ScreenTemplate`, jadi inset safe area, footer di atas keyboard,
+- **Satu kerangka layar.** Semua 15 layar memakai `ScreenTemplate`, jadi inset safe area, footer di atas keyboard,
   tarik-untuk-segarkan, dan jarak antar-blok diatur di satu tempat.
 - **Empat keadaan data** (error → loading → kosong → isi) lewat `QueryContent`/`QueryStateView`, termasuk tautan
   dengan ID tidak valid.
@@ -87,7 +89,7 @@ npm install
 cp .env.example .env
 ```
 
-Build dev client sekali (ulangi bila dependensi native atau konfigurasi native berubah, terakhir: Firebase/FCM untuk push, 15 Des 2026):
+Build dev client sekali (ulangi bila dependensi native atau konfigurasi native berubah, terakhir: `expo-location` untuk Cabang & ATM terdekat, 22 Des 2026):
 
 ```bash
 npx expo run:android
@@ -158,7 +160,7 @@ Profil EAS: `preview`/`production` memaksa `USE_MOCK=false`, `demo` memaksa `tru
 
 ## Konten jarak jauh (Firestore)
 
-Promo di layar login (carousel) dan isi Pusat Bantuan (FAQ + kontak) bisa diubah dari Firebase Console tanpa
+Promo di layar login (carousel) dan isi Pusat Bantuan (FAQ, kontak, cabang & ATM) bisa diubah dari Firebase Console tanpa
 rilis ulang. Firestore **hanya untuk konten publik yang tidak sensitif**; data nasabah, saldo, dan mandat tetap di BE.
 
 **Mengaktifkan.** Isi di `.env` (lihat `.env.example`), lalu jalankan ulang Metro dengan `--clear`:
@@ -181,10 +183,11 @@ mencoba nilai lain sementara, buat `.env.local` (di-`.gitignore`) lalu hapus lag
 **Perilaku.** Layar tidak pernah menunggu Firestore: render pertama memakai konten bawaan
 (`src/features/content/defaults.ts`) atau hasil terakhir yang masih di memori, lalu diganti bila Firestore
 menjawab dalam 4 detik dan isinya valid. Gagal, lambat, offline, atau tidak ada dokumen valid = tetap konten
-bawaan, tanpa toast. Di mode dev kegagalan dicatat sebagai peringatan `[konten] … memakai bawaan`.
+bawaan, tanpa toast. Pengecualian: cabang & ATM sengaja tidak punya konten bawaan, supaya alamat lama tidak pernah
+tampil; layarnya menampilkan "Daftar lokasi belum tersedia" dan tombol "Coba lagi". Di mode dev kegagalan dicatat sebagai peringatan `[konten] … memakai bawaan`.
 
-Konten **tidak** diperbarui sendiri di layar yang sedang terbuka. Firestore hanya dibaca saat layar login atau
-Pusat Bantuan dibuka:
+Konten **tidak** diperbarui sendiri di layar yang sedang terbuka. Firestore hanya dibaca saat layar login,
+Pusat Bantuan, atau Cabang & ATM dibuka:
 - Hasil yang berhasil disimpan di memori selama 10 menit. Dalam rentang itu, membuka layar yang sama memakai
   hasil tersebut tanpa membaca Firestore lagi.
 - Setelah lewat 10 menit, Firestore dibaca lagi saat layar itu dibuka berikutnya.
@@ -200,16 +203,53 @@ bebas (Auto-ID boleh).
 | `login_banners` | `title` (≤ 60, maks 2 baris, ketik `\n` untuk baris baru), `subtitle` (≤ 90), `periodLabel` (≤ 24, opsional; kosong = periode bulan berjalan) | 5 |
 | `help_faq` | `question` (≤ 120), `answer` (≤ 600, boleh `\n`) | 20 |
 | `help_contacts` | `label` (≤ 40), `type` (`phone` / `email`), `value` (telepon: angka, spasi, `+`, 5–15 digit; email: domain `bni.co.id`), `hours` (≤ 40, opsional) | 5 |
+| `help_locations` | `type` (`branch` / `atm`), `name` (≤ 60), `address` (≤ 160), `position` (**geopoint**, harus di wilayah Indonesia), `hours` (≤ 40, opsional) | 20 |
 
 Teks yang mirip alamat web (`http`, `www.`, `contoh.com`) atau berisi karakter kontrol ditolak, supaya konten
-tidak bisa dipakai menyisipkan tautan palsu. Dokumen yang tidak lolos diabaikan satu per satu; bila tidak ada
-yang lolos, konten bawaan dipakai.
+tidak bisa dipakai menyisipkan tautan palsu. Karena itu beri spasi setelah titik di alamat: `Jl. Sudirman`, bukan
+`Jl.Sudirman`. Ketik nama kolom langsung di konsol; menyalin dari tabel bisa membawa karakter Tab yang tidak
+terlihat dan membuat dokumen diabaikan. Dokumen yang tidak lolos diabaikan satu per satu; bila tidak ada
+yang lolos, konten bawaan dipakai (untuk lokasi: daftar kosong).
 
 **Mengubah konten.** Firebase Console → Firestore Database → pilih koleksi → ubah/tambah dokumen. Perubahan
-tampil saat layar login atau Pusat Bantuan dibuka lagi setelah hasil di memori berumur lebih dari 10 menit;
+tampil saat layar terkait dibuka lagi setelah hasil di memori berumur lebih dari 10 menit;
 untuk melihatnya segera, tutup lalu buka ulang aplikasi. Aturan keamanan (hanya baca, `list` wajib limit ≤ 20,
 koleksi lain ditolak) dipasang lewat tab **Rules**; salinannya di [`firestore.rules`](./firestore.rules), jadi
 bila diubah, perbarui keduanya.
+
+## Cabang & ATM (peta)
+
+Pusat Bantuan → **Cari cabang & ATM**, atau deep link `wondrsubsynclite://branches`. Peta memakai
+[Leaflet](https://leafletjs.com) di dalam WebView bawaan Expo (DOM component), tanpa Google Maps SDK dan tanpa API key.
+
+| Bagian | Berkas |
+|---|---|
+| Layar, izin lokasi, dialog rute | `app/branches.tsx` |
+| Peta: pembungkus native / isi Leaflet | `src/ui/organisms/help/BranchMap.tsx` / `BranchMapDom.tsx` |
+| Validasi, jarak, urutan terdekat, tautan rute | `src/features/content/{validate,nearby}.ts` |
+| Posisi HP (`expo-location`) | `src/features/content/locate.ts`, `src/services/location.service.ts` |
+
+- **Data.** Mode API membaca koleksi `help_locations`. Mode mock memakai `sample-locations.ts` dengan keterangan
+  "Data contoh", bukan alamat BNI.
+- **Lokasi pengguna.** Izin (hanya saat aplikasi dipakai) baru diminta setelah "Gunakan lokasi saya" diketuk. Posisi
+  hanya ada di memori layar: tidak disimpan, tidak dikirim ke BE atau Firestore. Server gambar peta tetap bisa
+  mengetahui area yang sedang dibuka, karena gambar diunduh per area.
+- **Izin lokasi perkiraan** tetap bisa dipakai; layar memberi tahu bahwa jaraknya bisa meleset. Di Android, posisi
+  perkiraan datang dari jaringan, jadi emulator tanpa lokasi jaringan bisa gagal menemukannya.
+- **Jarak** dihitung garis lurus, bukan jarak tempuh. Lebih dari 50 km dianggap di luar jangkauan data.
+- **Rute** dibuka di aplikasi peta milik HP setelah dialog konfirmasi.
+- **Teks Firestore tidak dikirim ke peta**, hanya koordinat, ID, dan warna, jadi tidak pernah dirender sebagai HTML.
+
+**Gambar peta** diambil dari OpenStreetMap, yang gratis tetapi tanpa jaminan layanan
+([aturan pemakaian](https://operations.osmfoundation.org/policies/tiles/)). Tulisan "© OpenStreetMap contributors" wajib
+tetap terlihat. Aplikasi iOS tidak mengirim identitas aplikasi ke server itu, jadi permintaannya bisa ditolak suatu saat.
+Untuk pemakaian nasabah sungguhan, pakai penyedia berlangganan lewat `EXPO_PUBLIC_MAP_TILE_URL` (format
+`https://…/{z}/{x}/{y}.png`; sesuaikan juga atribusinya di `BranchMapDom.tsx`). Bila gambar gagal dimuat, daftar tetap
+berfungsi.
+
+**Memeriksa perubahan peta:** uji di build **rilis**, karena bundle WebView dimuat dengan cara berbeda dari mode dev.
+Gradle bisa memakai ulang bundle lama bila hanya env yang berubah; paksa dengan
+`./gradlew :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease`.
 
 ## Akun demo
 

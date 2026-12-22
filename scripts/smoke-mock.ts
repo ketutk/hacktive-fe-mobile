@@ -13,9 +13,12 @@ import { failureLabel, isInsufficient, mandateNumberOf, receiptNumber } from '..
 import { hrefForPush, parsePushData } from '../src/features/app/pushRouting';
 import { tokenStorage } from '../src/services/token-storage';
 import * as SecureStore from 'expo-secure-store';
-import { contactHref, normalizeEmail, normalizePhone, parseBanner, parseContact, parseFaq, toDateValue } from '../src/features/content/validate';
+import { contactHref, normalizeEmail, normalizePhone, parseBanner, parseContact, parseFaq, parseLocation, toDateValue } from '../src/features/content/validate';
 import { parseContent } from '../src/features/content/select';
+import { locateUser, type LocationApi } from '../src/features/content/locate';
 import { DEFAULT_CONTENT } from '../src/features/content/defaults';
+import { SAMPLE_LOCATIONS } from '../src/features/content/sample-locations';
+import { distanceMeters, formatDistance, isOutOfCoverage, nearbyLocations, routeHref } from '../src/features/content/nearby';
 import { readFirebaseConfig, resolveRemoteContentEnabled } from '../src/features/content/config';
 import { ContentTimeoutError, createRemoteContentService, type RemoteContentSource } from '../src/services/remote-content.service';
 
@@ -265,6 +268,90 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
     parseContent('helpFaq', asDocs(DEFAULT_CONTENT.helpFaq), NOW)?.length,
     parseContent('helpContacts', asDocs(DEFAULT_CONTENT.helpContacts), NOW)?.length,
   ], [DEFAULT_CONTENT.loginBanners.length, DEFAULT_CONTENT.helpFaq.length, DEFAULT_CONTENT.helpContacts.length]);
+
+  // Cabang & ATM: validasi dan jarak.
+  const lc = (id: string, extra: Record<string, unknown> = {}) => ({ id, data: { name: 'Cabang A', type: 'branch', address: 'Jl. Sudirman No. 1', position: { latitude: -6.2, longitude: 106.8 }, ...sched, ...extra } });
+  class FakeGeoPoint {
+    constructor(private la: number, private lo: number) {}
+    get latitude() { return this.la; }
+    get longitude() { return this.lo; }
+  }
+  eq('lokasi valid (geopoint SDK, tanpa kolom jadwal)', parseContent('helpLocations', [lc('a', { position: new FakeGeoPoint(-6.2, 106.8), hours: 'Senin–Jumat 08.00–15.00' })], NOW), [
+    { id: 'a', name: 'Cabang A', type: 'branch', address: 'Jl. Sudirman No. 1', position: { latitude: -6.2, longitude: 106.8 }, hours: 'Senin–Jumat 08.00–15.00' },
+  ]);
+  eq('lokasi koordinat salah ditolak', [
+    parseLocation(lc('a', { position: { latitude: 106.8, longitude: -6.2 } })), // tertukar
+    parseLocation(lc('a', { position: { latitude: 0, longitude: 0 } })),
+    parseLocation(lc('a', { position: { latitude: 35.6, longitude: 139.7 } })), // Tokyo
+    parseLocation(lc('a', { position: { latitude: '-6.2', longitude: '106.8' } })),
+    parseLocation(lc('a', { position: { latitude: NaN, longitude: 106.8 } })),
+    parseLocation(lc('a', { position: null })),
+  ], [null, null, null, null, null, null]);
+  eq('lokasi jenis/teks salah ditolak', [
+    parseLocation(lc('a', { type: 'kantor' })),
+    parseLocation(lc('a', { name: '' })),
+    parseLocation(lc('a', { address: 'Jl.Sudirman' })), // tanpa spasi terbaca sebagai tautan
+    parseLocation(lc('a', { address: 'x'.repeat(161) })),
+    parseLocation(lc('a', { schemaVersion: 0 })),
+  ], [null, null, null, null, null]);
+  // Firestore bisa berisi HTML: teksnya tidak diubah dan hanya masuk ke <Text> native; peta tidak menerima teks sama sekali.
+  eq('lokasi berisi HTML tetap teks polos', parseContent('helpLocations', [lc('h', { name: '<script>alert(1)</script>' })], NOW)?.[0]?.name, '<script>alert(1)</script>');
+  eq('lokasi salah ketik di konsol dilewati', parseContent('helpLocations', [lc('t1', { type: 'stm' }), lc('t2', { schemaVersion: undefined, 'schemaVersion\t': 1 })], NOW), null);
+  eq('lokasi maks 20', parseContent('helpLocations', Array.from({ length: 25 }, (_, i) => lc('l' + i, { order: i })), NOW)?.length, 20);
+  eq('lokasi bawaan kosong, contoh lolos validasi', [DEFAULT_CONTENT.helpLocations.length, parseContent('helpLocations', asDocs(SAMPLE_LOCATIONS), NOW)?.length], [0, SAMPLE_LOCATIONS.length]);
+
+  const oneDegree = distanceMeters({ latitude: 0, longitude: 100 }, { latitude: 1, longitude: 100 });
+  eq('jarak 1 derajat lintang ±111,2 km, titik sama 0', [Math.round(oneDegree / 100), distanceMeters({ latitude: -6.2, longitude: 106.8 }, { latitude: -6.2, longitude: 106.8 })], [1112, 0]);
+  eq('format jarak', [0, 847, 994, 996, 1240, 9940, 9960, 12400].map(formatDistance), ['0 m', '850 m', '990 m', '1,0 km', '1,2 km', '9,9 km', '10 km', '12 km']);
+  const gambir = { latitude: -6.1767, longitude: 106.8306 };
+  eq('terdekat: urut jarak', nearbyLocations(SAMPLE_LOCATIONS, 'all', gambir).map((l) => l.id), ['contoh-atm-1', 'contoh-cabang-1', 'contoh-atm-2', 'contoh-cabang-2']);
+  eq('terdekat: filter dan tanpa posisi', [
+    nearbyLocations(SAMPLE_LOCATIONS, 'atm', gambir).map((l) => l.id),
+    nearbyLocations(SAMPLE_LOCATIONS, 'branch', null).map((l) => [l.id, l.distanceM]),
+  ], [['contoh-atm-1', 'contoh-atm-2'], [['contoh-cabang-1', undefined], ['contoh-cabang-2', undefined]]]);
+  eq('di luar jangkauan (Surabaya)', [
+    isOutOfCoverage(nearbyLocations(SAMPLE_LOCATIONS, 'all', { latitude: -7.2575, longitude: 112.7521 })),
+    isOutOfCoverage(nearbyLocations(SAMPLE_LOCATIONS, 'all', gambir)),
+    isOutOfCoverage(nearbyLocations(SAMPLE_LOCATIONS, 'all', null)),
+    isOutOfCoverage([]),
+  ], [true, false, false, false]);
+
+  const dest = { name: 'KCU A&B (Pusat)', position: { latitude: -6.2, longitude: 106.8 } };
+  eq('tautan rute iOS/Android', [routeHref(dest, 'ios'), routeHref(dest, 'android')], [
+    'https://maps.apple.com/?daddr=-6.2,106.8',
+    'geo:-6.2,106.8?q=-6.2,106.8(KCU%20A%26B%20%28Pusat%29)',
+  ]);
+
+  const here = { latitude: -6.2, longitude: 106.8, accuracy: 20 };
+  const loc = (over: Partial<LocationApi> = {}): LocationApi => ({
+    requestPermission: async () => ({ granted: true, canAskAgain: true, precise: true }),
+    servicesEnabled: async () => true,
+    lastKnown: async () => null,
+    current: async () => here,
+    ...over,
+  });
+  const never = () => new Promise<never>(() => {});
+  let asked = 0;
+  eq('posisi: berhasil, hanya lintang dan bujur', await locateUser(loc()), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: false });
+  eq('posisi: terakhir diketahui dipakai lebih dulu', await locateUser(loc({ lastKnown: async () => ({ latitude: -7, longitude: 110 }), current: never })), { status: 'ok', position: { latitude: -7, longitude: 110 }, approximate: false });
+  eq('posisi: perbarui melewati posisi terakhir', await locateUser(loc({ lastKnown: async () => ({ latitude: -7, longitude: 110 }) }), { fresh: true }), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: false });
+  eq('posisi: izin perkiraan ditandai', await locateUser(loc({ current: async () => ({ ...here, accuracy: 2000 }) })), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: true });
+  const coarse = async (maxErrorM?: number) => (maxErrorM === undefined ? { ...here, accuracy: 2000 } : null);
+  const rough = { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: true };
+  eq('posisi: izin perkiraan memakai posisi kasar; izin persis memakainya setelah gagal', [
+    await locateUser(loc({ requestPermission: async () => ({ granted: true, canAskAgain: true, precise: false }), lastKnown: coarse, current: never })),
+    await locateUser(loc({ lastKnown: coarse, current: never }), { timeoutMs: 20 }),
+  ], [rough, rough]);
+  eq('posisi: ditolak / ditolak permanen, GPS tidak disentuh', [
+    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: true, precise: true }), current: async () => (asked++, here) })),
+    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: false, precise: true }), current: async () => (asked++, here) })),
+    asked,
+  ], [{ status: 'denied', canAskAgain: true }, { status: 'denied', canAskAgain: false }, 0]);
+  eq('posisi: GPS mati, lambat, error', [
+    (await locateUser(loc({ servicesEnabled: async () => false }))).status,
+    (await locateUser(loc({ current: never }), { timeoutMs: 20 })).status,
+    (await locateUser(loc({ current: async () => { throw new Error('x'); } }))).status,
+  ], ['off', 'failed', 'failed']);
 
   eq('konten aktif: matriks env', [
     resolveRemoteContentEnabled(undefined, false, true),

@@ -47,5 +47,8 @@ export const DEFAULT_CONTENT: ContentMap = {
       answer: 'Bila nominal tagihan naik dari bulan sebelumnya, kamu diberi tahu supaya bisa memutuskan lanjut atau menjeda langganan.',
     },
   ],
+  // Sengaja kosong: tanpa data yang sudah dicek, layar lebih baik kosong daripada menunjukkan cabang yang salah.
+  // Mode mock memakai `sample-locations.ts`.
+  helpLocations: [],
   helpContacts: [{ id: 'default-bni-call', label: 'BNI Call', type: 'phone', value: '1500046' }],
 };

@@ -55,6 +55,8 @@ export * from './subsync/FeeSummaryCard';
 export * from './subsync/ReminderSummaryRow';
 // — Pusat Bantuan —
 export * from './help/FaqItem';
+export * from './help/LocationItem';
+export * from './help/NearbyPrompt';
 // — ekstraksi dari layar (audit atomic design 22 Des) —
 export * from './HintCard';
 export * from './home/QrisButton';

@@ -3,7 +3,15 @@
  * Prinsip: dokumen yang meragukan dibuang utuh (bukan diperbaiki), supaya konten yang salah ketik atau disusupi
  * tidak pernah tampil di aplikasi bank. Teks selalu polos; tautan di teks ditolak; kontak hanya pola yang diizinkan.
  */
-import { CONTENT_SCHEMA_VERSION, type FaqEntry, type HelpContact, type LoginBanner, type RawContentDoc } from './types';
+import {
+  CONTENT_SCHEMA_VERSION,
+  type FaqEntry,
+  type GeoPosition,
+  type HelpContact,
+  type HelpLocation,
+  type LoginBanner,
+  type RawContentDoc,
+} from './types';
 
 /** Kolom penjadwalan yang dipakai `select.ts`, dibuang sebelum sampai ke UI. */
 export interface Scheduled {
@@ -21,6 +29,9 @@ export const TEXT_LIMITS = {
   faqAnswer: 600,
   contactLabel: 40,
   contactHours: 40,
+  locationName: 60,
+  locationAddress: 160,
+  locationHours: 40,
 } as const;
 
 /** Domain email kontak yang boleh tampil (termasuk subdomainnya). */
@@ -149,4 +160,32 @@ export function parseContact(doc: RawContentDoc): (HelpContact & Scheduled) | nu
 export function contactHref(c: Pick<HelpContact, 'type' | 'value'>): string {
   if (c.type === 'phone') return 'tel:' + c.value.replace(/[^\d+]/g, '');
   return 'mailto:' + c.value;
+}
+
+/** Kotak wilayah Indonesia. Sekaligus menolak lintang dan bujur yang tertukar, karena rentangnya tidak beririsan. */
+export const INDONESIA_BOUNDS = { minLat: -11.5, maxLat: 6.5, minLng: 94.5, maxLng: 141.5 } as const;
+
+/** Geopoint Firestore (SDK: getter `latitude`/`longitude`) atau objek biasa. Di luar Indonesia = `null`. */
+export function normalizePosition(v: unknown): GeoPosition | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const { latitude, longitude } = v as { latitude?: unknown; longitude?: unknown };
+  const lat = num(latitude);
+  const lng = num(longitude);
+  if (lat === INVALID || lng === INVALID) return null;
+  const b = INDONESIA_BOUNDS;
+  if (lat < b.minLat || lat > b.maxLat || lng < b.minLng || lng > b.maxLng) return null;
+  return { latitude: lat, longitude: lng };
+}
+
+export function parseLocation(doc: RawContentDoc): (HelpLocation & Scheduled) | null {
+  if (!validId(doc.id)) return null;
+  const s = schedule(doc.data);
+  const name = text(doc.data.name, TEXT_LIMITS.locationName);
+  const address = text(doc.data.address, TEXT_LIMITS.locationAddress);
+  const hours = text(doc.data.hours, TEXT_LIMITS.locationHours, { optional: true });
+  if (s === INVALID || name === INVALID || !name || address === INVALID || !address || hours === INVALID) return null;
+  const type = doc.data.type;
+  const position = normalizePosition(doc.data.position);
+  if (!position || (type !== 'branch' && type !== 'atm')) return null;
+  return { id: doc.id, name, type, address, position, ...(hours ? { hours } : {}), ...s };
 }
