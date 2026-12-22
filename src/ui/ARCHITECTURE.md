@@ -82,7 +82,8 @@ Keputusan K-A (molekul/organism lama dibiarkan di file atom) dicabut:
 - Konten jarak jauh: **`auth/LoginPromoCarousel`** (FlatList horizontal ber-paging dari `LoginHero`; `PagerDots` hanya
   bila banner > 1; slide disamakan tingginya), **`help/FaqList`** (Card berisi `FaqItem`, beberapa bisa terbuka
   sekaligus), **`help/HelpContactCard`** (Card berisi `ListItem` per kontak, `onContact`), **`help/LocationList`**
-  (FlatList cabang/ATM dengan keadaan memuat dan kosong, `onRoute`). Datanya dari hook
+  (FlatList cabang/ATM dengan keadaan memuat dan kosong, `onRoute`), **`help/BranchMap`** (peta Leaflet lewat DOM
+  component `BranchMapDom`, berjalan di WebView; hanya menerima koordinat, id, dan warna). Datanya dari hook
   `useRemoteContent()` di layar, bukan dari organism; lihat README, bagian Konten jarak jauh.
 - Audit 22 Des: **`home/AccountsSection`** (judul + skeleton / banner gagal / `AccountCarousel`),
   **`subsync/MandateMenuSheet`** (menu "⋯" detail langganan; tiap pilihan menutup sheet lalu menjalankan aksinya).

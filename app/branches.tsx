@@ -6,7 +6,7 @@ import { SAMPLE_LOCATIONS } from '../src/features/content/sample-locations';
 import type { HelpLocation } from '../src/features/content/types';
 import { useRemoteContent } from '../src/hooks/useRemoteContent';
 import { Banner, FilterChips, type FilterOption } from '../src/ui/molecules';
-import { AppBar, Dialog, LocationList, useToast } from '../src/ui/organisms';
+import { AppBar, BranchMap, Dialog, LocationList, useToast } from '../src/ui/organisms';
 import { ScreenTemplate } from '../src/ui/templates';
 
 const FILTERS: FilterOption<LocationFilter>[] = [
@@ -23,11 +23,18 @@ export default function BranchesScreen() {
   const toast = useToast();
   const { data, origin, loading, reload } = useRemoteContent('helpLocations');
   const [filter, setFilter] = useState<LocationFilter>('all');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<HelpLocation | null>(null);
 
   const isSample = USE_MOCK && origin === 'default';
   const locations = isSample ? SAMPLE_LOCATIONS : data;
   const items = useMemo(() => nearbyLocations(locations, filter, null), [locations, filter]);
+
+  // Ganti filter = mulai lagi dari tampilan semua pin.
+  const changeFilter = (f: LocationFilter) => {
+    setFilter(f);
+    setSelectedId(null);
+  };
 
   const close = () => setPending(null);
   const openRoute = async () => {
@@ -42,9 +49,12 @@ export default function BranchesScreen() {
   };
 
   return (
-    <ScreenTemplate mode="static" header={<AppBar title="Cabang & ATM" back />} subHeader={<FilterChips options={FILTERS} value={filter} onChange={setFilter} />}>
+    <ScreenTemplate mode="static" header={<AppBar title="Cabang & ATM" back />} subHeader={<FilterChips options={FILTERS} value={filter} onChange={changeFilter} />}>
+      {items.length > 0 ? <BranchMap locations={items} selectedId={selectedId} onSelect={setSelectedId} /> : null}
       <LocationList
         items={items}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
         loading={loading && !isSample}
         header={isSample ? <Banner tone="warning" message="Data contoh untuk demo, bukan lokasi BNI yang sebenarnya." /> : undefined}
         empty={
