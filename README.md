@@ -285,6 +285,12 @@ npm run typecheck
 npm run smoke:mock
 ```
 
+`check:tokens` memastikan warna dan font di `app/` dan `src/` memakai token dari `src/theme/tokens.ts` (tanpa hex, `rgba()`, atau nama font langsung):
+
+```bash
+npm run check:tokens
+```
+
 `contract:check` login ke BE sebagai Dimas dan mencetak item `be-spec/BE-xx` mana yang sudah tersedia (`--strict` = exit 1 bila ada yang belum):
 
 ```bash

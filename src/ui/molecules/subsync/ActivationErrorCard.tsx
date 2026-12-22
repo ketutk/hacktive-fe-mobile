@@ -10,7 +10,7 @@ export type { ActivationErrorKind };
 
 const SPEC: Record<ActivationErrorKind, { pill: string; icon: IconName; accent: string; pillBg: string; pillFg: string; code: string; status: string }> = {
   // M-17 · Figma 16-11608
-  timeout: { pill: 'Gangguan Koneksi Biller', icon: 'wifiOff', accent: palette.orange400, pillBg: '#FFF1E3', pillFg: palette.orange700, code: '504 Gateway Timeout', status: 'Belum dibuat' },
+  timeout: { pill: 'Gangguan Koneksi Biller', icon: 'wifiOff', accent: palette.orange400, pillBg: palette.peach200, pillFg: palette.orange700, code: '504 Gateway Timeout', status: 'Belum dibuat' },
   // M-18 · tidak ada di Figma, mengikuti pola M-17 (Q4)
   duplicate: { pill: 'Sudah Terdaftar', icon: 'badgeCheck', accent: palette.info, pillBg: palette.infoBg, pillFg: statusTones.info.fg, code: '409 Conflict', status: 'Sudah aktif' },
 };

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { gradients, palette, radius } from '../../../theme';
+import { alpha, gradients, palette, radius } from '../../../theme';
 import { Icon } from '../../atoms/Icon';
 import { Text } from '../../atoms/Text';
 import { MoneyText } from '../../atoms/MoneyText';
@@ -27,11 +27,11 @@ export function AccountCard({
   const balanceStyle = narrow ? { fontSize: 22, lineHeight: 28, flexShrink: 1 } : undefined;
   return (
     <LinearGradient {...gradients.account} style={[styles.card, width ? { width } : null, narrow && { padding: 16 }]}>
-      <DecorCircle size={180} color="rgba(255,255,255,0.15)" style={styles.circle} />
+      <DecorCircle size={180} color={alpha.white15} style={styles.circle} />
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
           <Text variant="label">{accountType}</Text>
-          <Text variant="bodySm" color="rgba(14,14,14,0.8)">
+          <Text variant="bodySm" color={alpha.ink80}>
             {accountNumber}
           </Text>
         </View>
@@ -42,7 +42,7 @@ export function AccountCard({
         ) : null}
       </View>
       <View style={{ marginTop: 16 }}>
-        <Text variant="caption" color="rgba(14,14,14,0.8)">
+        <Text variant="caption" color={alpha.ink80}>
           Total saldo
         </Text>
         <View style={styles.balanceRow}>
