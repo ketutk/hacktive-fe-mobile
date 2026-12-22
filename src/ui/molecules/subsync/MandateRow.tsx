@@ -4,7 +4,7 @@ import { BillerLogo } from "../../domain/BillerLogo";
 import { MoneyText } from "../../domain/MoneyText";
 import { StatusChip } from "../../Chip";
 import { Text } from "../../Text";
-import { ListItem } from "../../ListItem";
+import { ListItem } from "../ListItem";
 import type { ChipSpec } from "../../../features/subsync/derive";
 
 /** Baris langganan: logo kategori, nama, sub-teks, nominal & chip di kanan. */

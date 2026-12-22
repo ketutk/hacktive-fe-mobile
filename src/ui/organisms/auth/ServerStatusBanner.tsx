@@ -1,6 +1,6 @@
 import type { BackendHealthStatus } from '../../../api/client';
 import { errorMessage } from '../../../utils/errors';
-import { Banner } from '../../Feedback';
+import { Banner } from '../../molecules/Banner';
 import type { QueryLike } from '../QueryContent';
 
 export interface ServerStatusBannerProps {

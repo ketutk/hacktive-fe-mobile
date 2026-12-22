@@ -1,17 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAuthStore } from '../src/stores/auth.store';
 import { useDevMenu } from '../src/dev/DevMenu';
 import { useAccounts, useNotifications } from '../src/hooks/queries';
 import { useScreenRefresh } from '../src/hooks/useScreenRefresh';
 import { biometricGate } from '../src/services/biometric-gate';
-import { SCREEN_PADDING, palette, radius, shadow } from '../src/theme';
-import { Banner, Dialog, EmptyState, Icon, SectionHeader, Skeleton, Text, useToast } from '../src/ui';
-import { FeatureGrid, FloatingAction, type FeatureGridItem } from '../src/ui/molecules';
-import { AccountCarousel, BiometricOnboardingSheet, HomeHeader, SubsyncPromoCard, type HomeTab } from '../src/ui/organisms';
+import { SCREEN_PADDING, palette } from '../src/theme';
+import { EmptyState, FeatureGrid, type FeatureGridItem, FloatingAction, QrisButton, SectionHeader } from '../src/ui/molecules';
+import { AccountsSection, BiometricOnboardingSheet, Dialog, HomeHeader, type HomeTab, SubsyncPromoCard, useToast } from '../src/ui/organisms';
 import { ScreenTemplate, SurfacePanel } from '../src/ui/templates';
-import { errorMessage } from '../src/utils/errors';
 
 const FEATURES: FeatureGridItem[] = [
   { key: 'transfer', icon: 'send', label: 'Transfer', color: palette.teal300 },
@@ -66,12 +64,7 @@ export default function HomeScreen() {
       refreshControl={refreshControl}
       floating={
         <FloatingAction align="center" elevated={false}>
-          <Pressable accessibilityRole="button" accessibilityLabel="QRIS" onPress={() => soon('QRIS')} style={({ pressed }) => [styles.qris, pressed && styles.pressed]}>
-            <Icon name="scan" size={20} color={palette.white} />
-            <Text variant="title" color={palette.white}>
-              QRIS
-            </Text>
-          </Pressable>
+          <QrisButton onPress={() => soon('QRIS')} />
         </FloatingAction>
       }
     >
@@ -93,23 +86,7 @@ export default function HomeScreen() {
         ) : (
           <>
             {/* M02-3 Rekening */}
-            <View style={styles.padded}>
-              <SectionHeader title="Rekening transaksi kamu" actionLabel="Lihat semua" onAction={() => soon('Daftar rekening')} />
-            </View>
-            <View style={styles.accounts}>
-              {accounts.isLoading ? (
-                <View style={[styles.padded, styles.row]}>
-                  <Skeleton width={84} height={150} rounded={radius.card} />
-                  <Skeleton width={234} height={150} rounded={radius.card} />
-                </View>
-              ) : accounts.isError && !accounts.data ? (
-                <View style={styles.padded}>
-                  <Banner tone="danger" title="Rekening gagal dimuat" message={errorMessage(accounts.error)} actionLabel="Coba lagi" onAction={() => void accounts.refetch()} />
-                </View>
-              ) : (
-                <AccountCarousel accounts={accounts.data ?? []} onPortfolio={() => soon('Portfolio')} />
-              )}
-            </View>
+            <AccountsSection accounts={accounts} onSeeAll={() => soon('Daftar rekening')} onPortfolio={() => soon('Portfolio')} />
 
             {/* M02-4 Fitur */}
             <View style={[styles.padded, styles.features]}>
@@ -144,10 +121,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   padded: { paddingHorizontal: SCREEN_PADDING },
-  row: { flexDirection: 'row', gap: 12 },
-  accounts: { marginTop: 12 },
   features: { marginTop: 24, gap: 16 },
   promo: { marginTop: 8 },
-  qris: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: palette.brandInk, borderRadius: radius.pill, paddingHorizontal: 24, height: 52, ...shadow.fab },
-  pressed: { opacity: 0.85 },
 });

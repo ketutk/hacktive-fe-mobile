@@ -1,26 +1,26 @@
 /**
- * Layer MOLECULES — komposisi beberapa atom + interaksi lokal ringan.
- * Aturan: tanpa fetch/mutasi API, tanpa navigasi; data masuk lewat props, aksi keluar lewat callback.
- *
- * Bagian pertama me-re-export molekul lama yang masih tinggal di file atom (keputusan K-A:
- * file atom tidak disentuh). Bagian kedua adalah molekul baru hasil refactor.
+ * Layer MOLECULES — komposisi beberapa atom dengan satu fungsi sempit + interaksi lokal ringan.
+ * Aturan: tanpa fetch/mutasi API, tanpa store/context, tanpa navigasi; data masuk lewat props,
+ * aksi keluar lewat callback. Boleh mengimpor atom dan molekul lain, tidak boleh organism/template.
  */
-// — molekul lama (lokasi file tetap) —
-export { Banner, EmptyState, type BannerTone } from '../Feedback';
-export { FilterChips, type FilterOption } from '../Chip';
-export { RadioCard } from '../Controls';
-export { ListItem } from '../ListItem';
-export { Tile } from '../Tile';
-export { SegmentedTabs, type SegmentOption } from '../SegmentedTabs';
-export { SectionHeader } from '../SectionHeader';
-export { AccountCard } from '../domain/AccountCard';
-export { AlertCard, type AlertAction, type AlertKind } from '../domain/AlertCard';
-export { ReminderPicker } from '../domain/ReminderPicker';
-export { BiometricPrompt, type BiometricPromptState } from '../domain/BiometricPrompt';
-export { PinPad } from '../domain/PinPad';
-export { ErrorBanner } from '../domain/ErrorBanner';
-export { MandateRow } from './subsync/MandateRow';
-export { ActivationErrorCard, type ActivationErrorKind } from './subsync/ActivationErrorCard';
+// — umum —
+export * from './Banner';
+export * from './EmptyState';
+export * from './ErrorBanner';
+export * from './FilterChips';
+export * from './RadioCard';
+export * from './ListItem';
+export * from './Tile';
+export * from './SegmentedTabs';
+export * from './SectionHeader';
+export * from './PinPad';
+// — domain —
+export * from './home/AccountCard';
+export * from './auth/BiometricPrompt';
+export * from './subsync/AlertCard';
+export * from './subsync/ReminderPicker';
+export * from './subsync/MandateRow';
+export * from './subsync/ActivationErrorCard';
 
 // — molekul baru —
 export * from './SettingToggleRow';
@@ -55,3 +55,12 @@ export * from './subsync/FeeSummaryCard';
 export * from './subsync/ReminderSummaryRow';
 // — Pusat Bantuan —
 export * from './help/FaqItem';
+// — ekstraksi dari layar (audit atomic design 22 Des) —
+export * from './HintCard';
+export * from './home/QrisButton';
+export * from './auth/QuickActionRow';
+export * from './subsync/MandateInfoCard';
+export * from './subsync/ActivationSkeletons';
+export * from './subsync/ActivationDetailsCard';
+export * from './subsync/BillerListCard';
+export * from './subsync/ReminderSettingCard';

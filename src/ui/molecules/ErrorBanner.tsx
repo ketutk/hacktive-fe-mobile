@@ -1,5 +1,5 @@
 import { errorDetail, isNetworkError, isSessionError } from '../../utils/errors';
-import { Banner } from '../Feedback';
+import { Banner } from './Banner';
 
 /** Banner error standar untuk kegagalan memuat data (MX-2): pesan ramah per `error.code` + ID permintaan + "Coba lagi". */
 export function ErrorBanner({

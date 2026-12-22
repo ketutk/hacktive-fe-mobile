@@ -12,12 +12,13 @@ import {
   mandateChip,
   needsAttention,
   todayKey,
+  TOP_UP_DEMO_MESSAGE,
   windowSpansNextMonth,
   type CalendarItem,
 } from '../../../src/features/subsync/derive';
-import { AppBar, Button, EmptyState, ErrorBanner, useToast } from '../../../src/ui';
-import { FloatingAction, InfoCard, type MandateRowItem } from '../../../src/ui/molecules';
-import { AttentionCarousel, PauseMandateDialog, SubscriptionList, SummaryCard, UpcomingDebits, type PauseTarget } from '../../../src/ui/organisms';
+import { Button } from '../../../src/ui';
+import { EmptyState, ErrorBanner, FloatingAction, InfoCard, type MandateRowItem } from '../../../src/ui/molecules';
+import { AppBar, AttentionCarousel, PauseMandateDialog, type PauseTarget, SubscriptionList, SummaryCard, UpcomingDebits, useToast } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';
 import { getNow } from '../../../src/utils/clock';
 import { formatDate, shiftMonth, toWib, monthKey } from '../../../src/utils/date';
@@ -62,7 +63,7 @@ export default function SubsyncDashboard() {
       ),
     [soon, mandates.data, accounts.data]
   );
-  const topUp = () => toast.show('Top up tersedia di menu utama wondr. Fitur ini belum terhubung di versi demo.', 'info');
+  const topUp = () => toast.show(TOP_UP_DEMO_MESSAGE, 'info');
   const active = (mandates.data ?? []).filter((m) => m.status !== 'TERMINATED');
   const noMandates = mandates.isSuccess && active.length === 0;
 

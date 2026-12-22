@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { fontFamily, palette, radius, shadow } from '../theme';
-import { Text } from './Text';
+import { fontFamily, palette, radius, shadow } from '../../theme';
+import { Text } from '../Text';
 
 export interface SegmentOption<T extends string> {
   value: T;

@@ -4,8 +4,9 @@ import { contactHref } from '../src/features/content/validate';
 import type { HelpContact } from '../src/features/content/types';
 import { useRemoteContent } from '../src/hooks/useRemoteContent';
 import { palette } from '../src/theme';
-import { SectionHeader, Text, useToast } from '../src/ui';
-import { AppBar, Dialog, FaqList, HelpContactCard } from '../src/ui/organisms';
+import { Text } from '../src/ui';
+import { SectionHeader } from '../src/ui/molecules';
+import { AppBar, Dialog, FaqList, HelpContactCard, useToast } from '../src/ui/organisms';
 import { ScreenTemplate } from '../src/ui/templates';
 
 /**

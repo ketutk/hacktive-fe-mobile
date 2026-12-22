@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useAuthStore } from '../../../src/stores/auth.store';
 import { usePreferences, useUpdatePreferences } from '../../../src/hooks/queries';
 import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
-import { palette, space } from '../../../src/theme';
-import { Button, Card, Text, useToast } from '../../../src/ui';
-import { ReminderPicker, SettingToggleRow, SkeletonRows, StickyActionBar } from '../../../src/ui/molecules';
-import { AppBar, QueryContent } from '../../../src/ui/organisms';
+import { space } from '../../../src/theme';
+import { Button, Card } from '../../../src/ui';
+import { ReminderSettingCard, SettingToggleRow, SkeletonRows, StickyActionBar } from '../../../src/ui/molecules';
+import { AppBar, QueryContent, useToast } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';
 import { errorMessage } from '../../../src/utils/errors';
 import { fromReminderChoice, toReminderChoice, type ReminderChoice } from '../../../src/utils/reminder';
@@ -69,15 +69,7 @@ export default function SettingsScreen() {
       <QueryContent query={prefs} errorTitle="Pengaturan belum bisa dimuat" skeleton={<SkeletonRows variant="blocks" heights={[140, 220]} />}>
         {() => (
           <>
-            <Card elevated style={styles.reminderCard}>
-              <View>
-                <Text variant="title">Pengingat default</Text>
-                <Text variant="caption" color={palette.gray600}>
-                  Berlaku untuk semua produk. Dikirim pukul 05.00 WIB.
-                </Text>
-              </View>
-              <ReminderPicker value={reminder} onChange={setReminder} />
-            </Card>
+            <ReminderSettingCard value={reminder} onChange={setReminder} />
             <Card elevated style={styles.toggleCard}>
               <SettingToggleRow title="Peringatan kenaikan tarif" description="Beri tahu jika nominal naik > 20%" value={hike} onValueChange={setHike} />
             </Card>
@@ -89,7 +81,6 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  reminderCard: { padding: space[4], gap: space[3] },
   // Card bawaan padding 16; baris toggle punya padding vertikal sendiri.
   toggleCard: { paddingHorizontal: space[4] },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import type { IconName } from '../Icon';
-import { Tile } from '../Tile';
+import { Tile } from './Tile';
 
 export interface FeatureGridItem {
   key: string;

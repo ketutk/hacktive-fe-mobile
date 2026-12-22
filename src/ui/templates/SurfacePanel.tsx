@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { palette, radius, space } from '../../theme';
-import { useScreenLayout } from './ScreenTemplate';
+import { useScreenLayout } from '../layout/ScreenLayoutContext';
 
 export interface SurfacePanelProps {
   children: ReactNode;

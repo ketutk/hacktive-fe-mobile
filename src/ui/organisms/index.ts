@@ -1,15 +1,15 @@
 /**
- * Layer ORGANISMS — blok fungsional kompleks: menggabungkan molekul, mengelola keadaan
- * tampilan (loading/error/kosong), atau terhubung ke aksi/state (sheet mutasi, provider).
- *
- * Bagian pertama me-re-export organism lama yang masih tinggal di lokasi asal (K-A).
+ * Layer ORGANISMS — blok fungsional mandiri: menggabungkan molekul, mengelola keadaan
+ * tampilan (loading/error/kosong), atau terhubung ke aksi/state (sheet mutasi, provider, navigasi).
+ * Tidak menentukan kerangka layar (safe-area, posisi header/footer); itu tugas template.
  */
-// — organism lama (lokasi file tetap) —
-export { AppBar, type AppBarAction } from '../Screen';
-export { BottomSheet, Dialog, type DialogAction } from '../Overlays';
-export { ToastProvider, useToast, type ToastTone } from '../Toast';
-export { PushProvider, usePush, type PushMessage } from '../domain/PushPreview';
-export { CalendarGrid, type CalendarDot } from '../domain/CalendarGrid';
+// — umum —
+export * from './AppBar';
+export * from './Overlays';
+export * from './subsync/CalendarGrid';
+// — host state global (provider + tampilan yang membaca store Zustand) —
+export * from './Toast';
+export * from './PushPreview';
 
 // — organism domain (dipindah dari src/features, K-B) —
 export { SessionExpiredSheet } from './app/SessionExpiredSheet';
@@ -43,6 +43,10 @@ export * from './subsync/ActivationActionBar';
 export * from './auth/BiometricFailSheet';
 export * from './auth/LoginForm';
 export * from './auth/ServerStatusBanner';
+export * from './auth/LoginPromoCarousel';
 // — Pusat Bantuan —
 export * from './help/FaqList';
 export * from './help/HelpContactCard';
+// — ekstraksi dari layar (audit atomic design 22 Des) —
+export * from './home/AccountsSection';
+export * from './subsync/MandateMenuSheet';

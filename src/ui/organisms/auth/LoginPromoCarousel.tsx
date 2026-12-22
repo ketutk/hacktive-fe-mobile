@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LoginBanner } from '../../../features/content/types';
 import { space } from '../../../theme';
 import { LoginHero } from '../../molecules/auth/LoginHero';
@@ -22,6 +23,8 @@ export interface LoginPromoCarouselProps {
  */
 export function LoginPromoCarousel({ banners, fallbackPeriodLabel }: LoginPromoCarouselProps) {
   const window = useWindowDimensions();
+  // Hero menerus ke belakang status bar; inset atas dibaca di sini lalu dikirim ke molecule.
+  const { top: topInset } = useSafeAreaInsets();
   const [width, setWidth] = useState(window.width);
   const [index, setIndex] = useState(0);
   const multiple = banners.length > 1;
@@ -62,7 +65,7 @@ export function LoginPromoCarousel({ banners, fallbackPeriodLabel }: LoginPromoC
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         renderItem={({ item }) => (
           <View style={{ width }}>
-            <LoginHero periodLabel={item.periodLabel ?? fallbackPeriodLabel} title={item.title} subtitle={item.subtitle} style={styles.fill} />
+            <LoginHero periodLabel={item.periodLabel ?? fallbackPeriodLabel} title={item.title} subtitle={item.subtitle} topInset={topInset} style={styles.fill} />
           </View>
         )}
       />

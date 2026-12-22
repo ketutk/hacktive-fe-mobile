@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, View, type RefreshControlProps } from 'react-nati
 import { palette, radius, shadow, space } from '../../theme';
 import { NotificationItem, type NotificationItemProps } from '../molecules/NotificationItem';
 import { SkeletonRows } from '../molecules/SkeletonRows';
-import { useScreenLayout } from '../templates/ScreenTemplate';
+import { useScreenLayout } from '../layout/ScreenLayoutContext';
 import { QueryStateView, queryPhase, type QueryEmpty, type QueryLike } from './QueryContent';
 
 export interface NotificationEntry extends Omit<NotificationItemProps, 'divider'> {

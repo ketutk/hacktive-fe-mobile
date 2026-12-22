@@ -7,26 +7,38 @@ Refactor dilakukan bertahap (batch); daftar layar yang sudah memakai template ad
 
 | Layer | Lokasi | Boleh | Tidak boleh |
 |---|---|---|---|
-| **Atoms** | `src/ui/*.tsx`, `src/ui/domain/*.tsx` (Text, Icon, Button, Card, StatusChip, Toggle, TextInput, Skeleton, MoneyText, BillerLogo, WondrLogo, …) | Gaya dasar dari `theme` | **Tidak diubah oleh refactor ini.** Komponen baru cukup mengimpornya. |
-| **Molecules** | `src/ui/molecules/` | Komposisi atom + interaksi lokal ringan (tekan, toggle) | Fetch/mutasi API, navigasi, akses context |
-| **Organisms** | `src/ui/organisms/` | Blok fungsional: daftar (FlatList), pola 4 keadaan query, sheet yang memanggil mutasi, provider | Menentukan tata letak layar (safe-area, header) |
-| **Templates** | `src/ui/templates/` | Kerangka layar: safe-area, slot header/subHeader/footer/floating, scroll, keyboard, PrivacyShield | Logika bisnis, query |
+| **Atoms** | `src/ui/*.tsx` (Text, Icon, Button/IconButton, Card, StatusChip/DateChip, Toggle/Checkbox, TextInput, Skeleton) dan `src/ui/domain/` (MoneyText, BillerLogo, WondrLogo) | Gaya dasar dari `theme` | Mengimpor molecule/organism/template |
+| **Molecules** | `src/ui/molecules/` (+ subfolder `home`, `auth`, `subsync`, `help`) | Komposisi atom + interaksi lokal ringan (tekan, toggle, state input lokal) | Fetch/mutasi API, store/context, navigasi, safe-area; mengimpor organism/template |
+| **Organisms** | `src/ui/organisms/` (+ subfolder `app`, `auth`, `home`, `subsync`, `help`) | Blok fungsional: daftar (FlatList), pola 4 keadaan query, sheet yang memanggil mutasi, provider, navigasi (AppBar) | Menentukan kerangka layar (safe-area layar, posisi header/footer); mengimpor template |
+| **Templates** | `src/ui/templates/` | Kerangka layar: safe-area, slot header/subHeader/footer/floating, scroll, keyboard, PrivacyShield | Logika bisnis, query, data spesifik |
 | **Screens** | `app/**` (Expo Router) | Container: query/mutasi (`src/hooks/queries`), state lokal, navigasi, memetakan DTO → props | Gaya tata letak berulang (pakai template/molekul) |
 
 Logika domain murni (tanpa JSX) tetap di `src/features/**` (`derive.ts`, `history.ts`, `activation.ts`, `mandate-detail.ts`).
 
-### Molekul/organism lama yang tinggal di file atom (keputusan K-A)
+### Arah impor
 
-Beberapa molekul sudah ada sebelum refactor dan berada satu file dengan atom
-(`Banner`/`EmptyState` di `Feedback.tsx`, `FilterChips` di `Chip.tsx`, `AppBar` di `Screen.tsx`, dll).
-Agar file atom tidak tersentuh, file itu **tidak dipindah**; barrel layer me-re-export-nya:
+`app/` → templates / organisms / molecules / atoms · templates → organisms (hanya lewat slot dari layar) ·
+organisms → molecules, atoms · molecules → molecules, atoms. Tidak ada impor ke arah sebaliknya.
 
-```ts
-import { FilterChips, EmptyState } from 'src/ui/molecules';
-import { AppBar, BottomSheet } from 'src/ui/organisms';
-```
+- Di dalam `src/ui`, impor langsung ke file (`../molecules/Banner`), bukan ke barrel, supaya tidak ada siklus.
+- Di `app/`, atom diimpor dari `src/ui`, sisanya dari barrel lapisannya (`src/ui/molecules`, `src/ui/organisms`,
+  `src/ui/templates`). `src/ui/index.ts` tetap mengekspor semua lapisan.
+- Kontrak jarak isi (`useScreenLayout`) ada di `src/ui/layout/ScreenLayoutContext.ts`: dipasang `ScreenTemplate`,
+  dibaca organism daftar, sehingga organism tidak perlu mengimpor template.
 
-`src/ui/index.ts` tetap mengekspor semuanya, jadi impor lama tetap berjalan.
+### Penataan ulang (audit 22 Des 2026)
+
+Keputusan K-A (molekul/organism lama dibiarkan di file atom) dicabut:
+- File molecule utuh dipindah ke `molecules/`: `ListItem`, `Tile`, `SegmentedTabs`, `SectionHeader`, `PinPad`,
+  `ErrorBanner`, `home/AccountCard`, `auth/BiometricPrompt`, `subsync/AlertCard`, `subsync/ReminderPicker`.
+- File campuran dipecah; kode atom tidak berubah: `Banner` dan `EmptyState` (dari `Feedback.tsx`), `FilterChips`
+  (dari `Chip.tsx`), `RadioCard` (dari `Controls.tsx`) kini di `molecules/`; `AppBar` (dari `Screen.tsx`) di `organisms/`.
+- Organism dipindah: `Overlays` (BottomSheet, Dialog) ke `organisms/`, `CalendarGrid` ke `organisms/subsync/`.
+- `Screen` dan `ComingSoon` (template lama, tidak dipakai sejak `ScreenTemplate`) dihapus.
+- `Toast` dan `PushPreview` (provider + tampilan yang membaca store Zustand) dipindah ke `organisms/` setelah PR #28 di-merge.
+- State form aktivasi (`activationFormReducer`, reducer Immer) dipindah dari layar ke `src/features/subsync/activation-form.ts`;
+  tipe `ActivationErrorKind` kini didefinisikan di sana dan diekspor ulang oleh `ActivationErrorCard`.
+- Teks toast top up yang dipakai dashboard dan detail mandat disatukan: `TOP_UP_DEMO_MESSAGE` di `features/subsync/derive.ts`.
 
 ## Komponen baru
 
@@ -41,6 +53,7 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
 - **`SurfacePanel`** — panel putih bersudut atas membulat yang mengisi sisa layar (beranda). Dipakai dengan
   `contentInset={false}`: panel yang memasang padding bawah supaya latar putihnya menerus sampai dasar.
 - **`useScreenLayout()`** — jarak standar (`horizontal`, `top`, `bottom`, `gap`) untuk organism daftar di mode `static`.
+  Didefinisikan di `src/ui/layout/ScreenLayoutContext.ts`; `templates` me-re-export untuk layar.
 - **`PrivacyShield`** — menutup layar dengan logo saat `AppState` `inactive`/`background`
   (iOS app switcher). Android butuh FLAG_SECURE untuk perlindungan penuh (di luar cakupan).
 
@@ -70,6 +83,8 @@ import { AppBar, BottomSheet } from 'src/ui/organisms';
   bila banner > 1; slide disamakan tingginya), **`help/FaqList`** (Card berisi `FaqItem`, beberapa bisa terbuka
   sekaligus), **`help/HelpContactCard`** (Card berisi `ListItem` per kontak, `onContact`). Datanya dari hook
   `useRemoteContent()` di layar, bukan dari organism; lihat README, bagian Konten jarak jauh.
+- Audit 22 Des: **`home/AccountsSection`** (judul + skeleton / banner gagal / `AccountCarousel`),
+  **`subsync/MandateMenuSheet`** (menu "⋯" detail langganan; tiap pilihan menutup sheet lalu menjalankan aksinya).
 
 ### Molecules
 `SettingToggleRow`, `SkeletonRows` (`media` | `notification` | `blocks`), `InlineHint`, `StickyActionBar`,
@@ -82,7 +97,11 @@ menggantikan 7 helper lokal termasuk di `ConfirmMandateSheet` dan `ActivationErr
 (union `normal` | `failing`), `ShortfallCard`, `AmountHistoryChart`, `BillerHeader`, `InquiryResultCard`,
 `FeeSummaryCard`, `ReminderSummaryRow`.
 Konten jarak jauh: `help/FaqItem` (pertanyaan + jawaban yang bisa dibuka, `accessibilityState.expanded`).
-`auth/LoginHero` kini membatasi judul dan subjudul 2 baris dan menerima `style` (dipakai carousel).
+`auth/LoginHero` kini membatasi judul dan subjudul 2 baris dan menerima `style` (dipakai carousel) serta `topInset`
+(safe-area atas dibaca `LoginPromoCarousel`, bukan oleh molecule).
+Audit 22 Des (diekstrak dari layar): `HintCard`, `home/QrisButton`, `auth/QuickActionRow`, `subsync/MandateInfoCard`,
+`subsync/ActivationFormSkeleton` + `InquiryResultSkeleton`, `subsync/ActivationDetailsCard`, `subsync/BillerListCard`,
+`subsync/ReminderSettingCard`.
 `StickyActionBar` kini punya `elevated`, `direction: column|row`, `gap`.
 
 ## Pola layar (container)

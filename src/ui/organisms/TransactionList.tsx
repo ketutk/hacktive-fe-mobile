@@ -4,7 +4,7 @@ import { palette, space } from '../../theme';
 import { Card } from '../Card';
 import { Text } from '../Text';
 import { TransactionItem, type TransactionItemProps } from '../molecules/TransactionItem';
-import { useScreenLayout } from '../templates/ScreenTemplate';
+import { useScreenLayout } from '../layout/ScreenLayoutContext';
 import { QueryStateView, queryPhase, type QueryEmpty, type QueryLike } from './QueryContent';
 
 export interface TransactionRow extends Omit<TransactionItemProps, 'divider' | 'onPress'> {

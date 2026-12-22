@@ -1,10 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useToastStore, type ToastTone } from '../stores/toast.store';
-import { palette, radius } from '../theme';
-import { Icon, type IconName } from './Icon';
-import { Text } from './Text';
+import { useToastStore, type ToastTone } from '../../stores/toast.store';
+import { palette, radius } from '../../theme';
+import { Icon, type IconName } from '../Icon';
+import { Text } from '../Text';
 
 export type { ToastTone };
 

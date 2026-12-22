@@ -40,8 +40,8 @@ src/
 ├── dev/                 # Menu dev (hanya mode mock)
 ├── features/            # Logika domain murni (.ts): derive, history, activation, push routing, content (Firestore)
 ├── ui/                  # Atomic Design — lihat src/ui/ARCHITECTURE.md
-│   ├── *.tsx · domain/  # Atoms (+ molekul/organism lama, di-re-export per layer)
-│   ├── molecules/ · organisms/ · templates/
+│   ├── *.tsx · domain/  # Atoms
+│   ├── molecules/ · organisms/ · templates/ · layout/ (kontrak jarak layar)
 ├── hooks/ · theme/ · utils/ · services/ · context/
 scripts/                 # smoke-mock, contract-check, demo-admin
 firestore.rules          # Salinan aturan keamanan Firestore (konten jarak jauh)
@@ -55,15 +55,16 @@ Komponen di `src/ui/` dibagi per layer. Aturan lengkap, daftar komponen, dan kon
 
 | Layer | Isi | Contoh |
 |---|---|---|
-| **Atoms** | Elemen dasar bergaya `theme`. Tidak diubah oleh refactor. | `Text`, `Button`, `Icon`, `Card`, `TextInput`, `Skeleton`, `BillerLogo` |
+| **Atoms** | Elemen dasar bergaya `theme`. | `Text`, `Button`, `Icon`, `Card`, `TextInput`, `Skeleton`, `BillerLogo` |
 | **Molecules** | Gabungan atom + interaksi lokal ringan, tanpa fetch. | `KeyValueRow`, `NoticeCard`, `StickyActionBar`, `MandateListCard`, `ShortfallCard` |
 | **Organisms** | Blok fungsional: daftar `FlatList`, keadaan query, sheet yang memanggil mutasi. | `QueryContent`, `TransactionList`, `AttentionCarousel`, `MandateNotices`, `LoginForm` |
 | **Templates** | Kerangka layar saja: safe area, slot header/footer/floating, scroll, keyboard, pelindung privasi. | `ScreenTemplate`, `SurfacePanel`, `PrivacyShield` |
 | **Screens** | `app/**`: query/mutasi, state lokal, navigasi, memetakan DTO ke props. | `app/subsync/[mandateId].tsx` |
 
 Prinsip yang dipakai:
-- **Presentasi terpisah dari data.** Molekul/organisme menerima props dan callback; query dan mutasi hanya di layar
-  (`src/hooks/queries.ts`). Logika domain tanpa JSX ada di `src/features/**` (mis. `deriveMandateDetail`).
+- **Presentasi terpisah dari data.** Molekul menerima props dan callback tanpa fetch/store; query dan mutasi ada di
+  layar (`src/hooks/queries.ts`), kecuali organism mandiri yang memang memegang aksinya (sheet jeda/hentikan/konfirmasi,
+  `SubsyncPromoCard`). Logika domain tanpa JSX ada di `src/features/**` (mis. `deriveMandateDetail`).
 - **Satu kerangka layar.** Semua 13 layar memakai `ScreenTemplate`, jadi inset safe area, footer di atas keyboard,
   tarik-untuk-segarkan, dan jarak antar-blok diatur di satu tempat.
 - **Empat keadaan data** (error → loading → kosong → isi) lewat `QueryContent`/`QueryStateView`, termasuk tautan

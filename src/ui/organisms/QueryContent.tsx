@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { EmptyState } from '../Feedback';
+import { EmptyState } from '../molecules/EmptyState';
 import type { IconName } from '../Icon';
-import { ErrorBanner } from '../domain/ErrorBanner';
+import { ErrorBanner } from '../molecules/ErrorBanner';
 import { SkeletonRows } from '../molecules/SkeletonRows';
 
 /** Bagian UseQueryResult yang dibutuhkan; objek gabungan beberapa query juga boleh. */

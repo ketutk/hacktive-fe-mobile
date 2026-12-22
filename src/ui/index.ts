@@ -1,3 +1,4 @@
+// — Atoms (file di root src/ui dan src/ui/domain) —
 export * from './Text';
 export * from './Icon';
 export * from './Button';
@@ -5,27 +6,12 @@ export * from './Chip';
 export * from './Card';
 export * from './Controls';
 export * from './TextInput';
-export * from './SegmentedTabs';
-export * from './Tile';
-export * from './ListItem';
-export * from './Overlays';
-export * from './Toast';
 export * from './Feedback';
 export * from './domain/MoneyText';
 export * from './domain/BillerLogo';
-export * from './domain/ReminderPicker';
-export * from './domain/AccountCard';
-export * from './domain/AlertCard';
-export * from './Screen';
 export * from './domain/WondrLogo';
-export * from './domain/BiometricPrompt';
-export * from './SectionHeader';
-export * from './domain/CalendarGrid';
-export * from './domain/PinPad';
-export * from './domain/PushPreview';
-export * from './domain/ErrorBanner';
 
-// Layer Atomic Design (lihat src/ui/ARCHITECTURE.md). Nama yang sama dari file lama adalah binding yang sama.
+// — Molecules, Organisms, Templates (lihat src/ui/ARCHITECTURE.md) —
 export * from './molecules';
 export * from './organisms';
 export * from './templates';

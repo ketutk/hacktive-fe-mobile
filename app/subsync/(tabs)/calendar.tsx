@@ -6,9 +6,9 @@ import { groupByWeek, longDateLabel, mandateChip, monthGrid, shortDateLabel, tod
 import { useCalendar, useMandates, usePreferences } from '../../../src/hooks/queries';
 import { useScreenRefresh } from '../../../src/hooks/useScreenRefresh';
 import { type CategoryKey } from '../../../src/theme';
-import { AppBar, Button, CalendarGrid, EmptyState, ErrorBanner, SegmentedTabs, type CalendarDot } from '../../../src/ui';
-import { CategoryLegend, FloatingAction, MandateListCard, MonthSwitcher, SkeletonRows, StatItem, type MandateRowItem } from '../../../src/ui/molecules';
-import { WeekAgendaList } from '../../../src/ui/organisms';
+import { Button } from '../../../src/ui';
+import { CategoryLegend, EmptyState, ErrorBanner, FloatingAction, MandateListCard, type MandateRowItem, MonthSwitcher, SegmentedTabs, SkeletonRows, StatItem } from '../../../src/ui/molecules';
+import { AppBar, type CalendarDot, CalendarGrid, WeekAgendaList } from '../../../src/ui/organisms';
 import { ScreenTemplate } from '../../../src/ui/templates';
 import { getNow } from '../../../src/utils/clock';
 import { diffDays, formatDate, formatMonth, monthKey, parseMonthKey, shiftMonth, toWib } from '../../../src/utils/date';

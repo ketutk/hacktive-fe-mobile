@@ -4,7 +4,7 @@ import { firstName, initials } from '../../../utils/format';
 import { Button, IconButton } from '../../Button';
 import { WondrLogo } from '../../domain/WondrLogo';
 import { HeaderIconButton } from '../../molecules/HeaderIconButton';
-import { SegmentedTabs } from '../../SegmentedTabs';
+import { SegmentedTabs } from '../../molecules/SegmentedTabs';
 import { Text } from '../../Text';
 
 export type HomeTab = 'insights' | 'transaksi' | 'growth';

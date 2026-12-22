@@ -4,12 +4,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../../../stores/auth.store';
 import { BiometricError, biometricGate } from '../../../services/biometric-gate';
 import { palette } from '../../../theme';
-import { BiometricPrompt, type BiometricPromptState } from '../../domain/BiometricPrompt';
-import { BottomSheet } from '../../Overlays';
+import { BiometricPrompt, type BiometricPromptState } from '../../molecules/auth/BiometricPrompt';
+import { BottomSheet } from '../Overlays';
 import { Button } from '../../Button';
 import { Icon } from '../../Icon';
 import { Text } from '../../Text';
-import { useToast } from '../../Toast';
+import { useToast } from '../Toast';
 
 /**
  * Tawaran setelah login email pertama (M01-5 lalu M01-6):
