@@ -103,7 +103,7 @@ Keputusan K-A (molekul/organism lama dibiarkan di file atom) dicabut:
 - Batch 3, struk: **`ReceiptCard`** (menerima `ref` untuk tangkapan gambar), **`ReceiptShareSheet`**.
 - Batch 3, auth: **`LoginForm`** (state + validasi email lokal, testID tetap), **`BiometricFailSheet`**
   (gagal / belum tersedia), **`ServerStatusBanner`** (status BE, hanya dev + mode API).
-- Konten jarak jauh: **`auth/LoginPromoCarousel`** (FlatList horizontal ber-paging dari `LoginHero`; `PagerDots` hanya
+- Konten jarak jauh: **`auth/LoginPromoCarousel`** (FlatList horizontal ber-paging dari `LoginHero` atau `LoginPromoHero` menurut `design`; `PagerDots` hanya
   bila banner > 1; slide disamakan tingginya), **`help/FaqList`** (Card berisi `FaqItem`, beberapa bisa terbuka
   sekaligus), **`help/HelpContactCard`** (Card berisi `ListItem` per kontak, `onContact`), **`help/LocationList`**
   (FlatList cabang/ATM dengan keadaan memuat dan kosong, `onRoute`), **`help/BranchMap`** (peta Leaflet lewat DOM
@@ -126,7 +126,9 @@ Konten jarak jauh: `help/FaqItem` (pertanyaan + jawaban yang bisa dibuka, `acces
 `help/LocationItem` (kartu cabang/ATM: jenis, alamat, jam, jarak opsional, tombol rute),
 `help/NearbyPrompt` (tombol "Gunakan lokasi saya" dan penjelasan hasilnya; izin diminta oleh layar setelah diketuk).
 `auth/LoginHero` kini membatasi judul dan subjudul 2 baris dan menerima `style` (dipakai carousel) serta `topInset`
-(safe-area atas dibaca `LoginPromoCarousel`, bukan oleh molecule).
+(safe-area atas dibaca `LoginPromoCarousel`, bukan oleh molecule). `auth/LoginPromoHero` = banner bergambar (lingkaran di kanan
+atas, tepi bawah melengkung, judul mengecil supaya tidak menimpa gambar); warna, gambar, dan label tiap desain ada di
+`auth/promoDesigns.ts`.
 Audit 22 Des (diekstrak dari layar): `HintCard`, `home/QrisButton`, `auth/QuickActionRow`, `subsync/MandateInfoCard`,
 `subsync/ActivationFormSkeleton` + `InquiryResultSkeleton`, `subsync/ActivationDetailsCard`, `subsync/BillerListCard`,
 `subsync/ReminderSettingCard`.

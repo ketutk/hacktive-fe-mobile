@@ -46,6 +46,7 @@ export * from './NoticeCard';
 export * from './TimelineItem';
 export * from './SuccessHero';
 export * from './auth/LoginHero';
+export * from './auth/LoginPromoHero';
 export * from './subsync/MandateSummaryCard';
 export * from './subsync/ShortfallCard';
 export * from './subsync/AmountHistoryChart';

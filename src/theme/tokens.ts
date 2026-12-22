@@ -27,6 +27,12 @@ export const palette = {
   orange700: '#B5560F',
   peach100: '#FDF1E9',
   peach200: '#FFF1E3',
+  // Banner promo login (latar, chip tanggal, dan langit gambar; diambil dari piksel layar login wondr 1.6.3)
+  promoPeach: '#FFDBC3',
+  promoPeachChip: '#FFA76B',
+  promoLavender: '#DACFF2',
+  promoLavenderChip: '#BBA7E7',
+  promoSky: '#0A7888',
   // Accent
   yellow400: '#FFC634',
   blue300: '#9EB4F9',
