@@ -210,6 +210,17 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   eq('konten banner valid', [titleOf(bn('a')), parseBanner(bn('a'))?.subtitle], ['Judul', 'Sub']);
   eq('konten \\n dari konsol jadi baris baru', titleOf(bn('a', { title: 'Semua Tagihan\\nRutin' })), 'Semua Tagihan\nRutin');
   eq('konten judul >2 baris / >60 huruf ditolak', [titleOf(bn('a', { title: 'a\\nb\\nc' })), titleOf(bn('a', { title: 'x'.repeat(61) }))], [null, null]);
+  const designOf = (design: unknown) => {
+    const b = parseBanner(bn('a', { design }));
+    return b ? (b.design ?? 'bawaan') : null;
+  };
+  eq('konten desain banner', ['travel', 'kuliner', 'default', '', undefined].map(designOf), ['travel', 'kuliner', 'bawaan', 'bawaan', 'bawaan']);
+  eq('konten desain tidak dikenal ditolak', ['Travel', 'toString', 1].map(designOf), [null, null, null]);
+  eq('konten judul 3 baris hanya untuk desain bergambar', [
+    titleOf(bn('a', { design: 'travel', title: 'a\\nb\\nc' })),
+    titleOf(bn('a', { design: 'travel', title: 'a\\nb\\nc\\nd' })),
+    titleOf(bn('a', { design: 'default', title: 'a\\nb\\nc' })),
+  ], ['a\nb\nc', null, null]);
   eq('konten tautan ditolak', [
     parseBanner(bn('a', { subtitle: 'Cek bit.ly/promo' })),
     parseBanner(bn('a', { subtitle: 'https://x.id' })),

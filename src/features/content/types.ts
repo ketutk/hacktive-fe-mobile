@@ -16,12 +16,21 @@ export const CONTENT_COLLECTIONS: Record<ContentKind, string> = {
   helpLocations: 'help_locations',
 };
 
+/**
+ * Desain banner login bergambar. Firestore hanya memilih namanya; warna dan gambarnya ada di aplikasi
+ * (`src/ui/molecules/auth/promoDesigns.ts`), jadi keduanya tidak bisa tertukar atau diganti dari luar.
+ */
+export const PROMO_DESIGNS = ['travel', 'kuliner'] as const;
+export type PromoDesign = (typeof PROMO_DESIGNS)[number];
+
 export interface LoginBanner {
   id: string;
   title: string;
   subtitle: string;
   /** Kosong = label periode dihitung dari tanggal seperti sebelumnya. */
   periodLabel?: string;
+  /** Kosong = desain bawaan (latar lime, tanpa gambar). */
+  design?: PromoDesign;
 }
 
 export interface FaqEntry {

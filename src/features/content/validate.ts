@@ -10,6 +10,8 @@ import {
   type HelpContact,
   type HelpLocation,
   type LoginBanner,
+  PROMO_DESIGNS,
+  type PromoDesign,
   type RawContentDoc,
 } from './types';
 
@@ -104,16 +106,25 @@ function validId(id: unknown): id is string {
   return typeof id === 'string' && id.length > 0 && id.length <= 128;
 }
 
+/** Judul dibatasi jumlah barisnya supaya tinggi hero stabil antar slide; desain bergambar memakai huruf lebih kecil. */
+export const BANNER_TITLE_LINES = { default: 2, promo: 3 } as const;
+
+/** Kosong atau `default` = desain bawaan. Nama lain harus dikenal aplikasi ini. */
+function bannerDesign(v: unknown): Maybe<PromoDesign | undefined> {
+  if (v === undefined || v === null || v === '' || v === 'default') return undefined;
+  return PROMO_DESIGNS.find((d) => d === v) ?? INVALID;
+}
+
 export function parseBanner(doc: RawContentDoc): (LoginBanner & Scheduled) | null {
   if (!validId(doc.id)) return null;
   const s = schedule(doc.data);
   const title = text(doc.data.title, TEXT_LIMITS.bannerTitle, { multiline: true });
   const subtitle = text(doc.data.subtitle, TEXT_LIMITS.bannerSubtitle);
   const periodLabel = text(doc.data.periodLabel, TEXT_LIMITS.bannerPeriod, { optional: true });
-  if (s === INVALID || title === INVALID || !title || subtitle === INVALID || !subtitle || periodLabel === INVALID) return null;
-  // Judul dibatasi 2 baris supaya tinggi hero stabil antar slide.
-  if (title.split('\n').length > 2) return null;
-  return { id: doc.id, title, subtitle, ...(periodLabel ? { periodLabel } : {}), ...s };
+  const design = bannerDesign(doc.data.design);
+  if (s === INVALID || title === INVALID || !title || subtitle === INVALID || !subtitle || periodLabel === INVALID || design === INVALID) return null;
+  if (title.split('\n').length > (design ? BANNER_TITLE_LINES.promo : BANNER_TITLE_LINES.default)) return null;
+  return { id: doc.id, title, subtitle, ...(periodLabel ? { periodLabel } : {}), ...(design ? { design } : {}), ...s };
 }
 
 export function parseFaq(doc: RawContentDoc): (FaqEntry & Scheduled) | null {
