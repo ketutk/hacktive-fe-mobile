@@ -1,0 +1,21 @@
+diff --git a/node_modules/expo/build/dom/webview-wrapper.js b/node_modules/expo/build/dom/webview-wrapper.js
+index 02f713b..eba12ca 100644
+--- a/node_modules/expo/build/dom/webview-wrapper.js
++++ b/node_modules/expo/build/dom/webview-wrapper.js
+@@ -69,8 +69,16 @@ const RawWebView = /*#__PURE__*/ React.forwardRef((props, ref)=>{
+     // Keep `initialProps` stable to prevent webview reloads when
+     // `injectedJavaScriptObject` changes.
+     const initialPropsRef = React.useRef(smartActions);
++    const havePropsChangedRef = React.useRef(false);
+     // When the `marshalProps` change, emit them to the webview.
+     React.useEffect(()=>{
++        // `initialProps` already carries the props until they first change, and injecting on the first commit rejects on Android.
++        if (!havePropsChangedRef.current) {
++            if (JSON.stringify(smartActions) === JSON.stringify(initialPropsRef.current)) {
++                return;
++            }
++            havePropsChangedRef.current = true;
++        }
+         emit({
+             type: '$$props',
+             data: smartActions
