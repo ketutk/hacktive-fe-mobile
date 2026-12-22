@@ -52,6 +52,12 @@ export default function BranchMapDom({ pins, selectedId, selectCount, user, fitU
   const [map, setMap] = useState<L.Map | null>(null);
   const markers = useRef(new Map<string, { marker: L.Marker; color: string }>());
   const [tilesFailed, setTilesFailed] = useState(false);
+  const tiles = useRef<L.TileLayer | null>(null);
+  /** Leaflet tidak mencoba lagi gambar yang gagal, jadi seluruh lapisannya digambar ulang. */
+  const reloadTiles = () => {
+    setTilesFailed(false);
+    tiles.current?.redraw();
+  };
 
   // Aksi native berganti identitas tiap render; simpan yang terbaru supaya peta tidak dibuat ulang.
   const actions = useRef({ onSelect, onAttribution });
@@ -67,7 +73,7 @@ export default function BranchMapDom({ pins, selectedId, selectCount, user, fitU
     userPane.style.zIndex = '620';
     userPane.style.pointerEvents = 'none';
     let loaded = false;
-    L.tileLayer(tileUrl, { maxZoom: 19, attribution: '<a href="#" data-osm>© OpenStreetMap contributors</a>' })
+    tiles.current = L.tileLayer(tileUrl, { maxZoom: 19, attribution: '<a href="#" data-osm>© OpenStreetMap contributors</a>' })
       .on('tileload', () => {
         loaded = true;
         setTilesFailed(false);
@@ -84,9 +90,12 @@ export default function BranchMapDom({ pins, selectedId, selectCount, user, fitU
       void actions.current.onAttribution();
     };
     el.addEventListener('click', onClick);
+    window.addEventListener('online', reloadTiles);
     setMap(m);
     return () => {
       el.removeEventListener('click', onClick);
+      window.removeEventListener('online', reloadTiles);
+      tiles.current = null;
       markers.current.clear();
       m.remove();
       setMap(null);
@@ -141,6 +150,9 @@ export default function BranchMapDom({ pins, selectedId, selectCount, user, fitU
           style={{ position: 'fixed', left: 12, bottom: 32, right: 12, zIndex: 1000, padding: 10, borderRadius: 12, background: palette.white, font: '14px sans-serif', textAlign: 'center' }}
         >
           Gambar peta tidak bisa dimuat. Gunakan daftar di bawah.
+          <button type="button" onClick={reloadTiles} style={{ display: 'block', margin: '4px auto 0', padding: '8px 16px', border: 0, background: 'none', font: 'bold 14px sans-serif', textDecoration: 'underline' }}>
+            Coba lagi
+          </button>
         </div>
       ) : null}
     </>
