@@ -16,6 +16,7 @@ export interface MapPin {
 export interface BranchMapDomProps {
   pins: MapPin[];
   selectedId: string | null;
+  selectCount: number;
   user: { latitude: number; longitude: number; color: string } | null;
   fitUser: boolean;
   /** Alamat gambar peta, mis. `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. */
@@ -44,7 +45,7 @@ function pinIcon(color: string, selected: boolean): L.DivIcon {
  * Peta Leaflet (DOM component Expo, berjalan di dalam WebView). Hanya menerima koordinat, id, dan warna:
  * teks dari Firestore tidak dikirim ke sini, jadi tidak pernah dirender sebagai HTML.
  */
-export default function BranchMapDom({ pins, selectedId, user, fitUser, tileUrl, onSelect, onAttribution }: BranchMapDomProps) {
+export default function BranchMapDom({ pins, selectedId, selectCount, user, fitUser, tileUrl, onSelect, onAttribution }: BranchMapDomProps) {
   const host = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const markers = useRef(new Map<string, { marker: L.Marker; color: string }>());
@@ -128,7 +129,7 @@ export default function BranchMapDom({ pins, selectedId, user, fitUser, tileUrl,
       const zoom = Math.max(map.getZoom(), SELECT_ZOOM);
       map.setView(marker.getLatLng(), zoom, { animate: zoom === map.getZoom() });
     });
-  }, [map, pinsKey, userKey, fitUser, selectedId]);
+  }, [map, pinsKey, userKey, fitUser, selectedId, selectCount]);
 
   return (
     <>

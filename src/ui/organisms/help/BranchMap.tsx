@@ -11,6 +11,8 @@ const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 export interface BranchMapProps {
   locations: HelpLocation[];
   selectedId: string | null;
+  /** Bertambah tiap pemilihan, termasuk lokasi yang sama: peta kembali ke pinnya. */
+  selectCount: number;
   /** Titik posisi pengguna, atau `null` bila belum diketahui. */
   userPosition: GeoPosition | null;
   /** Ikutkan posisi pengguna dalam tampilan awal; `false` bila ia jauh dari semua lokasi. */
@@ -22,7 +24,7 @@ export interface BranchMapProps {
  * Organism · peta cabang dan ATM. Pelengkap `LocationList`: semua informasi dan aksi ada di daftar, jadi peta
  * disembunyikan dari pembaca layar dan layar tetap berfungsi bila gambarnya gagal dimuat.
  */
-export function BranchMap({ locations, selectedId, userPosition, fitUser, onSelect }: BranchMapProps) {
+export function BranchMap({ locations, selectedId, selectCount, userPosition, fitUser, onSelect }: BranchMapProps) {
   const { height } = useWindowDimensions();
   const pins = useMemo(
     () => locations.map((l) => ({ id: l.id, ...l.position, color: l.type === 'branch' ? palette.teal700 : palette.orange700 })),
@@ -33,6 +35,7 @@ export function BranchMap({ locations, selectedId, userPosition, fitUser, onSele
       <BranchMapDom
         pins={pins}
         selectedId={selectedId}
+        selectCount={selectCount}
         user={userPosition ? { ...userPosition, color: palette.info } : null}
         fitUser={fitUser}
         tileUrl={TILE_URL}

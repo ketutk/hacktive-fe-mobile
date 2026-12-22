@@ -324,7 +324,7 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
 
   const here = { latitude: -6.2, longitude: 106.8, accuracy: 20 };
   const loc = (over: Partial<LocationApi> = {}): LocationApi => ({
-    requestPermission: async () => ({ granted: true, canAskAgain: true }),
+    requestPermission: async () => ({ granted: true, canAskAgain: true, precise: true }),
     servicesEnabled: async () => true,
     lastKnown: async () => null,
     current: async () => here,
@@ -332,16 +332,24 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
   });
   const never = () => new Promise<never>(() => {});
   let asked = 0;
-  eq('posisi: berhasil, hanya lintang dan bujur', await locateUser(loc()), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 } });
-  eq('posisi: terakhir diketahui dipakai lebih dulu', await locateUser(loc({ lastKnown: async () => ({ latitude: -7, longitude: 110 }), current: never })), { status: 'ok', position: { latitude: -7, longitude: 110 } });
+  eq('posisi: berhasil, hanya lintang dan bujur', await locateUser(loc()), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: false });
+  eq('posisi: terakhir diketahui dipakai lebih dulu', await locateUser(loc({ lastKnown: async () => ({ latitude: -7, longitude: 110 }), current: never })), { status: 'ok', position: { latitude: -7, longitude: 110 }, approximate: false });
+  eq('posisi: perbarui melewati posisi terakhir', await locateUser(loc({ lastKnown: async () => ({ latitude: -7, longitude: 110 }) }), { fresh: true }), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: false });
+  eq('posisi: izin perkiraan ditandai', await locateUser(loc({ current: async () => ({ ...here, accuracy: 2000 }) })), { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: true });
+  const coarse = async (maxErrorM?: number) => (maxErrorM === undefined ? { ...here, accuracy: 2000 } : null);
+  const rough = { status: 'ok', position: { latitude: -6.2, longitude: 106.8 }, approximate: true };
+  eq('posisi: izin perkiraan memakai posisi kasar; izin persis memakainya setelah gagal', [
+    await locateUser(loc({ requestPermission: async () => ({ granted: true, canAskAgain: true, precise: false }), lastKnown: coarse, current: never })),
+    await locateUser(loc({ lastKnown: coarse, current: never }), { timeoutMs: 20 }),
+  ], [rough, rough]);
   eq('posisi: ditolak / ditolak permanen, GPS tidak disentuh', [
-    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: true }), current: async () => (asked++, here) })),
-    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: false }), current: async () => (asked++, here) })),
+    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: true, precise: true }), current: async () => (asked++, here) })),
+    await locateUser(loc({ requestPermission: async () => ({ granted: false, canAskAgain: false, precise: true }), current: async () => (asked++, here) })),
     asked,
   ], [{ status: 'denied', canAskAgain: true }, { status: 'denied', canAskAgain: false }, 0]);
   eq('posisi: GPS mati, lambat, error', [
     (await locateUser(loc({ servicesEnabled: async () => false }))).status,
-    (await locateUser(loc({ current: never }), 20)).status,
+    (await locateUser(loc({ current: never }), { timeoutMs: 20 })).status,
     (await locateUser(loc({ current: async () => { throw new Error('x'); } }))).status,
   ], ['off', 'failed', 'failed']);
 

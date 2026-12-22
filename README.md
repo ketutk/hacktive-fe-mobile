@@ -234,6 +234,8 @@ Pusat Bantuan → **Cari cabang & ATM**, atau deep link `wondrsubsynclite://bran
 - **Lokasi pengguna.** Izin (hanya saat aplikasi dipakai) baru diminta setelah "Gunakan lokasi saya" diketuk. Posisi
   hanya ada di memori layar: tidak disimpan, tidak dikirim ke BE atau Firestore. Server gambar peta tetap bisa
   mengetahui area yang sedang dibuka, karena gambar diunduh per area.
+- **Izin lokasi perkiraan** tetap bisa dipakai; layar memberi tahu bahwa jaraknya bisa meleset. Di Android, posisi
+  perkiraan datang dari jaringan, jadi emulator tanpa lokasi jaringan bisa gagal menemukannya.
 - **Jarak** dihitung garis lurus, bukan jarak tempuh. Lebih dari 50 km dianggap di luar jangkauan data.
 - **Rute** dibuka di aplikasi peta milik HP setelah dialog konfirmasi.
 - **Teks Firestore tidak dikirim ke peta**, hanya koordinat, ID, dan warna, jadi tidak pernah dirender sebagai HTML.

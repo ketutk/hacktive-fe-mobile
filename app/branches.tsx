@@ -29,6 +29,9 @@ export default function BranchesScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [nearby, setNearby] = useState<NearbyState>('idle');
   const [me, setMe] = useState<GeoPosition | null>(null);
+  const [approximate, setApproximate] = useState(false);
+  /** Bertambah tiap kali lokasi dipilih, supaya mengetuk lokasi yang sama mengembalikan peta yang sudah digeser. */
+  const [selectCount, setSelectCount] = useState(0);
   const [pending, setPending] = useState<HelpLocation | null>(null);
 
   const isSample = USE_MOCK && origin === 'default';
@@ -42,14 +45,30 @@ export default function BranchesScreen() {
     setSelectedId(null);
   };
 
+  const select = (id: string) => {
+    setSelectedId(id);
+    setSelectCount((n) => n + 1);
+  };
+
   const findNearby = async () => {
     setNearby('locating');
-    const r = await locate();
-    if (r.status === 'ok') {
-      setMe(r.position);
-      setSelectedId(null);
-    }
+    // Sudah punya posisi = pengguna mengetuk "Perbarui lokasi", jadi cari yang baru.
+    const r = await locate({ fresh: me !== null });
+    // Gagal = jarak lama ikut dihapus, supaya tidak bertentangan dengan keterangannya.
+    setMe(r.status === 'ok' ? r.position : null);
+    setApproximate(r.status === 'ok' && r.approximate);
+    setSelectedId(null);
     setNearby(r.status === 'denied' && !r.canAskAgain ? 'blocked' : r.status);
+  };
+
+  // Kembali dari Pengaturan, izin mungkin sudah dinyalakan: tampilkan lagi tombol lokasi, bukan pesan "dimatikan".
+  const openSettings = async () => {
+    try {
+      await Linking.openSettings();
+      setNearby('idle');
+    } catch {
+      toast.show('Tidak bisa membuka Pengaturan. Buka lewat menu HP kamu.', 'info');
+    }
   };
 
   const close = () => setPending(null);
@@ -66,11 +85,11 @@ export default function BranchesScreen() {
 
   return (
     <ScreenTemplate mode="static" header={<AppBar title="Cabang & ATM" back />} subHeader={<FilterChips options={FILTERS} value={filter} onChange={changeFilter} />}>
-      {items.length > 0 ? <BranchMap locations={items} userPosition={me} fitUser={!isFar} selectedId={selectedId} onSelect={setSelectedId} /> : null}
+      {items.length > 0 ? <BranchMap locations={items} userPosition={me} fitUser={!isFar} selectedId={selectedId} selectCount={selectCount} onSelect={select} /> : null}
       <LocationList
         items={items}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={select}
         loading={loading && !isSample}
         header={
           locations.length > 0 ? (
@@ -79,8 +98,9 @@ export default function BranchesScreen() {
               <NearbyPrompt
                 state={nearby}
                 farDistance={isFar && items[0]?.distanceM !== undefined ? formatDistance(items[0].distanceM) : undefined}
+                approximate={approximate}
                 onLocate={() => void findNearby()}
-                onOpenSettings={() => void Linking.openSettings()}
+                onOpenSettings={() => void openSettings()}
               />
             </View>
           ) : undefined
