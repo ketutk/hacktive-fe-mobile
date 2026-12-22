@@ -64,6 +64,10 @@ import {
   MessageCircle,
   Copy,
   Image as ImageIcon,
+  Banknote,
+  Landmark,
+  MapPin,
+  Navigation,
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { palette } from '../theme';
@@ -137,6 +141,10 @@ const ICONS = {
   chat: MessageCircle,
   copy: Copy,
   image: ImageIcon,
+  mapPin: MapPin,
+  bank: Landmark,
+  atm: Banknote,
+  route: Navigation,
 } satisfies Record<string, LucideLike>;
 
 export type IconName = keyof typeof ICONS;

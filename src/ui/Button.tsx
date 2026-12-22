@@ -31,6 +31,8 @@ export interface ButtonProps {
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Untuk pembaca layar bila `label` saja kurang jelas (mis. tombol yang sama di tiap baris daftar). */
+  accessibilityLabel?: string;
 }
 
 /** Tombol pill (Design System §4.1). Teks hitam di atas pastel, putih hanya di dark/danger. */
@@ -45,6 +47,7 @@ export function Button({
   fullWidth = true,
   style,
   testID,
+  accessibilityLabel = label,
 }: ButtonProps) {
   const v = VARIANT[variant];
   const isText = variant === 'textDanger' || variant === 'textLink';
@@ -57,7 +60,7 @@ export function Button({
       testID={testID}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       disabled={inactive}
       onPress={onPress}
       hitSlop={size === 'S' ? { top: 6, bottom: 6, left: 4, right: 4 } : undefined}

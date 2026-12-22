@@ -17,7 +17,7 @@ import { contactHref, normalizeEmail, normalizePhone, parseBanner, parseContact,
 import { parseContent } from '../src/features/content/select';
 import { DEFAULT_CONTENT } from '../src/features/content/defaults';
 import { SAMPLE_LOCATIONS } from '../src/features/content/sample-locations';
-import { distanceMeters, formatDistance, isOutOfCoverage, nearbyLocations } from '../src/features/content/nearby';
+import { distanceMeters, formatDistance, isOutOfCoverage, nearbyLocations, routeHref } from '../src/features/content/nearby';
 import { readFirebaseConfig, resolveRemoteContentEnabled } from '../src/features/content/config';
 import { ContentTimeoutError, createRemoteContentService, type RemoteContentSource } from '../src/services/remote-content.service';
 
@@ -311,6 +311,12 @@ const throwsCode = async (name: string, fn: () => Promise<unknown>, code: string
     isOutOfCoverage(nearbyLocations(SAMPLE_LOCATIONS, 'all', null)),
     isOutOfCoverage([]),
   ], [true, false, false, false]);
+
+  const dest = { name: 'KCU A&B (Pusat)', position: { latitude: -6.2, longitude: 106.8 } };
+  eq('tautan rute iOS/Android', [routeHref(dest, 'ios'), routeHref(dest, 'android')], [
+    'https://maps.apple.com/?daddr=-6.2,106.8',
+    'geo:-6.2,106.8?q=-6.2,106.8(KCU%20A%26B%20%28Pusat%29)',
+  ]);
 
   eq('konten aktif: matriks env', [
     resolveRemoteContentEnabled(undefined, false, true),

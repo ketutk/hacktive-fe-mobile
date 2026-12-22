@@ -40,3 +40,15 @@ export function isOutOfCoverage(items: NearbyLocation[]): boolean {
   const known = items.flatMap((i) => (i.distanceM === undefined ? [] : [i.distanceM]));
   return known.length > 0 && Math.min(...known) > NEARBY_LIMIT_M;
 }
+
+/**
+ * Tautan ke aplikasi peta di HP, tanpa API key. iOS: petunjuk arah di Apple Maps. Lainnya: skema `geo:`, sehingga
+ * terbuka di aplikasi peta pilihan pengguna dengan pin di tujuan.
+ */
+export function routeHref(l: Pick<HelpLocation, 'name' | 'position'>, os: string): string {
+  const at = `${l.position.latitude},${l.position.longitude}`;
+  if (os === 'ios') return `https://maps.apple.com/?daddr=${at}`;
+  // Tanda kurung menandai label di `geo:`, jadi yang ada di dalam nama ikut dikodekan.
+  const label = encodeURIComponent(l.name).replace(/\(/g, '%28').replace(/\)/g, '%29');
+  return `geo:${at}?q=${at}(${label})`;
+}

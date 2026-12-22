@@ -47,6 +47,7 @@ export * from './auth/LoginPromoCarousel';
 // — Pusat Bantuan —
 export * from './help/FaqList';
 export * from './help/HelpContactCard';
+export * from './help/LocationList';
 // — ekstraksi dari layar (audit atomic design 22 Des) —
 export * from './home/AccountsSection';
 export * from './subsync/MandateMenuSheet';

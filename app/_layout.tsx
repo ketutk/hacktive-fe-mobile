@@ -21,9 +21,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 /** Penjaga rute: belum login / terkunci → (auth)/login (M-01); sudah login → keluar dari (auth). */
 /**
  * Rute yang boleh dibuka tanpa sesi aktif (belum login atau aplikasi terkunci). Hanya layar tanpa data akun:
- * Pusat Bantuan berisi FAQ dan kontak publik.
+ * Pusat Bantuan berisi FAQ dan kontak publik; Cabang & ATM berisi lokasi publik.
  */
-const PUBLIC_ROUTES: readonly string[] = ['help'];
+const PUBLIC_ROUTES: readonly string[] = ['help', 'branches'];
 
 function AuthNavigationGuard() {
   const { user, isLoading, isLocked } = useAuthStore(
