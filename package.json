@@ -45,10 +45,16 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "^0.88.2",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "30.0.0",
     "@types/leaflet": "^1.9.23",
     "@types/react": "~19.3.0",
     "esbuild": "^0.25.12",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.18",
     "patch-package": "^8.0.1",
+    "test-renderer": "^1.3.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -58,12 +64,33 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "prebuild": "expo prebuild",
+    "test": "jest",
+    "test:watch": "jest --watchAll",
+    "test:coverage": "jest --coverage",
     "typecheck": "tsc --noEmit",
     "check:tokens": "node scripts/check-tokens.mjs",
     "contract:check": "esbuild scripts/contract-check.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/contract-check.js --log-level=error && node node_modules/.cache/contract-check.js",
     "smoke:mock": "esbuild scripts/smoke-mock.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/smoke-mock.js --log-level=error --alias:expo-secure-store=./scripts/stubs/securestore.js --alias:expo-crypto=./scripts/stubs/crypto.js --alias:expo-device=./scripts/stubs/device.js --alias:react-native=./scripts/stubs/rn.js && node node_modules/.cache/smoke-mock.js",
     "demo:admin": "node scripts/demo-admin.mjs",
     "postinstall": "patch-package"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "setupFiles": [
+      "<rootDir>/src/test-utils/jest-env.js"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/test-utils/jest-setup.js"
+    ],
+    "modulePaths": [
+      "<rootDir>/node_modules/expo/node_modules"
+    ],
+    "moduleNameMapper": {
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
+    },
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native|expo|@expo|@react-navigation|standard-navigation|zustand|immer))"
+    ]
   },
   "private": true
 }
