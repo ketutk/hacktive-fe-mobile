@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useRef } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, sizes, typography } from '../../../src/theme';
 import { useNotifications } from '../../../src/hooks/queries';
 import { needsRefetch } from '../../../src/hooks/useScreenRefresh';
@@ -15,6 +16,7 @@ const TABS: Array<{ name: string; title: string; icon: IconName }> = [
 
 /** Tab bar SubSync (PRD §5.1): Ringkasan · Kalender · Notifikasi · Pengaturan. */
 export default function SubsyncTabsLayout() {
+  const insets = useSafeAreaInsets();
   const notifications = useNotifications();
   const notificationsRef = useRef(notifications);
   notificationsRef.current = notifications;
@@ -34,7 +36,8 @@ export default function SubsyncTabsLayout() {
         tabBarActiveTintColor: palette.gray900,
         tabBarLabelStyle: { ...typography.caption, fontSize: 11 },
         tabBarInactiveTintColor: palette.gray500,
-        tabBarStyle: { height: sizes.tabBar + 8, borderTopColor: palette.gray200, backgroundColor: palette.white },
+        // 64 + safe area (Design System §4.11). Tinggi tetap membuat label tertutup navigasi 3 tombol Android.
+        tabBarStyle: { height: sizes.tabBar + insets.bottom, borderTopColor: palette.gray200, backgroundColor: palette.white },
         sceneStyle: { backgroundColor: palette.white },
       }}
     >
