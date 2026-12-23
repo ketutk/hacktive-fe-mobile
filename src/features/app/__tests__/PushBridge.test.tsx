@@ -16,6 +16,7 @@ jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'default',
   useLastNotificationResponse: () => mockResponse,
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
 jest.mock('../../../services/push.service', () => ({
   configurePush: jest.fn(async () => {}),
