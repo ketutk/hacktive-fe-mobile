@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { useRouter, useSegments, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../../stores/auth.store';
 import { repos } from '../../data';
@@ -48,13 +48,39 @@ function PushBridgeNative() {
 
   // Daftar token sekali per nasabah per sesi. Ditunda sampai sheet onboarding biometrik selesai
   // supaya dialog izin sistem tidak menumpuk di atasnya. Kunci app tidak memicu pendaftaran ulang.
+  // Hanya menandai selesai bila benar-benar `registered` agar izin yang baru diaktifkan di Pengaturan
+  // Android atau gangguan jaringan sementara langsung dicoba ulang saat kembali ke foreground.
+  const registering = useRef(false);
   useEffect(() => {
     if (!ready || needsBiometricOnboarding || !user) return;
-    if (registeredFor.current === user.userId) return;
-    registeredFor.current = user.userId;
-    void registerPushToken().then((r) => {
-      if (__DEV__) console.log('[push] registrasi:', r);
+    const userId = user.userId;
+
+    const tryRegister = () => {
+      if (registeredFor.current === userId || registering.current) return;
+      registering.current = true;
+      void registerPushToken()
+        .then((r) => {
+          if (__DEV__) console.log('[push] registrasi:', r);
+          if (r === 'registered') registeredFor.current = userId;
+        })
+        .finally(() => {
+          registering.current = false;
+        });
+    };
+
+    tryRegister();
+
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') tryRegister();
     });
+    const tokenSub = Notifications.addPushTokenListener(() => {
+      registeredFor.current = null;
+      tryRegister();
+    });
+    return () => {
+      appSub.remove();
+      tokenSub.remove();
+    };
   }, [ready, needsBiometricOnboarding, user]);
 
   // Tujuan yang tertunda hanya untuk nasabah yang sesinya sedang terkunci. Begitu sesi hilang, nasabah

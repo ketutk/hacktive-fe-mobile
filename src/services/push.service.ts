@@ -44,7 +44,14 @@ export async function configurePush(): Promise<void> {
     // Channel harus ada sebelum izin diminta (Android 13+) dan sebelum push dengan channelId BE tiba.
     await Promise.all(
       ANDROID_CHANNELS.map((c) =>
-        Notifications.setNotificationChannelAsync(c.id, { name: c.name, importance: Notifications.AndroidImportance.HIGH })
+        Notifications.setNotificationChannelAsync(c.id, {
+          name: c.name,
+          importance: Notifications.AndroidImportance.HIGH,
+          enableVibrate: true,
+          vibrationPattern: [0, 250, 250, 250],
+          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+          showBadge: true,
+        })
       )
     );
   }
@@ -101,6 +108,7 @@ export async function registerPushToken(): Promise<PushRegistration> {
       deviceName: tokenStorage.getDeviceInfoLabel().slice(0, 100),
     });
     await tokenStorage.setPushDeviceTokenId(res.deviceTokenId);
+    if (__DEV__) console.log('[push] token terdaftar:', expoPushToken, 'id:', res.deviceTokenId);
     return 'registered';
   } catch (e) {
     if (__DEV__) console.warn('[push] gagal mendaftarkan token ke BE:', e instanceof Error ? e.message : e);

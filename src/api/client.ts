@@ -11,7 +11,7 @@ const CONFIG_BASE_URL: string =
   process.env.EXPO_PUBLIC_API_BASE_URL ??
   'http://10.0.2.2:3000';
 
-export const RAW_BASE_URL = CONFIG_BASE_URL.replace(/\/+$/, '');
+export const RAW_BASE_URL = CONFIG_BASE_URL.trim().replace(/\/+$/, '');
 export const API_V1_BASE_URL = `${RAW_BASE_URL}/api/v1`;
 
 // Handler "Sesi berakhir" didaftarkan auth store langsung lewat ./session (setOnSessionExpiredHandler).
