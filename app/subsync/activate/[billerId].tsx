@@ -224,7 +224,7 @@ export default function ActivateScreen() {
               <ReminderSummaryRow
                 title={`Pengingat: ${reminderLabel(reminder)}${reminder === 'off' ? '' : ' · 05.00 WIB'}`}
                 subtitle={`Peringatan tarif naik: ${prefs.data?.alertOnPriceHike === false ? 'nonaktif' : 'aktif'}`}
-                onChange={() => router.push('/subsync/settings')}
+                onChange={() => router.push('/subsync/notification-settings')}
               />
               <FeeSummaryCard amount={`${approx}${formatRp(result.amount)}`} fee={formatRp(result.bniFee)} total={`${approx}${formatRp(result.totalPayable)}`} />
               <Checkbox checked={agree} onChange={(v) => dispatch({ type: 'setAgree', value: v })} label="Saya memberi kuasa BNI mendebet rekening ini setiap bulan sesuai tagihan." />

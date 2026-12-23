@@ -8,19 +8,26 @@ import { space } from '../../../src/theme';
 import { Button, Card } from '../../../src/ui/atoms';
 import { ReminderSettingCard, SettingToggleRow, SkeletonRows, StickyActionBar } from '../../../src/ui/molecules';
 import { AppBar, QueryContent, useToast } from '../../../src/ui/organisms';
-import { ScreenTemplate } from '../../../src/ui/templates';
+import { ScreenTemplate, type ScreenEdge } from '../../../src/ui/templates';
 import { errorMessage } from '../../../src/utils/errors';
 import { fromReminderChoice, toReminderChoice, type ReminderChoice } from '../../../src/utils/reminder';
+
+/** Tab Pengaturan: panah kembali menuju Beranda, seperti tab SubSync lainnya. */
+export default function SettingsTab() {
+  const router = useRouter();
+  return <NotificationSettings edges={['top']} back={() => router.dismissTo('/home')} />;
+}
 
 /**
  * M-10 Pengaturan Notifikasi · Figma 3-1478 (M10-1, M10-2, M10-4). Pengingat hanya global (Q6).
  * Toggle "jarang dipakai" dihapus 9 Des 2026 (BE-05 dibatalkan); toggle "E-receipt setelah debet"
  * dihapus 16 Des 2026 atas kesepakatan dengan tim BE (BE-04 dibatalkan).
  *
+ * Dipakai dua rute: tab ini, dan `/subsync/notification-settings` untuk dibuka dari alur lain.
+ *
  * State: `prefs` (server, React Query) + draf lokal `reminder`/`hike`; `dirty` = draf ≠ server.
  */
-export default function SettingsScreen() {
-  const router = useRouter();
+export function NotificationSettings({ back, edges }: { back: true | (() => void); edges?: ScreenEdge[] }) {
   const toast = useToast();
   const user = useAuthStore((s) => s.user);
   const prefs = usePreferences();
@@ -57,9 +64,9 @@ export default function SettingsScreen() {
 
   return (
     <ScreenTemplate
-      edges={['top']}
+      edges={edges}
       refreshControl={refreshControl}
-      header={<AppBar title="Pengaturan Notifikasi" back={() => router.dismissTo('/home')} />}
+      header={<AppBar title="Pengaturan Notifikasi" back={back} />}
       footer={
         <StickyActionBar>
           <Button label="Simpan" size="L" disabled={!dirty} loading={save.isPending} onPress={() => void onSave()} />

@@ -74,7 +74,7 @@ export default function MandateDetailScreen() {
   const topUp = () => toast.show(TOP_UP_DEMO_MESSAGE, 'info');
   const openHistory = () => router.push({ pathname: '/subsync/history', params: { mandateId: String(m.mandateId) } });
   const openReceipt = (txId: number) => router.push({ pathname: '/subsync/receipt/[txId]', params: { txId: String(txId) } });
-  const openSettings = () => router.push('/subsync/settings');
+  const openSettings = () => router.push('/subsync/notification-settings');
 
   const resume = async () => {
     try {
