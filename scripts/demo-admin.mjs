@@ -11,7 +11,7 @@
 //
 // Env: API_URL (default http://localhost:3000/api/v1), ADMIN_USERNAME, ADMIN_PASSWORD (default akun seed).
 
-const API = (process.env.API_URL ?? 'http://localhost:3000/api/v1').replace(/\/$/, '');
+const API = (process.env.API_URL ?? 'https://hacktive-api.iketutkrisna.my.id/api/v1').replace(/\/$/, '');
 const USERNAME = process.env.ADMIN_USERNAME ?? 'budi.ops';
 const PASSWORD = process.env.ADMIN_PASSWORD ?? 'Password123!';
 const BILLER_STATUSES = ['ACTIVE', 'INACTIVE', 'MAINTENANCE'];
