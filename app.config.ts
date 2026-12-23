@@ -13,6 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config.ios,
     supportsTablet: true,
     bundleIdentifier: 'id.co.bni.wondr.subsync.lite',
+    buildNumber: '1',
     infoPlist: {
       NSFaceIDUsageDescription:
         'wondr SubSync Lite uses Face ID to authorize auto-debit mandates and unlock your session.',
@@ -23,6 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     package: 'id.co.bni.wondr.subsync.lite',
+    versionCode: 1,
     // I-12: konfigurasi Firebase (FCM) untuk push Android. Dari project Firebase `subsync-22d30`.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
     adaptiveIcon: {
@@ -66,9 +68,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   ],
   extra: {
-    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:3000',
+    apiBaseUrl: (process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:3000').trim(),
     eas: {
-        projectId: "7229a976-208a-43d8-917f-85be935600c1"
-      }
+      projectId: '7229a976-208a-43d8-917f-85be935600c1',
+    },
   },
 });
