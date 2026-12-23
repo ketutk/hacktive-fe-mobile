@@ -2,6 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { tokenStorage } from '../services/token-storage';
+import { isTemporaryError } from '../utils/errors';
 import { ApiError, ApiErrorResponse, ApiSuccessResponse } from './errors';
 import { notifySessionExpired } from './session';
 
@@ -135,8 +136,8 @@ apiClient.interceptors.response.use(
         return apiClient(originalConfig);
       } catch (refreshErr) {
         const e = toApiError(refreshErr);
-        // Refresh gagal karena koneksi (tanpa respons server): sesi tetap disimpan, cukup laporkan gangguan jaringan.
-        if (e.status === 0) throw e;
+        // Refresh gagal karena koneksi atau gangguan server: sesi tetap disimpan, cukup laporkan gangguannya.
+        if (isTemporaryError(e)) throw e;
         await tokenStorage.clearSession();
         notifySessionExpired();
         throw e;

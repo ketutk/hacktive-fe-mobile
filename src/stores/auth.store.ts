@@ -14,7 +14,7 @@ import { repos } from '../data';
 import { biometricGate } from '../services/biometric-gate';
 import { forgetPushToken, unregisterPushToken } from '../services/push.service';
 import { tokenStorage } from '../services/token-storage';
-import { isNetworkError } from '../utils/errors';
+import { isTemporaryError } from '../utils/errors';
 
 export interface AuthState {
   user: CustomerProfile | null;
@@ -81,8 +81,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       await tokenStorage.setSessionUserId(me.user.userId);
       set({ user: me.user });
     } catch (e) {
-      if (isNetworkError(e)) {
-        // Offline saat membuka aplikasi: sesi tetap disimpan; tombol Login mencoba memulihkannya lagi.
+      if (isTemporaryError(e)) {
+        // Offline atau server gangguan saat membuka aplikasi: sesi tetap disimpan; tombol Login mencoba memulihkannya lagi.
         set({ isLocked: true });
         return;
       }
@@ -134,8 +134,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       set({ user: me.user, isLocked: false });
       return true;
     } catch (e) {
-      // Gangguan koneksi bukan alasan menghapus sesi; biarkan layar menampilkan pesannya.
-      if (isNetworkError(e)) throw e;
+      // Gangguan koneksi atau server bukan alasan menghapus sesi; biarkan layar menampilkan pesannya.
+      if (isTemporaryError(e)) throw e;
       await tokenStorage.clearSession();
       await forgetPushToken();
       set({ user: null, isLocked: false });

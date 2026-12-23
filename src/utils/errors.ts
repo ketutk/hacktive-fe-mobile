@@ -83,6 +83,14 @@ export function isNetworkError(e: unknown): boolean {
   return e instanceof ApiError && e.status === 0;
 }
 
+/**
+ * Kegagalan sementara yang bukan penolakan sesi: tidak ada respons, server gangguan (5xx), batas waktu (408), atau
+ * terlalu banyak permintaan (429). Sesi nasabah harus tetap disimpan; 4xx lain berarti server menolak permintaannya.
+ */
+export function isTemporaryError(e: unknown): boolean {
+  return e instanceof ApiError && (e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500);
+}
+
 /** Kode yang ditangani sheet "Sesi berakhir"; tidak perlu toast/banner tambahan. */
 export function isSessionError(e: unknown): boolean {
   const c = errorCode(e);
