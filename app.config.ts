@@ -28,9 +28,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // I-12: konfigurasi Firebase (FCM) untuk push Android. Dari project Firebase `subsync-22d30`.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      // Lime latar logo wondr, sama dengan latar icon.png.
+      backgroundColor: '#DEEF5A',
       foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
