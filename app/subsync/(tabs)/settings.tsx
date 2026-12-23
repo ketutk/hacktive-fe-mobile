@@ -59,7 +59,7 @@ export default function SettingsScreen() {
     <ScreenTemplate
       edges={['top']}
       refreshControl={refreshControl}
-      header={<AppBar title="Pengaturan Notifikasi" back={() => router.replace('/home')} />}
+      header={<AppBar title="Pengaturan Notifikasi" back={() => router.dismissTo('/home')} />}
       footer={
         <StickyActionBar>
           <Button label="Simpan" size="L" disabled={!dirty} loading={save.isPending} onPress={() => void onSave()} />
