@@ -125,7 +125,7 @@ export default function SubsyncDashboard() {
       header={
         <AppBar
           title="SubSync"
-          back={() => router.replace('/home')}
+          back={() => router.dismissTo('/home')}
           actions={[
             { icon: 'calendar', label: 'Kalender tagihan', onPress: () => router.push('/subsync/calendar') },
             { icon: 'plus', label: 'Tambah autodebet', onPress: () => router.push('/subsync/catalog') },

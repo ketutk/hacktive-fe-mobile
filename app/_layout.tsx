@@ -18,13 +18,18 @@ import { palette, useAppFonts } from '../src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-/** Penjaga rute: belum login / terkunci → (auth)/login (M-01); sudah login → keluar dari (auth). */
 /**
  * Rute yang boleh dibuka tanpa sesi aktif (belum login atau aplikasi terkunci). Hanya layar tanpa data akun:
  * Pusat Bantuan berisi FAQ dan kontak publik; Cabang & ATM berisi lokasi publik.
  */
 const PUBLIC_ROUTES: readonly string[] = ['help', 'branches'];
 
+/**
+ * Penjaga rute: belum login / terkunci → (auth)/login (M-01); sudah login → keluar dari (auth).
+ * `Stack.Protected` menghapus layar akun dari riwayat begitu sesi berakhir, jadi Back atau geser dari tepi di layar
+ * Login tidak bisa membukanya lagi. Pengalihan di `useEffect` saja tidak cukup: ia hanya mengganti layar teratas.
+ * Rute baru yang berisi data akun wajib didaftarkan di dalam `Stack.Protected`.
+ */
 function AuthNavigationGuard() {
   const { user, isLoading, isLocked } = useAuthStore(
     useShallow((s) => ({ user: s.user, isLoading: s.isLoading, isLocked: s.isLocked }))
@@ -47,12 +52,17 @@ function AuthNavigationGuard() {
     if (inAuth || !first) router.replace('/home');
   }, [isLoading, isLocked, user, segments, router]);
 
+  // Selama sesi masih dipulihkan, tautan ke layar akun (mis. dari notifikasi) dipertahankan.
+  const accountOpen = isLoading || (!!user && !isLocked);
+
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.white }, animation: 'slide_from_right' }}>
       <Stack.Screen name="index" options={{ animation: 'none' }} />
       <Stack.Screen name="(auth)" options={{ animation: 'none' }} />
-      <Stack.Screen name="home" options={{ animation: 'fade' }} />
-      <Stack.Screen name="subsync" />
+      <Stack.Protected guard={accountOpen} redirectTo="/(auth)/login">
+        <Stack.Screen name="home" options={{ animation: 'fade' }} />
+        <Stack.Screen name="subsync" />
+      </Stack.Protected>
     </Stack>
   );
 }

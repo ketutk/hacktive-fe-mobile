@@ -15,7 +15,7 @@ export const router = {
 /** Diisi test sebelum render: parameter rute dan segmen yang sedang aktif. */
 export const route: { params: Record<string, string>; segments: string[] } = { params: {}, segments: [] };
 
-const Navigator = Object.assign(({ children }: { children?: ReactNode }) => <>{children}</>, { Screen: () => null });
+const Navigator = Object.assign(({ children }: { children?: ReactNode }) => <>{children}</>, { Screen: () => null, Protected: () => null });
 
 export const expoRouterMock = {
   useRouter: () => router,

@@ -87,7 +87,7 @@ export default function NotificationsScreen() {
     <ScreenTemplate
       mode="static"
       edges={['top']}
-      header={<AppBar title="Notifikasi" back={() => router.replace('/home')} actions={unread > 0 ? [{ icon: 'check', label: 'Tandai semua dibaca', onPress: () => void onMarkAll() }] : undefined} />}
+      header={<AppBar title="Notifikasi" back={() => router.dismissTo('/home')} actions={unread > 0 ? [{ icon: 'check', label: 'Tandai semua dibaca', onPress: () => void onMarkAll() }] : undefined} />}
       subHeader={<FilterChips options={NOTIF_FILTERS} value={filter} onChange={setFilter} />}
     >
       <NotificationList
